@@ -130,3 +130,9 @@ Dev: API `cong.apiDev` (3820), Vite `cong.vite` (5190). VPS: API `cong.apiVps` (
 - Bảng (0016): `sx_hoa_don` (ra/vao, theo_suat JSON), `sx_hoa_don_dong`, `sx_hoa_don_phieu` (gắn `kho-tp`/`kho-day`/`thu-chi`/`nk-lo`; gắn phiếu xuất → `sx_kho_tp_phieu.da_xuat_hd`). File gốc: `sx_tep` bang `hoa-don`.
 - API: `GET/POST /sx/hoa-don`, `GET/PATCH/DELETE /sx/hoa-don/:id`, `POST /sx/hoa-don/doc-xml`, `POST|DELETE /sx/hoa-don/:id/gan`, `GET /sx/vat?ky=YYYY-MM|YYYY-Qn`, `GET /sx/xuat-ke-toan?tu&den&loai&mau` (CSV). Quyền mục `thue` (giám đốc mẫu có, kế toán giữ nguyên). Cấu hình: Tham số › Hoá đơn điện tử (`thueSuat`, `kyKeKhai`, `phanMem`).
 - KHÔNG trùng: `GET /sx/xuat-hoa-don` (Thành phẩm) là danh sách phiếu xuất để LẬP hoá đơn ở phần mềm HĐĐT; thuế/hoá đơn ghi nhận hoá đơn đã có. Không nộp thuế, không OCR.
+
+### Kanban · tem QR · andon · OEE (3/12)
+- Kanban = tab `/owner/lenh-sx/kanban` (`src/modules/lenh-sx/Kanban.tsx`), cột theo `sx_lenh.trang_thai` (PATCH chung, không bảng mới); `?lenh=` tô sáng.
+- Tem QR: `src/modules/_shared/qr.tsx` (`linkQr`, `docTem`, `docAnhQr` BarcodeDetector→jsQR, `QrSvg`); in `/in/tem-lenh/:id`, `/in/tem-cuon/:id?so=N` (`src/modules/in-phieu/Tem.tsx`). Quét tem cuộn ở Kho dây (`?cuon=`), quét tem lệnh ở app NV.
+- Andon/OEE: máy chủ `server/xuong-sx.js` (bảng `sx_andon` 0017, `sx_qc.loai_loi`). API `GET/POST /sx/andon`, `POST /sx/andon/:id/xong`, `PATCH/DELETE /sx/andon/:id`, `GET /sx/oee?tu&den`; NV báo qua `POST /sx/toi/andon`. FE tab `/owner/may-moc/{andon,oee}`, NV `src/modules/app-nv/SuCo.tsx`. Thẻ `andon` (đỏ khi mở) + chuông sự kiện `andon`.
+- Quyền dùng mục có sẵn (`may-moc`/`lenh-sx`/`bao-cao`), không thêm mục. Tồn tối thiểu đã có (chuông `ton-day`); chỉ thêm cột "Cần mua (gợi ý)".

@@ -1,18 +1,20 @@
 // Lệnh sản xuất — dữ liệu thật: lệnh (gắn đơn/sản phẩm/quy cách), báo sản lượng theo công đoạn (tự trừ dây + nhập thành phẩm), tiến độ.
-import { useMemo, useState } from 'react'
-import { ClipboardList, Gauge, PencilLine } from 'lucide-react'
+import { lazy, useMemo, useState } from 'react'
+import { ClipboardList, Columns3, Gauge, PencilLine } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { DataTable, Toolbar } from '../../ui/ops'
 import { num, viDate } from '../../core/format'
 import { Pill } from '../_shared/bits'
 import { CrudTab, FormSheet, Live, Loader, nameOf, today, useOpts, useSx, type Row } from '../_shared/crud'
 import { sx } from '../../core/sx-api'
+const Kanban = lazy(() => import('./Kanban'))
 
 export const TT: Record<string, [string, string]> = { moi: ['Mới', 'pill-mute'], 'da-duyet': ['Đã duyệt', 'pill-info'], 'dang-sx': ['Đang SX', 'pill-warn'], 'tam-dung': ['Tạm dừng', 'pill-mute'], 'hoan-thanh': ['Hoàn thành', 'pill-ok'], huy: ['Huỷ', 'pill-bad'] }
 const TTO = Object.entries(TT).map(([v, [l]]) => ({ v, l }))
 export default function LenhSxPage() {
   return <Hub base="/owner/lenh-sx" label="Lệnh sản xuất" sections={[
     { k: 'danh-sach', label: 'Danh sách lệnh', icon: ClipboardList, el: () => <DanhSach /> },
+    { k: 'kanban', label: 'Kanban', icon: Columns3, el: () => <KanbanTab /> },
     { k: 'bao-san-luong', label: 'Báo sản lượng', icon: PencilLine, el: () => <BaoSanLuong /> },
     { k: 'tien-do', label: 'Tiến độ công đoạn', icon: Gauge, el: () => <TienDo /> },
   ]} />
@@ -22,6 +24,7 @@ function useDaLam() {
   const td = useSx<Row>('tien-do'), cd = useSx<Row>('cong-doan')
   return useMemo(() => { const tk = new Set(cd.items.filter((c) => c.tru_kho).map((c) => c.id)), m: Record<string, number> = {}; for (const r of td.items) if (!r.cong_doan_id || tk.has(r.cong_doan_id)) m[r.lenh_id] = (m[r.lenh_id] ?? 0) + (r.sl || 0); return m }, [td.items, cd.items])
 }
+function KanbanTab() { return <Kanban daLam={useDaLam()} /> }
 function DanhSach() {
   const qc = useOpts('quy-cach'), sp = useOpts('san-pham'), dh = useOpts('don-hang', (r) => r.so), kh = useOpts('khach'), da = useDaLam()
   return <CrudTab table="lenh" title="Lệnh sản xuất" addLabel="Tạo lệnh" defaults={{ ngay_bat_dau: today(), trang_thai: 'moi', uu_tien: 'thuong', gia_cong: 0 }} cols={[

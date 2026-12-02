@@ -7,6 +7,7 @@ import { currentUser, getDB } from '../../core/store'
 import { num, viDate } from '../../core/format'
 import { sx } from '../../core/sx-api'
 import { explainError } from '../../ui/kit'
+import TemQr from './Tem'
 
 const TITLE: Record<string, string> = { 'xuat-kho': 'PHIẾU XUẤT KHO KIÊM BIÊN BẢN GIAO HÀNG', 'nhap-kho': 'PHIẾU NHẬP KHO', 'tra-gia-cong': 'PHIẾU TRẢ HÀNG GIA CÔNG' }
 type Dong = { ten: string; dvt: string; sl: number; kg?: number | null }
@@ -24,6 +25,10 @@ async function taiPhieu(kind: string, id: string): Promise<{ so: string; ngay?: 
   return { so: 'TGC-' + k.ma, doiTac: k.ten, rows: so.map((r) => ({ ten: `Dây ${r.ma_day} (nhận ${num(r.nhan, 1)} kg, đã dùng ${num(r.da_dung, 1)} kg)`, dvt: 'kg', sl: r.con_lai, kg: r.con_lai })) }
 }
 export default function PrintSx() {
+  const { kind = '' } = useParams()
+  return kind.startsWith('tem-') ? <TemQr /> : <PhieuIn />
+}
+function PhieuIn() {
   const { kind = '', id = '' } = useParams(), nav = useNavigate(), u = currentUser()
   const t = getDB().tenants.find((x) => x.id === u?.tenantId), p = t?.profile
   const [d, setD] = useState<Awaited<ReturnType<typeof taiPhieu>> | null>(null), [err, setErr] = useState('')

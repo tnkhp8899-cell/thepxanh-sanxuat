@@ -14,16 +14,7 @@ const SUAT = ['10%', '8%', '5%', '0%', 'KCT', 'KKKNT'].map((v) => ({ v, l: v }))
 const LOAI_PHIEU: Record<string, string> = { 'kho-tp': 'Kho TP', 'kho-day': 'Kho dây', 'thu-chi': 'Thu chi', 'nk-lo': 'Nhập khẩu' }
 type ChiTiet = { item: Row; dong: Row[]; phieu: Row[]; goi_y: Row[] }
 
-/** Đọc QR trong ảnh: BarcodeDetector (nếu trình duyệt có) → jsQR (tải khi cần). */
-export async function docAnhQr(f: File): Promise<string | null> {
-  const bmp = await createImageBitmap(f)
-  const BD = (globalThis as any).BarcodeDetector
-  if (BD) { try { const r = await new BD({ formats: ['qr_code'] }).detect(bmp); if (r?.[0]?.rawValue) return r[0].rawValue } catch { /* rơi về jsQR */ } }
-  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k)
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; g.drawImage(bmp, 0, 0, w, h)
-  const { default: jsQR } = await import('jsqr'), d = g.getImageData(0, 0, w, h)
-  return jsQR(d.data, w, h, { inversionAttempts: 'attemptBoth' })?.data ?? null
-}
+export { docAnhQr } from '../_shared/qr'
 const dauFields = (ra: boolean, khach: { v: string; l: string }[], ncc: { v: string; l: string }[]): FieldSpec[] => [
   { k: 'ngay', label: 'Ngày lập', type: 'date', req: true }, { k: 'ky_hieu', label: 'Ký hiệu', hint: 'vd 1C26TAA' }, { k: 'so', label: 'Số hoá đơn', req: true }, { k: 'mau_so', label: 'Mẫu số' },
   ...(ra ? [{ k: 'khach_id', label: 'Khách hàng', type: 'select' as const, opts: khach, hint: 'Trống = tự khớp theo MST người mua' }, { k: 'ten_mua', label: 'Tên người mua' }, { k: 'mst_mua', label: 'MST người mua' }]

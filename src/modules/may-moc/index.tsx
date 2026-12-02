@@ -1,15 +1,18 @@
 // Máy móc & bảo trì — dữ liệu thật: danh sách máy, công đoạn, trạng thái, ngày bảo trì kế tiếp.
-import { Cog } from 'lucide-react'
+import { lazy } from 'react'
+import { Cog, Gauge, Siren } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { num, viDate, todayISO } from '../../core/format'
 import { Pill } from '../_shared/bits'
 import { CrudTab, nameOf, useOpts, maTuCap } from '../_shared/crud'
 import { TepDinhKem } from '../_shared/tep'
 import { HanPill } from '../_shared/han'
+const Andon = lazy(() => import('./Andon'))
+const Oee = lazy(() => import('./Oee'))
 
 const TT = [{ v: 'chay', l: 'Đang chạy' }, { v: 'dung', l: 'Dừng' }, { v: 'bao-tri', l: 'Bảo trì' }, { v: 'hong', l: 'Hỏng' }]
 export default function MayMocPage() {
-  return <Hub base="/owner/may-moc" label="Máy móc" sections={[{ k: 'danh-sach', label: 'Danh sách máy', icon: Cog, el: () => <May /> }]} />
+  return <Hub base="/owner/may-moc" label="Máy móc" sections={[{ k: 'danh-sach', label: 'Danh sách máy', icon: Cog, el: () => <May /> }, { k: 'andon', label: 'Andon', icon: Siren, el: () => <Andon /> }, { k: 'oee', label: 'OEE', icon: Gauge, el: () => <Oee /> }]} />
 }
 function May() {
   const cd = useOpts('cong-doan', (r) => r.ten), now = todayISO()
