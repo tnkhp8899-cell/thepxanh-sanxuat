@@ -6,10 +6,10 @@ import Login from './pages/Login'
 import UpdateManager from './pwa/UpdateManager'
 import { ErrorBoundary, ToastHost } from './ui/kit'
 
-const WorkerApp = lazy(() => import('./modules/sx/WorkerApp'))
+const WorkerApp = lazy(() => import('./modules/cong-nhan'))
 const OwnerApp = lazy(() => import('./apps/owner/OwnerApp'))
 const Register = lazy(() => import('./pages/Register'))
-const PrintPage = lazy(() => import('./modules/sx/PrintSx'))
+const PrintPage = lazy(() => import('./modules/in-phieu'))
 /** Bản in chứng từ sản xuất (phiếu xuất kho kiêm biên bản giao hàng, phiếu nhập kho, phiếu trả hàng gia công). */
 function PrintGate({ children }: { children: React.ReactNode }) { return currentUser() ? <>{children}</> : <Navigate to="/login" replace /> }
 

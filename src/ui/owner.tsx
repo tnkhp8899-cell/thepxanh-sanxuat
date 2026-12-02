@@ -1,8 +1,4 @@
 import type { ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
-import type { Vehicle } from '../core/types'
-import { STATUS } from '../modules/vehicles/service'
-import type { Scoped } from '../core/store'
 
 export function Card({ title, right, children, className = '', bodyClass = '' }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; bodyClass?: string }) {
   return (
@@ -14,26 +10,6 @@ export function Card({ title, right, children, className = '', bodyClass = '' }:
 }
 export const Dot = ({ color, size = 9 }: { color: string; size?: number }) => <span className="inline-block rounded-full shrink-0" style={{ width: size, height: size, background: color }} />
 
-export function VehicleRows({ vehicles, s, onSelect, selectedId }: { vehicles: Vehicle[]; s: Scoped; onSelect?: (v: Vehicle) => void; selectedId?: string }) {
-  return (
-    <ul className="divide-y divide-line">
-      {vehicles.map((v) => {
-        const d = s.drivers.find((x) => x.id === v.driverId), st = STATUS[v.status]
-        return (
-          <li key={v.id} onClick={() => onSelect?.(v)} className={`flex items-center gap-1.5 xl:gap-2 px-3 xl:px-3.5 min-h-11 py-[4px] xl:py-[7px] cursor-pointer hover:bg-[#f6f8fc] ${selectedId === v.id ? 'bg-[#eef4ff]' : ''}`}>
-            <Dot color={st.color} />
-            <span className="font-semibold text-[12.5px] xl:text-[13.5px] text-ink w-[82px] xl:w-[96px] shrink-0 whitespace-nowrap">{v.plate}</span>
-            <span className={`text-[12px] xl:text-[12.5px] w-[66px] xl:w-[78px] shrink-0 whitespace-nowrap ${st.text}`}>{st.label}</span>
-            <span className="flex-1 min-w-0 text-[12px] leading-[15px] text-[#3b4556]"><span className="block truncate">{v.routeLabel}</span><span className="block truncate">{d?.name}</span></span>
-            <ChevronRight className="w-4 h-4 text-[#8a93a3] shrink-0" />
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
-/** Biểu đồ cột lãi/lỗ (đơn vị triệu), xanh = lãi, đỏ = lỗ, xám = xe ngoại tuyến. */
 export function ProfitBars({ data, height = 130 }: { data: { label: string; value: number; muted?: boolean }[]; height?: number }) {
   const maxV = Math.max(10e6, ...data.map((d) => d.value)), minV = Math.min(-5e6, ...data.map((d) => d.value))
   const step = [5e6, 10e6, 20e6, 25e6, 50e6, 100e6, 200e6].find((st) => (Math.ceil(maxV / st) - Math.floor(minV / st)) <= 6) ?? 500e6, top = Math.ceil(maxV / step) * step, bot = Math.floor(minV / step) * step

@@ -6,28 +6,27 @@ import { Menu, House, FileText, Settings, ChevronLeft, ChevronRight, Bell, BellR
 import { BRAND } from '../../config'
 import { useOwnerCtx } from './ctx'
 import { logout } from '../../core/store'
-import Notifications, { alertNotes, buildNotes, noticeNotes } from '../../ui/Notifications'
+import Notifications, { noticeNotes } from '../../ui/Notifications'
 import { ErrorBoundary, ThemeButton, toast } from '../../ui/kit'
-import { SyncPill } from '../driver/parts'
+import { SyncPill } from '../../ui/SyncPill'
 import { can, ROLE_LABEL } from '../../core/perm'
-import { alertCounts } from '../../modules/alerts/rules'
 import { isDemo } from '../../core/store'
 import { autoRegisterPush, chime, installAudioUnlock, LEVEL, vibrate } from '../../core/notify'
 import type { Scoped } from '../../core/store'
 
-const SxHome = lazy(() => import('../../modules/sx/SxHome'))
-const DonHangPage = lazy(() => import('../../modules/sx/DonHangPage'))
-const LenhPage = lazy(() => import('../../modules/sx/LenhPage'))
-const KeHoachPage = lazy(() => import('../../modules/sx/KeHoachPage'))
-const CongDoanPage = lazy(() => import('../../modules/sx/CongDoanPage'))
-const KhoDayPage = lazy(() => import('../../modules/sx/KhoDayPage'))
-const GiaCongPage = lazy(() => import('../../modules/sx/GiaCongPage'))
-const ThanhPhamPage = lazy(() => import('../../modules/sx/ThanhPhamPage'))
-const MayMocPage = lazy(() => import('../../modules/sx/MayMocPage'))
-const NhanCongPage = lazy(() => import('../../modules/sx/NhanCongPage'))
-const QcPage = lazy(() => import('../../modules/sx/QcPage'))
-const BaoCaoPage = lazy(() => import('../../modules/sx/BaoCaoPage'))
-const SettingsHub = lazy(() => import('../../modules/hubs/SettingsHub'))
+const SxHome = lazy(() => import('../../modules/tong-quan'))
+const DonHangPage = lazy(() => import('../../modules/don-hang'))
+const LenhPage = lazy(() => import('../../modules/lenh-sx'))
+const KeHoachPage = lazy(() => import('../../modules/ke-hoach'))
+const CongDoanPage = lazy(() => import('../../modules/cong-doan'))
+const KhoDayPage = lazy(() => import('../../modules/kho-day'))
+const GiaCongPage = lazy(() => import('../../modules/gia-cong'))
+const ThanhPhamPage = lazy(() => import('../../modules/thanh-pham'))
+const MayMocPage = lazy(() => import('../../modules/may-moc'))
+const NhanCongPage = lazy(() => import('../../modules/nhan-cong'))
+const QcPage = lazy(() => import('../../modules/chat-luong'))
+const BaoCaoPage = lazy(() => import('../../modules/bao-cao'))
+const SettingsHub = lazy(() => import('../../modules/cai-dat'))
 
 interface NavItem { to: string; label: string; title: string; icon: LucideIcon; end?: boolean; perm: string[]; badge?: (s: Scoped) => number }
 /** Menu sản xuất (khung giữ nguyên từ app gốc: mỗi mục là một "trung tâm" có tab con). Module riêng của xe đã gỡ khỏi menu. */
@@ -83,7 +82,7 @@ function OwnerShell() {
     const fresh = s.notices.filter((n) => n.at > seen.current && (n.userId === user.id || n.role === user.role || (!n.userId && !n.role && !n.driverId)))
     if (fresh.length) { seen.current = Math.max(...fresh.map((n) => n.at)); const top = fresh.sort((a, b) => ['khan', 'cao', 'thuong'].indexOf(a.level) - ['khan', 'cao', 'thuong'].indexOf(b.level))[0]; chime(top.level); vibrate(top.level); toast(`${LEVEL[top.level].label}: ${top.title}${top.body ? ' – ' + top.body : ''}`, top.level === 'thuong' ? 'ok' : 'err'); void systemNotify(top) }
   }, [s.notices.length]) // eslint-disable-line react-hooks/exhaustive-deps
-  const ac = alertCounts(s), alertCount = ac.urgent + ac.high + mine.filter((n) => !n.read).length
+  const alertCount = mine.filter((n) => !n.read).length
   const home = flat[0]?.to ?? '/owner/cai-dat'
   const allowed = (perm: string[], el: React.ReactNode) => (perm.some((p) => can(s.tenant, user, p)) ? el : <Navigate to={home} replace />)
   const P = (to: string) => NAV_GROUPS.flatMap((g) => g.items).find((n) => n.to === to)!.perm
@@ -159,7 +158,7 @@ function OwnerShell() {
           </Routes></Suspense></ErrorBoundary>
         </main>
       </div>
-      <Notifications build={() => [...mine, ...alertNotes(s), ...buildNotes(s, false)]} open={notesOpen} onClose={() => setNotesOpen(false)} />
+      <Notifications build={() => mine} open={notesOpen} onClose={() => setNotesOpen(false)} />
     </div>
   )
 }

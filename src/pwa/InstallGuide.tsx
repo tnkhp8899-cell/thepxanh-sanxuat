@@ -15,7 +15,7 @@ function IosShareIcon({ className }: { className?: string }) {
   )
 }
 
-export default function InstallGuide({ variant = 'card', showApk = true, className = '' }: Props) {
+export default function InstallGuide({ variant = 'card', showApk = false, className = '' }: Props) {
   const bip = useInstallPrompt()
   const [installed, setInstalled] = useState(() => isStandalone())
   const [busy, setBusy] = useState(false)
@@ -64,7 +64,7 @@ export default function InstallGuide({ variant = 'card', showApk = true, classNa
   ) : null
 
   const apk = showApk ? (
-    <a href={APK_URL} download="ManagerCar.apk" className="inline-block py-2 text-[12px] text-muted hover:text-ink underline underline-offset-2">Tải APK (tùy chọn)</a>
+    <a href={APK_URL} download="thepxanh-sx.apk" className="inline-block py-2 text-[12px] text-muted hover:text-ink underline underline-offset-2">Tải APK (tùy chọn)</a>
   ) : null
 
   if (variant === 'compact') {

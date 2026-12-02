@@ -2,7 +2,6 @@
 // Mọi mục mới làm theo khung này để giao diện thống nhất.
 import { Suspense, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
-import { legacyTo } from '../apps/owner/legacy'
 import type { LucideIcon } from 'lucide-react'
 import { Tabs } from './ops'
 import { ErrorBoundary } from './kit'
@@ -11,9 +10,8 @@ export interface Section { k: string; label: string; icon?: LucideIcon; cnt?: nu
 export default function Hub({ base, label, sections, detail }: { base: string; label: string; sections: Section[]; detail?: (id: string) => ReactNode }) {
   const seg = (useParams()['*'] ?? '').split('/').filter(Boolean), nav = useNavigate(), [sp] = useSearchParams()
   const vis = sections.filter((s) => !s.hidden)
-  // Liên kết cũ dạng /owner/xe?tab=dau → mục con mới
-  const old = !seg[0] && sp.get('tab') ? legacyTo(`${base}?tab=${sp.get('tab')}`) : null
-  if (old && old !== `${base}?tab=${sp.get('tab')}`) return <Navigate to={old} replace />
+  const tab = sp.get('tab')
+  if (!seg[0] && tab && vis.some((s) => s.k === tab)) return <Navigate to={`${base}/${tab}`} replace />
   if (seg[0] === 'chi-tiet' && seg[1] && detail) return <div className="py-2 hub-pane" key={seg[1]}><ErrorBoundary><Suspense fallback={<Loading />}>{detail(decodeURIComponent(seg[1]))}</Suspense></ErrorBoundary></div>
   const cur = vis.find((s) => s.k === seg[0]) ?? vis[0]
   return (

@@ -6,7 +6,7 @@ import { clientKey } from './auth'
 import { call, getToken, setToken } from './api'
 import { loadMeta, resetMeta, setAuthLostHandler, startSync, syncMeta, syncNow, type ServerUser } from './sync'
 import { idbGet, idbSet } from './idb'
-import { todayISO, uid } from './format'
+import { todayISO } from './format'
 
 const KEY = 'db-v4'
 let db: DB = null as unknown as DB
@@ -15,7 +15,7 @@ const subs = new Set<() => void>()
 let saveTimer: number | undefined
 
 /** Mọi bảng dữ liệu theo doanh nghiệp (đều có tenantId). */
-export const COLLECTIONS = ['vehicles', 'drivers', 'trips', 'costs', 'incidents', 'maintenance', 'customers', 'routes', 'trailers', 'cargoTypes', 'tyres', 'etcStations', 'etcTxns', 'suppliers', 'funds', 'vouchers', 'advances', 'fuelPrices', 'allocations', 'plans', 'quotes', 'cashCounts', 'tasks', 'hist', 'assets', 'handovers', 'attendance', 'payItems', 'payPaid', 'leaves', 'notices', 'inspections', 'workOrders', 'driveLogs', 'vehicleDocs', 'driverScores', 'bankAccounts', 'payslips', 'audit', 'chats', 'staff'] as const
+export const COLLECTIONS = ['notices'] as const
 
 export async function initStore() {
   let saved: DB | undefined
@@ -45,7 +45,6 @@ const OLD_DEMO_USERS = new Set(['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8'])
 /** v6: gỡ toàn bộ dữ liệu mẫu cũ. Giữ lại bản ghi người dùng tự nhập (id ngẫu nhiên) và lưu một bản sao đầy đủ trước khi xoá. */
 async function migrate(d: DB): Promise<DB> {
   for (const k of COLLECTIONS) if (!d[k]) (d as unknown as Record<string, unknown[]>)[k] = []
-  if (!d.opsSeeded) d.opsSeeded = []
   if (d.version < DB_VERSION) {
     try { await idbSet('db-backup-before-v6', d) } catch { /* bỏ qua */ }
     const isSeed = (r: { id: string; tenantId: string }) => OLD_DEMO_TENANTS.includes(r.tenantId) && r.id.startsWith(r.tenantId + '-')
@@ -53,7 +52,6 @@ async function migrate(d: DB): Promise<DB> {
     d.users = d.users.filter((u) => !OLD_DEMO_USERS.has(u.id))
     // DN mẫu chỉ còn giữ nếu người dùng đã tự nhập dữ liệu vào đó (không có tài khoản đăng nhập – chờ chuyển lên máy chủ)
     d.tenants = d.tenants.filter((t) => !OLD_DEMO_TENANTS.includes(t.id) || COLLECTIONS.some((k) => (d[k] as unknown as { tenantId: string }[]).some((r) => r.tenantId === t.id)))
-    d.opsSeeded = []
     d.version = DB_VERSION
   }
   return d
@@ -145,25 +143,16 @@ export async function registerCompany(p: { company: string; owner: string; phone
   const tenant = { params: DEFAULT_PARAMS(), profile: { legalName: name, shortName: name.toUpperCase(), taxCode: '', address: '', phone, email: '', bankAccount: '', bankName: '', director: p.owner.trim(), chiefAccountant: '', cashier: '', branches: [] } }
   const res = await call<AuthRes>('POST', '/register', { company: name, owner: p.owner.trim(), phone, key: await clientKey(phone, p.password), tenant })
   const { user } = await adopt(res, phone)
-  const T = user.tenantId
-  if (!db.funds.some((f) => f.tenantId === T)) { update((d) => { d.funds.push({ id: uid('f'), tenantId: T, updatedAt: Date.now(), code: 'TM', kind: 'cash', name: 'Quỹ tiền mặt', openingBalance: 0, openingDate: todayISO() }) }); await flushPersist(); void syncNow() }
   return user
 }
 /** Chủ / quản lý thêm nhân viên / lái xe (SĐT + mật khẩu ban đầu) trên máy chủ. Lái xe được tạo kèm hồ sơ lái xe. */
-export async function addStaff(tenantId: string, p: { name: string; phone: string; password: string; role: User['role']; driverId?: string; vehicleId?: string; branch?: string }) {
-  const phone = normPhone(p.phone), newDriver = p.role === 'driver' && !p.driverId
-  const driverId = p.role === 'driver' ? (p.driverId || uid('d')) : undefined
-  const r = await call<{ user: ServerUser }>('POST', '/users', { name: p.name.trim(), phone, key: await clientKey(phone, p.password), role: p.role, driverId, branch: p.branch })
-  update((d) => {
-    if (newDriver && driverId) {
-      d.drivers.push({ id: driverId, tenantId, updatedAt: Date.now(), name: p.name.trim(), phone, licenseClass: '', licenseDue: '', vehicleId: p.vehicleId, avatarColor: ['#2563eb', '#16a34a', '#ea580c', '#7c3aed', '#0d9488', '#db2777'][d.drivers.length % 6] })
-      if (p.vehicleId) { const v = d.vehicles.find((x) => x.id === p.vehicleId); if (v) { v.driverId = driverId; v.updatedAt = Date.now() } }
-    }
-    d.users.push({ ...r.user, email: '', password: '' } as User)
-  })
+export async function addStaff(_tenantId: string, p: { name: string; phone: string; password: string; role: User['role']; driverId?: string; vehicleId?: string; branch?: string }) {
+  const phone = normPhone(p.phone)
+  const r = await call<{ user: ServerUser }>('POST', '/users', { name: p.name.trim(), phone, key: await clientKey(phone, p.password), role: p.role, branch: p.branch })
+  update((d) => { d.users.push({ ...r.user, email: '', password: '' } as User) })
   await flushPersist()
-  void syncNow() // gửi hồ sơ lái xe lên ngay để lái xe đăng nhập là có
-  return { driverId, userId: r.user.id }
+  void syncNow()
+  return { userId: r.user.id }
 }
 type UserPatch = { role?: User['role']; active?: boolean; branch?: string; name?: string; driverId?: string }
 /** Sửa vai trò / khoá / chi nhánh tài khoản (máy chủ kiểm quyền). */
@@ -179,7 +168,7 @@ export async function setUserPassword(userId: string, pw: string) {
 /** BẢN DEMO (chưa có máy chủ): mở giao diện với dữ liệu mẫu chỉ nằm trên máy này. Không kiểm tra mật khẩu nào ở trình duyệt,
  *  không gọi máy chủ, không đồng bộ. Đăng nhập thật (vd tài khoản quản trị) luôn do máy chủ kiểm tra. Tắt bằng VITE_DEMO=0. */
 export const DEMO_TOKEN = 'demo-local-only'
-export const demoEnabled = () => import.meta.env.VITE_DEMO !== '0'
+export const demoEnabled = __DEMO__
 export const isDemo = () => getToken() === DEMO_TOKEN
 export async function enterDemo(): Promise<User> {
   const T = 'demo-sx', now = Date.now()

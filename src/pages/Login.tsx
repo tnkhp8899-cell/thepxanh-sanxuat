@@ -51,7 +51,7 @@ export default function Login() {
           <p className="text-[12.5px] text-muted mt-3 text-center">{kind === 'cong-ty' ? 'Quên mật khẩu? Chủ công ty đặt lại trong Cài đặt › Người dùng.' : 'Tài khoản do công ty cấp. Quên mật khẩu? Liên hệ quản lý công ty.'}</p>
         </form>
         {!fresh && kind === 'cong-ty' && <div className="auth-row rise" style={{ '--i': 2 } as React.CSSProperties}><span className="text-muted text-[13.5px]">Công ty mới?</span><Link to="/dang-ky" viewTransition className="link-arrow">Đăng ký công ty<ArrowRight className="w-4 h-4" /></Link></div>}
-        {demoEnabled() && <div className="auth-row rise" style={{ '--i': 2 } as React.CSSProperties}><span className="text-muted text-[13.5px]">Chưa có máy chủ? Xem giao diện với dữ liệu mẫu (chỉ trên máy này).</span><button type="button" className="link-arrow" onClick={async () => { await enterDemo(); nav('/owner', { replace: true, viewTransition: true }) }}><MonitorPlay className="w-4 h-4" />Xem bản demo</button></div>}
+        {demoEnabled && <div className="auth-row rise" style={{ '--i': 2 } as React.CSSProperties}><span className="text-muted text-[13.5px]">Chưa có máy chủ? Xem giao diện với dữ liệu mẫu (chỉ trên máy này).</span><button type="button" className="link-arrow" onClick={async () => { await enterDemo(); nav('/owner', { replace: true, viewTransition: true }) }}><MonitorPlay className="w-4 h-4" />Xem bản demo</button></div>}
         <div className="auth-install rise" style={{ '--i': 3 } as React.CSSProperties}><InstallGuide variant="compact" /></div>
         <p className="text-center text-[11.5px] text-muted mt-2 lg:hidden">Phiên bản {BRAND.version}</p>
       </div>

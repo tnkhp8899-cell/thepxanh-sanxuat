@@ -15,7 +15,7 @@ Mẫu in: phiếu xuất kho kiêm biên bản giao hàng, phiếu nhập kho, p
 Danh sách chức năng đề xuất + ưu tiên: `docs/DE-XUAT-CHUC-NANG.md`.
 
 ## Cấu trúc
-- `src/modules/sx/` – các trang sản xuất + `sample.ts` (dữ liệu mẫu).
+- `src/modules/<ten>/` – mỗi module: trang (`index.tsx`), khách API (`api.ts`), kiểu (`types.ts`). Dùng chung: `src/modules/_shared/`. Khuôn thêm module: `src/modules/_khuon/`. Bản đồ mã: `docs/MAP.md`, quy ước: `AGENTS.md`.
 - `shared/sx-logic.js` – quy tắc nghiệp vụ dùng chung máy chủ + giao diện (BQ di động, tách tiêu hao, sổ gia công, chênh lệch cuối tháng, mã lưới hàn, sale của đơn).
 - `server/api.js` – đăng nhập, phiên, người dùng, đồng bộ (từ khung gốc; đăng nhập nhận SĐT **hoặc tên đăng nhập**). `server/sx.js` – API `/api/sx/*`.
 - `server/migrations/` – `0001_base.sql` (bảng nền), `0002_sanxuat.sql` (bảng sản xuất), `0003_seed_admin.sql` (tài khoản quản trị, mật khẩu chỉ ở dạng băm).
@@ -39,7 +39,7 @@ npm run build              # tsc + vite build + assert-clean → dist/ (base /th
 ```
 - `dist/` là bản tĩnh: base, router, PWA scope/start_url, manifest đều dưới `/thepxanh/`; noindex (meta robots + `robots.txt` Disallow + header X-Robots-Tag).
 - `dist/.htaccess` (Hostinger/Apache): SPA fallback về `/thepxanh/index.html`, chặn `.env/.git/*.map/package.json…`, header HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, COOP.
-- Chưa có máy chủ: trang đăng nhập có nút **“Xem bản demo”** (dữ liệu mẫu chỉ trên máy người xem, không kiểm tra mật khẩu nào ở trình duyệt, không gọi máy chủ). Tắt nút này: `VITE_DEMO=0 npm run build`.
+- Bản build mặc định **tắt** nút “Xem bản demo” (`VITE_DEMO=0` trong `npm run build`). Đăng nhập bằng tài khoản quản trị trên máy chủ. Bật lại nút (chỉ khi dev): `VITE_DEMO=1 npm run dev`.
 - API mặc định cùng nguồn `/thepxanh/api`. Nếu API nằm ở máy khác (VPS): `VITE_API=https://<máy-chủ>/thepxanh/api npm run build` (CORS đã cho `vkwebapp.com`).
 
 ## Chạy máy chủ trên VPS (server-node)
@@ -65,6 +65,5 @@ Không có id D1/R2/KV hay URL máy chủ của app xe trong thư mục này (kh
 
 ## Cần anh Phong quyết định
 1. Máy chủ chạy ở đâu: VPS (server-node, nginx) hay Cloudflare (Worker + D1 + R2 **riêng**, cần tạo mới)?
-2. Bản demo có giữ nút “Xem bản demo” (dữ liệu mẫu) hay chỉ cho đăng nhập thật?
 3. Phần mềm hoá đơn đang dùng (để chốt cột file xuất); cân điện tử có cổng kết nối không (giai đoạn 2).
 4. Danh sách quy cách + loại mạ thực bán (để tạo mã lưới hàn) và gửi lại 2 file Excel quy trình.

@@ -111,7 +111,7 @@ const STATE = path.join(DATA, 'cron-state.json')
 const state = (() => { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')) } catch { return {} } })()
 const JOBS = [
   { name: 'backup', hh: 2, run: async () => { const d = diskBackup(); if (MODE === 'app') { await db.prepare('DELETE FROM sessions WHERE expires < ?').bind(Date.now()).run(); await db.prepare('DELETE FROM attempts WHERE since < ?').bind(Date.now() - 864e5).run() } return d } },
-  ...(MODE === 'app' ? [{ name: 'daily08', hh: 8, run: () => Promise.all([mod.pushExpiring(env), mod.gpsCleanup(env)]) }] : []),
+  
 ]
 setInterval(async () => {
   const vn = new Date(Date.now() + 7 * 3600e3), day = vn.toISOString().slice(0, 10)

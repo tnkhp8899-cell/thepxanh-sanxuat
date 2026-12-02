@@ -17,4 +17,5 @@ server-node/backups
 !.vscode/extensions.json
 .idea
 .DS_Store
-ban-build-thepxanh
+# bản build giữ lại (thư mục dist/ có thể mất khi máy được thay)
+!ban-build-thepxanh/

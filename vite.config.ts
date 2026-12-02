@@ -8,9 +8,15 @@ const base = (process.env.VITE_BASE || '/thepxanh/').replace(/\/?$/, '/')
 /** Tên file trung tính (chỉ mã băm), không lộ tên module/thư viện. */
 const NEUTRAL = { entryFileNames: 'assets/[hash].js', chunkFileNames: 'assets/[hash].js', assetFileNames: 'assets/[hash][extname]' }
 
+// Bản build: tắt "Xem bản demo" trừ khi VITE_DEMO=1. Dev: mặc định bật.
+if (process.env.VITE_DEMO == null && process.env.npm_lifecycle_event === 'build') process.env.VITE_DEMO = '0'
+
 export default defineConfig({
   base,
-  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
+  define: {
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __DEMO__: JSON.stringify((process.env.VITE_DEMO ?? (process.env.npm_lifecycle_event === 'build' ? '0' : '1')) !== '0'),
+  },
   // Máy dev: /thepxanh/api → API cục bộ (npm run api:local, cổng 3820). Không trỏ tới máy chủ của app khác.
   server: { proxy: { [`${base}api`]: { target: 'http://127.0.0.1:3820', changeOrigin: true, headers: { origin: 'http://127.0.0.1:3820' } } } },
   preview: { proxy: { [`${base}api`]: { target: 'http://127.0.0.1:3820', changeOrigin: true, headers: { origin: 'http://127.0.0.1:3820' } } } },

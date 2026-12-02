@@ -2,7 +2,7 @@
 import { PrevRow, Studio } from '../../ui/Studio'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Bell, Building2, CheckSquare, KeyRound, Settings2, SlidersHorizontal, UserPlus, Volume2 } from 'lucide-react'
+import { Bell, Building2, KeyRound, UserPlus, Volume2 } from 'lucide-react'
 import { useOwnerCtx } from './ctx'
 import { addStaff, getDB, patchUser, phoneOk, phoneTaken, setUserPassword, update } from '../../core/store'
 import { pwRule } from '../../core/auth'
@@ -11,32 +11,22 @@ import type { CompanyProfile, Params, Role } from '../../core/types'
 import InstallGuide from '../../pwa/InstallGuide'
 import { Group, Row, Sheet, Slider, Toggle, toast } from '../../ui/kit'
 import { AppGroup, AppearanceGroup } from '../../ui/settings'
-import { Field, Tabs, useTab } from '../../ui/ops'
+import { Field } from '../../ui/ops'
 import { DEFAULT_PERMS, PERMS, ROLE_COLOR, ROLE_LABEL, can, permsOf } from '../../core/perm'
-import { DEFAULT_PARAMS, params as P } from '../../modules/finance/calc'
+import { DEFAULT_PARAMS } from '../../core/empty'
 import { LEVEL, chime, enablePush, inQuiet, vibrate } from '../../core/notify'
 import { setPrefs, usePrefs } from '../../core/prefs'
 import type { NoticeLevel } from '../../core/types'
 
-const TABS = ['chung', 'cong-ty', 'tham-so', 'phan-quyen', 'thong-bao', 'song-song'] as const
-export default function SettingsPage() {
-  const [tab, setTab] = useTab('chung', TABS)
-  return (
-    <div className=" pt-1">
-      <Tabs v={tab} on={setTab} tabs={[{ k: 'chung', label: 'Chung', icon: Settings2 }, { k: 'cong-ty', label: 'Thông tin công ty', icon: Building2 }, { k: 'tham-so', label: 'Tham số tính toán', icon: SlidersHorizontal }, { k: 'phan-quyen', label: 'Người dùng & phân quyền', icon: KeyRound }, { k: 'thong-bao', label: 'Thông báo & âm thanh', icon: Bell }, { k: 'song-song', label: 'Chạy song song', icon: CheckSquare }]} />
-      <div className="mt-3">{tab === 'chung' ? <General /> : tab === 'cong-ty' ? <Company /> : tab === 'tham-so' ? <ParamsTab /> : tab === 'phan-quyen' ? <Perms /> : tab === 'thong-bao' ? <NotifyTab /> : <Parallel />}</div>
-    </div>
-  )
-}
 export function General() {
   const { s, tenantId } = useOwnerCtx(), nav = useNavigate()
   const users = getDB().users.filter((u) => u.tenantId === tenantId)
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div className="space-y-4 min-w-0"><AppearanceGroup reminders />
-        <Group title="Doanh nghiệp"><Row icon={Building2} color="#1d5fe0" title={s.tenant.profile?.legalName ?? s.tenant.name} desc={`Tạo ngày ${viDate(s.tenant.createdAt)} · ${s.vehicles.length} xe · ${s.drivers.length} lái xe`} />
+      <div className="space-y-4 min-w-0"><AppearanceGroup />
+        <Group title="Doanh nghiệp"><Row icon={Building2} color="#1d5fe0" title={s.tenant.profile?.legalName ?? s.tenant.name} desc={`Tạo ngày ${viDate(s.tenant.createdAt)}`} />
           <Row icon={KeyRound} color="#0f766e" title={`Người dùng (${users.length})`} desc="Thêm nhân viên, công nhân; phân quyền theo vai trò" onClick={() => nav('/owner/cai-dat/nguoi-dung')} /></Group></div>
-      <div className="space-y-4 min-w-0"><AppGroup /><InstallGuide showApk /></div>
+      <div className="space-y-4 min-w-0"><AppGroup /><InstallGuide /></div>
     </div>
   )
 }
@@ -50,7 +40,7 @@ export function Company() {
     steps={[
       { k: 'phap-ly', label: 'Pháp lý', groups: [{ k: 'ten', label: 'Tên & mã số thuế', hint: 'In ở đầu mọi chứng từ', body: <><div className="span-all flex items-center gap-3">{p.logo ? <img src={p.logo} alt="Logo" className="w-16 h-16 object-contain rounded-xl border border-line bg-white" /> : <div className="w-16 h-16 rounded-xl bg-[#0b2a5b] text-white grid place-items-center font-extrabold">{initials(p.legalName || p.shortName || 'LG')}</div>}
         {edit && <label className="btn-ghost btn-md cursor-pointer">Đổi logo<input type="file" hidden accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setP({ ...p, logo: await logoData(f) }) }} /></label>}</div>{F('legalName', 'Tên pháp lý', 'span-all')}{F('shortName', 'Tên viết tắt')}{F('taxCode', 'Mã số thuế')}</> }] },
-      { k: 'lien-he', label: 'Liên hệ', groups: [{ k: 'dia-chi', label: 'Địa chỉ & liên hệ', body: <>{F('address', 'Địa chỉ', 'span-all')}{F('phone', 'Điện thoại')}{F('email', 'Email')}</> }, { k: 'chi-nhanh', label: 'Chi nhánh / bãi xe', hint: 'Dùng để lọc xe, lái xe, khách theo nhánh', body: <><Field label="Chi nhánh / bãi xe (cách nhau dấu phẩy)" className="span-all"><input className="input" disabled={!edit} value={p.branches.join(', ')} onChange={(e) => setP({ ...p, branches: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></Field></> }] },
+      { k: 'lien-he', label: 'Liên hệ', groups: [{ k: 'dia-chi', label: 'Địa chỉ & liên hệ', body: <>{F('address', 'Địa chỉ', 'span-all')}{F('phone', 'Điện thoại')}{F('email', 'Email')}</> }, { k: 'chi-nhanh', label: 'Chi nhánh', hint: 'Chi nhánh / xưởng (nếu có nhiều nơi sản xuất)', body: <><Field label="Chi nhánh (cách nhau dấu phẩy)" className="span-all"><input className="input" disabled={!edit} value={p.branches.join(', ')} onChange={(e) => setP({ ...p, branches: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></Field></> }] },
       { k: 'ngan-hang', label: 'Ngân hàng', groups: [{ k: 'tk', label: 'Tài khoản nhận tiền', hint: 'In trên phiếu thu, đối chiếu công nợ, báo giá', body: <>{F('bankAccount', 'Số tài khoản')}{F('bankName', 'Ngân hàng')}</> }] },
       { k: 'ky-ten', label: 'Người ký', groups: [{ k: 'chuc-danh', label: 'Người ký chứng từ', cols: 3, body: <>{F('director', 'Giám đốc')}{F('chiefAccountant', 'Kế toán trưởng')}{F('cashier', 'Thủ quỹ')}</> }] },
     ]}
@@ -61,24 +51,6 @@ export function Company() {
     footer={edit ? <button className="btn-primary btn-md min-w-[140px]">Lưu</button> : undefined} />
 }
 /** Tham số tính toán — mỗi mục chỉ hiện nhóm tham số của mình (keys). */
-export function ParamsTab({ keys, note }: { keys?: (keyof Params)[]; note?: string } = {}) {
-  const { s, user } = useOwnerCtx(), [p, setP] = useState<Params>(P(s)), edit = can(s.tenant, user, 'a:users') || can(s.tenant, user, 'm:cai-dat')
-  const N = (k: keyof Params, l: string, hint: string, step = 1) => keys && !keys.includes(k) ? null : <Field key={k} label={l}><input type="number" inputMode="decimal" step={step} className="input" disabled={!edit} value={Number(p[k] ?? 0)} onChange={(e) => setP({ ...p, [k]: Number(e.target.value) })} /><span className="text-[11.5px] text-muted font-normal">{hint}</span></Field>
-  return (
-    <div className="card p-4 max-w-[900px]">
-      {note && <p className="text-[13px] text-muted mb-3">{note}</p>}
-      <div className="grid sm:grid-cols-2 gap-3">
-        {N('fuelPrice', 'Giá dầu mặc định (đ/lít)', 'Dùng khi lần đổ dầu không ghi giá; tính định mức chi phí')}
-        {N('fuelTolerancePct', 'Dung sai dầu so định mức (%)', 'Vượt mức này → cảnh báo hao dầu')}
-        {N('minMarginPct', 'Biên lợi nhuận tối thiểu (%)', 'Dùng tính giá cước tối thiểu theo tuyến & cảnh báo chuyến lỗ')}
-        {N('repairPerKm', 'Định mức sửa chữa (đ/km)', 'Phân bổ sửa chữa nhỏ vào giá vốn tuyến')}
-        {N('mgmtMonthly', 'Chi phí quản lý cố định/tháng (đ)', '0 = lấy theo phiếu chi “Chi phí quản lý” thực tế')}
-        {N('blockOverdueDays', 'Chặn nhận chuyến khi nợ quá hạn (ngày)', 'Khách nợ quá số ngày này: chỉ chủ doanh nghiệp được tạo lệnh mới')}
-      </div>
-      {edit && <div className="flex gap-2 mt-3"><button type="button" className="btn-primary btn-md" onClick={() => { update((d) => { const t = d.tenants.find((x) => x.id === s.tenant.id); if (t) t.params = keys ? { ...P(s), ...t.params, ...Object.fromEntries(keys.map((k) => [k, p[k]])) } as Params : p }); toast('Đã lưu tham số') }}>Lưu</button><button type="button" className="btn-ghost btn-md" onClick={() => setP(keys ? { ...p, ...Object.fromEntries(keys.map((k) => [k, DEFAULT_PARAMS[k]])) } : { ...DEFAULT_PARAMS, notifyEmail: p.notifyEmail, zaloOA: p.zaloOA })}>Về mặc định</button></div>}
-    </div>
-  )
-}
 const ROLES: Role[] = ['owner', 'manager', 'accountant', 'dispatcher', 'driver']
 export function Perms() {
   const { s, user, tenantId } = useOwnerCtx(), edit = can(s.tenant, user, 'a:users'), [inv, setInv] = useState(false), [rp, setRp] = useState<string | null>(null)
@@ -94,7 +66,7 @@ export function Perms() {
         <p className="text-[12.5px] text-muted mt-2">Chủ doanh nghiệp luôn có toàn quyền. Công nhân dùng màn hình công nhân riêng (chỉ thấy lệnh, chi phí, tạm ứng, chấm công, lương, tài sản của chính mình). {edit && <button type="button" className="underline text-primary" onClick={() => update((d) => { const t = d.tenants.find((x) => x.id === tenantId)!; t.perms = { ...DEFAULT_PERMS } })}>Khôi phục mặc định</button>}</p></div>
       <div className="min-w-0"><div className="flex items-center justify-between mb-1.5"><h3 className="font-bold text-ink text-[13px] uppercase tracking-wide">Người dùng ({users.length})</h3>{edit && <button type="button" className="btn-primary btn-sm" onClick={() => setInv(true)}><UserPlus className="w-4 h-4" />Thêm người dùng</button>}</div>
         <div className="card divide-y divide-line">{users.map((u) => <div key={u.id} className="flex items-center gap-2 p-2.5 min-h-[52px]"><span className="w-8 h-8 rounded-full grid place-items-center text-white text-[12px] font-bold shrink-0" style={{ background: ROLE_COLOR[u.role] }}>{u.name.split(' ').slice(-1)[0][0]}</span><span className="flex-1 min-w-0"><b className="block text-[13.5px] text-ink truncate">{u.name}</b><span className="block text-[12px] text-muted truncate">{u.phone ?? '—'}{u.branch ? ` · ${u.branch}` : ''}</span></span>
-          {edit && u.role !== 'owner' && u.id !== user.id ? <select aria-label={`Vai trò của ${u.name}`} className="input !w-auto !min-h-11 text-[13px]" value={u.role} onChange={(e) => { patchUser(u.id, { role: e.target.value as Role }).then(() => toast('Đã đổi vai trò')).catch((x) => toast(String(x.message || x), 'err')) }}>{ROLES.filter((r) => r !== 'owner' && (r !== 'driver' || u.driverId)).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select> : <span className="pill pill-info">{ROLE_LABEL[u.role]}</span>}
+          {edit && u.role !== 'owner' && u.id !== user.id ? <select aria-label={`Vai trò của ${u.name}`} className="input !w-auto !min-h-11 text-[13px]" value={u.role} onChange={(e) => { patchUser(u.id, { role: e.target.value as Role }).then(() => toast('Đã đổi vai trò')).catch((x) => toast(String(x.message || x), 'err')) }}>{ROLES.filter((r) => r !== 'owner').map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select> : <span className="pill pill-info">{ROLE_LABEL[u.role]}</span>}
           {edit && u.role !== 'owner' && u.id !== user.id && <button type="button" className={`pill ${u.active === false ? 'pill-bad' : 'pill-ok'}`} onClick={() => { patchUser(u.id, { active: u.active === false }).then(() => toast(u.active === false ? 'Đã mở khoá tài khoản' : 'Đã khoá tài khoản – máy của người này bị đăng xuất')).catch((x) => toast(String(x.message || x), 'err')) }}>{u.active === false ? 'Đã khoá' : 'Hoạt động'}</button>}
           {edit && (u.role !== 'owner' || u.id === user.id) && <button type="button" className="icon-btn" aria-label={`Đặt lại mật khẩu ${u.name}`} title="Đặt lại mật khẩu" onClick={() => setRp(u.id)}><KeyRound className="w-4 h-4" /></button>}</div>)}</div></div>
       <ResetPw id={rp} onClose={() => setRp(null)} />
@@ -103,15 +75,14 @@ export function Perms() {
   )
 }
 function Invite({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { s, tenantId } = useOwnerCtx(), [f, setF] = useState({ name: '', phone: '', password: '', role: 'driver' as Role, driverId: '', vehicleId: '', branch: '' }), [busy, setBusy] = useState(false)
-  const freeDrivers = s.drivers.filter((d) => !getDB().users.some((u) => u.driverId === d.id))
+  const { s, tenantId } = useOwnerCtx(), [f, setF] = useState({ name: '', phone: '', password: '', role: 'dispatcher' as Role, branch: '' }), [busy, setBusy] = useState(false)
   const err = !f.name.trim() ? 'Nhập họ tên' : !phoneOk(f.phone) ? 'Nhập đủ 10 số điện thoại' : phoneTaken(f.phone) ? 'Số này đã có tài khoản' : pwRule(f.password)
   const save = async () => {
     if (err) return toast(err, 'err')
     setBusy(true)
     try {
-      await addStaff(tenantId, { name: f.name, phone: f.phone, password: f.password, role: f.role, driverId: f.driverId || undefined, vehicleId: f.vehicleId || undefined, branch: f.branch || undefined })
-      toast(`Đã tạo tài khoản ${f.name}. Báo cho họ số điện thoại và mật khẩu ban đầu.`); setF({ name: '', phone: '', password: '', role: f.role, driverId: '', vehicleId: '', branch: '' }); onClose()
+      await addStaff(tenantId, { name: f.name, phone: f.phone, password: f.password, role: f.role, branch: f.branch || undefined })
+      toast(`Đã tạo tài khoản ${f.name}. Báo cho họ số điện thoại và mật khẩu ban đầu.`); setF({ name: '', phone: '', password: '', role: f.role, branch: '' }); onClose()
     } catch (x) { toast(String((x as Error).message || x), 'err') } finally { setBusy(false) }
   }
   return (
@@ -121,10 +92,6 @@ function Invite({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Field label="Họ tên"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Số điện thoại đăng nhập"><input className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="0912 345 678" /></Field>
         <Field label="Mật khẩu ban đầu (tối thiểu 6 ký tự)"><input className="input" type="text" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
-        {f.role === 'driver' && <>
-          {freeDrivers.length > 0 && <Field label="Hồ sơ công nhân"><select className="input" value={f.driverId} onChange={(e) => setF({ ...f, driverId: e.target.value })}><option value="">Tạo hồ sơ lái xe mới</option>{freeDrivers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>}
-          {!f.driverId && s.vehicles.length > 0 && <Field label="Gán thiết bị (có thể làm sau)"><select className="input" value={f.vehicleId} onChange={(e) => setF({ ...f, vehicleId: e.target.value })}><option value="">— chưa giao xe —</option>{s.vehicles.map((v) => <option key={v.id} value={v.id}>{v.plate}</option>)}</select></Field>}
-        </>}
         {(s.tenant.profile?.branches ?? []).length > 0 && <Field label="Chi nhánh (giới hạn báo cáo đội)"><select className="input" value={f.branch} onChange={(e) => setF({ ...f, branch: e.target.value })}><option value="">Tất cả</option>{(s.tenant.profile?.branches ?? []).map((b) => <option key={b}>{b}</option>)}</select></Field>}
         <p className="text-[12.5px] text-muted">Mật khẩu được mã hoá trước khi lưu. Người dùng đăng nhập bằng số điện thoại + mật khẩu này trên bất kỳ máy nào – dữ liệu công ty dùng chung, tự đồng bộ.</p>
         <button type="submit" className="btn-primary btn-md" disabled={busy}><UserPlus className="w-4 h-4" />{busy ? 'Đang tạo…' : 'Tạo tài khoản'}</button>
@@ -140,7 +107,7 @@ function ResetPw({ id, onClose }: { id: string | null; onClose: () => void }) {
       <button className="btn-primary btn-md">Lưu mật khẩu</button></form></Sheet>
 }
 export function NotifyTab() {
-  const { s, user } = useOwnerCtx(), pr = usePrefs(), [p, setP] = useState<Params>(P(s)), [msg, setMsg] = useState(''), edit = can(s.tenant, user, 'a:users')
+  const { s, user } = useOwnerCtx(), pr = usePrefs(), [p, setP] = useState<Params>({ ...DEFAULT_PARAMS(), ...s.tenant.params }), [msg, setMsg] = useState(''), edit = can(s.tenant, user, 'a:users')
   const test = (l: NoticeLevel) => { chime(l, true); vibrate(l, true) }
   return (
     <div className="grid lg:grid-cols-2 gap-4 items-start">
@@ -161,21 +128,19 @@ export function NotifyTab() {
         <div className="flex items-center justify-between gap-3"><span className="text-[14px]">Thông báo trong app</span><Toggle on={p.notifyInApp} onChange={(v) => setP({ ...p, notifyInApp: v })} label="Trong app" /></div>
         <div className="flex items-center justify-between gap-3"><span className="text-[14px]">Gửi email tóm tắt cảnh báo</span><Toggle on={p.notifyEmailOn} onChange={(v) => setP({ ...p, notifyEmailOn: v })} label="Email" /></div>
         <Field label="Email nhận"><input className="input" type="email" value={p.notifyEmail} disabled={!edit} onChange={(e) => setP({ ...p, notifyEmail: e.target.value })} /></Field>
-        <div className="flex items-center justify-between gap-3"><span className="text-[14px]">Gửi Zalo OA cho lái xe/khách</span><Toggle on={p.notifyZaloOn} onChange={(v) => setP({ ...p, notifyZaloOn: v })} label="Zalo" /></div>
-        <Field label="Zalo OA ID"><input className="input" value={p.zaloOA} disabled={!edit} onChange={(e) => setP({ ...p, zaloOA: e.target.value })} /></Field>
         <p className="text-[12px] text-muted">Email và Zalo OA cần kết nối máy chủ gửi tin – sẽ bật khi triển khai bản chính thức.</p>
         {edit && <button type="button" className="btn-primary btn-md" onClick={() => { update((d) => { const t = d.tenants.find((x) => x.id === s.tenant.id); if (t) t.params = p }); toast('Đã lưu') }}>Lưu kênh thông báo</button>}
       </div>
     </div>
   )
 }
-const CHECK = ['Nhập danh mục: khách hàng (kèm nợ đầu kỳ), tuyến, lái xe, đầu kéo, rơ moóc, trạm ETC, nhà cung cấp', 'Nhập số dư đầu kỳ các quỹ (tiền mặt, ngân hàng) và tạm ứng lái xe đang giữ', 'Nhập lốp đang lắp theo xe (km lắp, giá) và tài sản giao theo xe (có ảnh)', 'Khai báo định mức dầu từng xe, giá cước & giá vốn theo tuyến', 'Phân quyền: quản lý, kế toán, điều xe; mời lái xe cài app', 'Hằng ngày: điều xe bằng lệnh trong app, lái xe ghi dầu/ETC/chi phí', 'Hằng tuần: nhập sao kê ngân hàng & ETC, đối soát với sổ sách cũ', 'Cuối tháng: so KQKD, công nợ, quỹ với Excel cũ; ghi lại chênh lệch', 'Sau 1 tháng khớp số liệu: dừng sổ Excel cũ']
+const CHECK = ['Nhập thông tin công ty (Cài đặt › Thông tin công ty)', 'Thêm người dùng và chỉnh phân quyền', 'Nạp danh mục mã dây, quy cách, định mức từ Excel (khi đã chốt file quy trình)', 'Nhập tồn đầu kỳ kho dây (phiếu nhập / kiểm kê)', 'Khai báo khách hàng và sale phụ trách', 'Hằng ngày: lệnh sản xuất, báo sản lượng ca, phiếu kho, giao hàng', 'Cuối tháng: nhập lương + điện thực tế, chốt chênh lệch giá vốn']
 export function Parallel() {
-  const { s, tenantId } = useOwnerCtx(), key = `fp.parallel.${tenantId}`, [done, setDone] = useState<number[]>(() => JSON.parse(localStorage.getItem(key) ?? '[]')), start = P(s).parallelStart
+  const { s, tenantId } = useOwnerCtx(), key = `txsx-parallel.${tenantId}`, [done, setDone] = useState<number[]>(() => JSON.parse(localStorage.getItem(key) ?? '[]')), start = (s.tenant.params ?? DEFAULT_PARAMS()).parallelStart
   const tog = (i: number) => { const n = done.includes(i) ? done.filter((x) => x !== i) : [...done, i]; setDone(n); localStorage.setItem(key, JSON.stringify(n)) }
   return (
     <div className="card p-4 max-w-[900px]">
-      <div className="flex flex-wrap items-end gap-3 mb-3"><Field label="Ngày bắt đầu chạy song song"><input type="date" className="input" value={start ?? ''} onChange={(e) => update((d) => { const t = d.tenants.find((x) => x.id === tenantId)!; t.params = { ...P(s), parallelStart: e.target.value } })} /></Field>
+      <div className="flex flex-wrap items-end gap-3 mb-3"><Field label="Ngày bắt đầu chạy song song"><input type="date" className="input" value={start ?? ''} onChange={(e) => update((d) => { const t = d.tenants.find((x) => x.id === tenantId)!; t.params = { ...DEFAULT_PARAMS(), ...t.params, parallelStart: e.target.value } })} /></Field>
         <div className="flex-1 min-w-[200px]"><div className="text-[13px] text-muted mb-1">Tiến độ {done.length}/{CHECK.length}</div><div className="bar"><i style={{ width: `${(done.length / CHECK.length) * 100}%` }} /></div></div></div>
       <ul className="space-y-1.5">{CHECK.map((c, i) => <li key={i}><label className="flex items-start gap-2.5 min-h-11 py-1 cursor-pointer"><input type="checkbox" className="w-5 h-5 mt-0.5 accent-[var(--color-primary)]" checked={done.includes(i)} onChange={() => tog(i)} /><span className={`text-[14px] ${done.includes(i) ? 'line-through text-muted' : 'text-ink'}`}>{c}</span></label></li>)}</ul>
     </div>

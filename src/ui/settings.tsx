@@ -12,7 +12,7 @@ const NEWS = [
   'Chế độ người cao tuổi: chữ và nút bấm to hơn.',
   'Thông báo gom theo ngày; lỗi tải dữ liệu có nút "Thử lại".',
   'Thao tác xoá/huỷ phải nhấn giữ 1 giây để tránh bấm nhầm.',
-  'Bản đồ trên điện thoại mở nhanh hơn: chạm để xem trực tiếp.',
+  'In phiếu xuất kho kiêm biên bản giao hàng, phiếu nhập kho, phiếu trả hàng gia công.',
 ]
 
 export function AppearanceGroup({ reminders = false }: { reminders?: boolean }) {
