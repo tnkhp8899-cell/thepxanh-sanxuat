@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { tinhCong, coChamCong, gopTheoLoaiMa, soGiaCong, tieuHao, tinhLuong, tieuHaoTheoSp, kgThanhPham, dayTheoLoaiMa, binhQuanDiDong } from '../shared/sx-logic.js'
 import { NGANH, nganhOf } from '../shared/nganh/index.js'
 import { tyLeMang } from '../shared/quyen.js'
-import { phanBoChung, tinhKqkd } from '../shared/kqkd.js'
+import { phanBoChung, tinhKqkd, khauHaoThang, conLaiTaiSan } from '../shared/kqkd.js'
+import { mauChiTieu } from '../shared/dot-cuoi.js'
 import { hangMucBat } from '../shared/nganh/index.js'
 import { docXmlHoaDon, docQrHoaDon, tinhVat, dongKeToan } from '../shared/hoa-don.js'
 import { readFileSync } from 'node:fs'
@@ -40,4 +41,7 @@ t('QR hoá đơn: MST|ký hiệu|số|ngày|tổng', () => assert.deepEqual(docQ
 t('QR hoá đơn: đường dẫn tra cứu', () => { const q = docQrHoaDon('https://tracuu.vd.vn/?mst=0109999999&khhdon=C26TAA&shdon=00123&tong=1000'); assert.equal(q.mst_ban, '0109999999'); assert.equal(q.so, '123'); assert.equal(q.tong, 1000) })
 t('VAT tạm tính = ra − vào theo thuế suất', () => { const v = tinhVat([{ thue_suat: '10%', tien_hang: 100, tien_thue: 10 }, { thue_suat: '8%', tien_hang: 50, tien_thue: 4 }], [{ thue_suat: '10%', tien_hang: 30, tien_thue: 3 }]); assert.equal(v.chenh, 11); assert.deepEqual(v.ra.map((r) => r.thue_suat), ['10%', '8%']) })
 t('xuất MISA: ngày dd/mm/yyyy, thuế suất số', () => { const r = dongKeToan('misa', { ngay: '2026-11-28', thue_suat: '10%', so_ct: 'X', ten_hang: 'A' }); assert.equal(r[0], '28/11/2026'); assert.equal(r[13], 10) })
+t('chỉ tiêu thu: theo tiến độ tháng (50% tháng, đạt 45% KH = vàng với ngưỡng 90)', () => { assert.equal(mauChiTieu('dt', 100, 50, 0.5).mau, 'xanh'); assert.equal(mauChiTieu('dt', 100, 45, 0.5).mau, 'vang'); assert.equal(mauChiTieu('dt', 100, 30, 0.5).mau, 'do'); assert.equal(mauChiTieu('dt', 100, 45, 0.5).du_kien, 90) })
+t('chỉ tiêu chi: ≤100% xanh, ≤110% vàng, vượt đỏ', () => { assert.equal(mauChiTieu('cp_quan_ly', 100, 100, 0.3).mau, 'xanh'); assert.equal(mauChiTieu('cp_quan_ly', 100, 108, 0.3).mau, 'vang'); assert.equal(mauChiTieu('cp_quan_ly', 100, 120, 0.3).mau, 'do') })
+t('thanh lý: khấu hao đến hết tháng thanh lý rồi dừng; lãi = giá bán − còn lại', () => { const d = { von: 1200, ngay_bat_dau: '2026-01-01', so_thang_khau_hao: 12, trang_thai: 'thanh-ly', ngay_thanh_ly: '2026-06-15', gia_thanh_ly: 700 }; assert.equal(khauHaoThang(d, '2026-06'), 100); assert.equal(khauHaoThang(d, '2026-07'), 0); const r = conLaiTaiSan(d, '2026-09'); assert.equal(r.luy_ke, 600); assert.equal(r.lai_thanh_ly, 100) })
 console.log(`${n} kiểm thử logic đạt`)

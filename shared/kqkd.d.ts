@@ -10,3 +10,4 @@ export function giaVonLo(lo: Record<string, any>, dong: Record<string, any>[], c
 export function mauNguong(v: number, vang: number, do_: number, xauKhiCao?: boolean): 'xanh' | 'vang' | 'do'
 export const CAU_HINH_MANG: { phanBo: Record<string, number> }
 export function phanBoChung(lnttChung: number, phanBo?: Record<string, number>): { theoMang: Record<string, number>; conLaiPct: number }
+export function conLaiTaiSan(dt: Record<string, any>, thang: string): { khau_hao_thang: number; luy_ke: number; con_lai: number; thang_da_kh: number; thang_con: number; het_kh: string | null; lai_thanh_ly: number | null }

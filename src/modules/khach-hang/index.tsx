@@ -1,17 +1,19 @@
 // Khách hàng (TẦNG CHUNG, dùng cho mọi hạng mục) + công nợ phải thu.
-import { useState } from 'react'
-import { Layers, Users, Wallet } from 'lucide-react'
+import { lazy, useState } from 'react'
+import { FolderOpen, Layers, Users, Wallet } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { CongNo } from '../_shared/cong-no'
 import { CrudTab, useOpts, maTuCap } from '../_shared/crud'
 import { DoiTacHm } from '../_shared/doi-tac-hm'
 import { HmLoc, hmCot, hmTruong } from '../ncc'
+const HoSoKhach = lazy(() => import('./HoSo'))
 
 export default function KhachHangPage() {
   return <Hub base="/owner/khach-hang" label="Khách hàng" sections={[
     { k: 'ds', label: 'Danh sách khách', icon: Users, el: () => <Khach /> },
     { k: 'theo-hang-muc', label: 'Doanh số & nợ theo hạng mục', icon: Layers, el: () => <DoiTacHm loai="khach" /> },
     { k: 'cong-no', label: 'Công nợ phải thu', icon: Wallet, el: () => <CongNo loai="khach" /> },
+    { k: 'ho-so', label: 'Hồ sơ khách', icon: FolderOpen, el: () => <HoSoKhach /> },
   ]} />
 }
 function Khach() {

@@ -2,6 +2,7 @@
 // Thẻ trạng thái của trang chủ nhóm lấy lại từ chi-so.js (không tính 2 lần công thức); thẻ riêng của trang tính ở đây.
 import { theHoSo } from './ho-so.js'
 import { theThue } from './thue.js'
+import { theChiTieu } from './dot-cuoi.js'
 import { coQuyen, coDacBiet } from '../shared/quyen.js'
 import { one } from './db.js'
 import { gioVN } from './nhan-su.js'
@@ -18,7 +19,7 @@ export const TRANG_TAB = new Set(['bao-cao/gia-thanh', 'bao-cao/ai-lam-gi'])
 const TRANG = {
   'nhan-vien': ['nhan-vien', 'nhan-su', ['di-lam']], 'cham-cong': ['cham-cong', 'nhan-su', ['di-lam']], 'giao-viec': ['giao-viec', 'nhan-su', ['giao-viec']],
   luong: ['luong', 'nhan-su', ['luong']], 'ung-tien': ['ung-tien', 'nhan-su', ['ung']],
-  'thu-chi': ['thu-chi', 'tai-chinh', ['quy']], 'ket-qua': ['tong-quan', null, []], 'bao-cao': ['bao-cao', null, []], 'bao-cao/gia-thanh': ['bao-cao', null, []], 'bao-cao/ai-lam-gi': ['bao-cao', null, []], 'dau-tu': ['dau-tu', null, []],
+  'thu-chi': ['thu-chi', 'tai-chinh', ['quy']], 'ket-qua': ['tong-quan', null, []], 'bao-cao': ['bao-cao', null, []], 'bao-cao/gia-thanh': ['bao-cao', null, []], 'bao-cao/ai-lam-gi': ['bao-cao', null, []], 'dau-tu': ['dau-tu', null, []], 'chi-tieu': ['chi-tieu', null, []],
   'khach-hang': ['khach-hang', 'tai-chinh', ['cong-no']], ncc: ['ncc', 'tai-chinh', ['phai-tra']], 'nk-lo': ['nhap-khau', 'nhap-khau', ['nk-lo']],
   'kho-day': ['kho-day', 'san-xuat', ['ton-day']], 'gia-cong': ['gia-cong', 'san-xuat', ['gia-cong']], 'lenh-sx': ['lenh-sx', 'san-xuat', ['lenh', 'san-luong']],
   'ke-hoach': ['lenh-sx', 'san-xuat', ['lenh', 'san-luong']], 'don-hang': ['don-hang', 'san-xuat', ['don']], 'thanh-pham': ['thanh-pham', 'san-xuat', ['ton-tp']],
@@ -110,6 +111,11 @@ export async function trangSo(env, ctx, q, trang, ng) {
       add({ k: 'thieu', nhan: 'Thiếu máy / giờ làm', so: `${d.thieu_may} / ${d.thieu_gio}`, phu: 'Lần báo chưa chọn máy / chưa nhập giờ', icon: d.thieu_gio ? 'cam' : 'ok', mau: d.thieu_gio ? 'vang' : 'xanh' })
       break
     }
+    case 'chi-tieu': {
+      if (!giaVon) break
+      const c = await theChiTieu(env, ctx); if (c) add({ ...c, icon: MAU_ICON[c.mau] || 'lam' })
+      break
+    }
     case 'dau-tu': {
       const r = await dauTuTongHop(env, tid, th, pv), chay = r.items.filter((i) => i.trang_thai === 'dang-chay')
       add({ k: 'n', nhan: 'Khoản đầu tư đang chạy', so: chay.length, phu: `${r.items.length} khoản tất cả`, icon: 'lam' })
@@ -165,11 +171,13 @@ export async function trangSo(env, ctx, q, trang, ng) {
     }
     case 'don-hang': {
       if (!ngOk) break
-      const r = await one(env, "SELECT COUNT(*) AS n FROM sx_don_hang WHERE tenant_id=? AND nganh_id=? AND deleted=0 AND substr(ngay,1,7)=?", tid, ng, th)
-      const v = await one(env, "SELECT COALESCE(SUM(d.so_luong*COALESCE(d.don_gia,0)),0) AS v FROM sx_don_hang_dong d JOIN sx_don_hang h ON h.id=d.don_id WHERE d.tenant_id=? AND d.deleted=0 AND h.deleted=0 AND h.nganh_id=? AND substr(h.ngay,1,7)=? AND h.trang_thai<>'huy'", tid, ng, th)
+      const r = await one(env, "SELECT COUNT(*) AS n FROM sx_don_hang WHERE tenant_id=? AND nganh_id=? AND deleted=0 AND trang_thai<>'bao-gia' AND substr(ngay,1,7)=?", tid, ng, th)
+      const v = await one(env, "SELECT COALESCE(SUM(d.so_luong*COALESCE(d.don_gia,0)),0) AS v FROM sx_don_hang_dong d JOIN sx_don_hang h ON h.id=d.don_id WHERE d.tenant_id=? AND d.deleted=0 AND h.deleted=0 AND h.nganh_id=? AND substr(h.ngay,1,7)=? AND h.trang_thai NOT IN ('huy','bao-gia')", tid, ng, th)
       const x = await one(env, "SELECT COUNT(DISTINCT don_id) AS n FROM sx_kho_tp_phieu WHERE tenant_id=? AND nganh_id=? AND deleted=0 AND loai='xuat' AND don_id IS NOT NULL AND substr(ngay,1,7)=?", tid, ng, th)
       add({ k: 'thang', nhan: `Đơn mới ${th1}`, so: r?.n || 0, phu: `Giá trị ${vnd(v?.v || 0)}`, icon: 'xanh' })
       add({ k: 'giao', nhan: `Đơn có giao hàng ${th1}`, so: x?.n || 0, phu: 'Theo phiếu xuất kho thành phẩm', icon: 'lam' })
+      const bg = await one(env, "SELECT COUNT(*) AS n, SUM(han_bao_gia IS NOT NULL AND han_bao_gia<?) AS het FROM sx_don_hang WHERE tenant_id=? AND nganh_id=? AND deleted=0 AND trang_thai='bao-gia'", hom, tid, ng)
+      add({ k: 'bao-gia', nhan: 'Báo giá đang chờ khách', so: bg?.n || 0, phu: bg?.het ? `${bg.het} báo giá đã hết hiệu lực` : 'Chốt thành đơn khi khách đồng ý', icon: bg?.het ? 'cam' : 'lam', mau: bg?.het ? 'vang' : undefined })
       break
     }
     case 'thanh-pham': {
@@ -177,6 +185,8 @@ export async function trangSo(env, ctx, q, trang, ng) {
       const r = await one(env, "SELECT COALESCE(SUM(CASE WHEN loai='nhap' THEN COALESCE(kg_can,0) END),0) AS nhap, COALESCE(SUM(CASE WHEN loai='xuat' THEN COALESCE(kg_can,0) END),0) AS xuat, SUM(loai='xuat') AS px FROM sx_kho_tp_phieu WHERE tenant_id=? AND nganh_id=? AND deleted=0 AND substr(ngay,1,7)=?", tid, ng, th)
       add({ k: 'nhap', nhan: `Nhập kho ${th1}`, so: kgT(r?.nhap || 0), phu: 'Từ báo sản lượng / lô nhập', icon: 'lam' })
       add({ k: 'xuat', nhan: `Phiếu xuất giao ${th1}`, so: r?.px || 0, phu: r?.xuat ? `Cân ${kgT(r.xuat)}` : 'Chưa nhập kg cân khi xuất', icon: 'xanh' })
+      const cg = await one(env, "SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(cuoc,0)+COALESCE(nhien_lieu,0)+COALESCE(phi_khac,0)),0) AS t, COALESCE(SUM(kg),0) AS kg FROM sx_chuyen_giao WHERE tenant_id=? AND nganh_id=? AND deleted=0 AND substr(ngay,1,7)=?", tid, ng, th)
+      add({ k: 'giao', nhan: `Chi phí giao ${th1}`, so: vnd(cg?.t || 0), phu: `${cg?.n || 0} chuyến${cg?.kg ? ` · ${Math.round(cg.t / cg.kg).toLocaleString('vi-VN')} đ/kg` : ''}`, icon: 'lam' })
       break
     }
     case 'may-moc': {

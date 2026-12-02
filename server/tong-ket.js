@@ -21,7 +21,7 @@ export async function tongKet(env, ctx, q, tu, den) {
     const ban = await all(env, `SELECT p.nganh_id, p.loai, COALESCE(sp.nhom,'Khác') AS nhom, SUM(p.so_luong) AS sl, SUM(COALESCE(p.kg_can,0)) AS kg, SUM(ROUND(p.so_luong*COALESCE(p.don_gia,0))) AS dt FROM sx_kho_tp_phieu p LEFT JOIN sx_san_pham sp ON sp.id=p.san_pham_id WHERE p.tenant_id=? AND p.deleted=0 AND p.loai IN ('xuat','tra-gc') AND p.ngay BETWEEN ? AND ?${fn.replace('nganh_id', 'p.nganh_id')} GROUP BY p.nganh_id, p.loai, nhom`, tid, tu, den, ...an)
     out.muc.ban = ban.map((r) => ({ hang_muc: ten(r.nganh_id), loai: r.loai === 'tra-gc' ? 'Gia công' : 'Bán', nhom: r.nhom, sl: r.sl, kg: r.kg, dt: r.dt }))
     out.muc.khach = await all(env, `SELECT COALESCE(k.ten,'(không rõ khách)') AS ten, SUM(ROUND(p.so_luong*COALESCE(p.don_gia,0))) AS dt, COUNT(*) AS phieu FROM sx_kho_tp_phieu p LEFT JOIN sx_khach k ON k.id=p.khach_id WHERE p.tenant_id=? AND p.deleted=0 AND p.loai IN ('xuat','tra-gc') AND p.ngay BETWEEN ? AND ?${fn.replace('nganh_id', 'p.nganh_id')} GROUP BY p.khach_id ORDER BY dt DESC LIMIT 10`, tid, tu, den, ...an)
-    const d = await one(env, `SELECT COUNT(*) AS n FROM sx_don_hang WHERE tenant_id=? AND deleted=0 AND trang_thai<>'huy' AND ngay BETWEEN ? AND ?${fn}`, tid, tu, den, ...an)
+    const d = await one(env, `SELECT COUNT(*) AS n FROM sx_don_hang WHERE tenant_id=? AND deleted=0 AND trang_thai NOT IN ('huy','bao-gia') AND ngay BETWEEN ? AND ?${fn}`, tid, tu, den, ...an)
     out.muc.don = d?.n || 0
   }
   if (coQuyen(q, 'thu-chi')) {

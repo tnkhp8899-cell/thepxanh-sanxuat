@@ -1,6 +1,7 @@
 // Kho thành phẩm — dữ liệu thật: tồn (nhập tự động từ báo sản lượng), phiếu xuất giao khách theo đơn (→ công nợ khách), in biên bản.
 import { useState } from 'react'
-import { Download, History, Package, Printer, Truck } from 'lucide-react'
+import { Bus, Download, History, Package, Printer, Route, Truck } from 'lucide-react'
+import { ChiPhiGiao, Chuyen, Xe } from './GiaoHang'
 import { useNavigate } from 'react-router'
 import Hub from '../../ui/Hub'
 import { DataTable, Toolbar } from '../../ui/ops'
@@ -20,6 +21,9 @@ export default function ThanhPhamPage() {
     { k: 'ton', label: 'Tồn thành phẩm', icon: Package, el: () => <Ton /> },
     { k: 'giao-hang', label: 'Xuất kho / giao hàng', icon: Truck, el: () => <Phieu xuat /> },
     { k: 'lich-su', label: 'Nhập kho TP', icon: History, el: () => <Phieu /> },
+    { k: 'chuyen', label: 'Chuyến xe', icon: Route, el: () => <Chuyen /> },
+    { k: 'chi-phi-giao', label: 'Chi phí giao theo đơn', icon: Truck, el: () => <ChiPhiGiao /> },
+    { k: 'xe', label: 'Xe', icon: Bus, el: () => <Xe /> },
   ]} />
 }
 function Ton() {
@@ -39,7 +43,7 @@ function Phieu({ xuat = false }: { xuat?: boolean }) {
     <Loader loading={loading} err={err} reload={reload}><DataTable rows={rows} empty="Chưa có phiếu." cols={[
       { h: 'Số phiếu', r: (p) => <b>{p.so}</b> }, { h: 'Ngày', r: (p) => viDate(p.ngay) }, { h: 'Sản phẩm', r: (p) => nameOf(sp, p.san_pham_id) }, { h: 'SL', num: true, r: (p) => num(p.so_luong) }, { h: 'Kg', num: true, r: (p) => p.kg_can != null ? kg(p.kg_can) : '—' },
       ...(xuat ? [{ h: 'Khách', r: (p: Row) => nameOf(kh, p.khach_id) }, { h: 'Đơn', r: (p: Row) => nameOf(dh, p.don_id) }, { h: 'Thành tiền', num: true, r: (p: Row) => num((p.don_gia ?? 0) * p.so_luong) }, { h: 'Xe', r: (p: Row) => p.xe ?? '' },
-        { h: '', r: (p: Row) => <button type="button" className="btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); nav(`/in/sx/xuat-kho/${p.id}`) }}><Printer className="w-4 h-4" />In</button> }] : [{ h: 'Nguồn', r: (p: Row) => (p.san_luong_id ? 'Báo sản lượng' : p.ncc_id ? 'Mua: ' + nameOf(ncc, p.ncc_id) : p.nk_lo_id ? 'Lô nhập khẩu' : 'Nhập tay') }]),
+        { h: '', r: (p: Row) => <button type="button" className="btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); nav(`/in/xuat-kho/${p.id}`) }}><Printer className="w-4 h-4" />In</button> }] : [{ h: 'Nguồn', r: (p: Row) => (p.san_luong_id ? 'Báo sản lượng' : p.ncc_id ? 'Mua: ' + nameOf(ncc, p.ncc_id) : p.nk_lo_id ? 'Lô nhập khẩu' : 'Nhập tay') }]),
     ]} /></Loader>
     <FormSheet open={open} title={xuat ? 'Phiếu xuất kho kiêm giao hàng' : 'Nhập thành phẩm'} init={{ ngay: today(), loai: xuat ? 'xuat' : 'nhap' }} onClose={() => setOpen(false)} submitLabel="Ghi phiếu"
       fields={[{ k: 'ngay', label: 'Ngày', type: 'date', req: true }, ...(xuat ? [{ k: 'don_id', label: 'Đơn hàng', type: 'select' as const, opts: dh, req: true }] : []), { k: 'san_pham_id', label: 'Sản phẩm', type: 'select', opts: sp, req: true }, { k: 'so_luong', label: 'Số lượng', type: 'number', req: true }, { k: 'kg_can', label: 'Kg cân', type: 'number' },

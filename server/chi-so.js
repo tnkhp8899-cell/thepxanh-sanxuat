@@ -15,6 +15,7 @@ import { sqlNvMang } from './quyen.js'
 import { moDunChiSo } from './mo-dun/index.js'
 import { hetHan } from './ho-so.js'
 import { andonMo, LOAI_ANDON } from './xuong-sx.js'
+import { theChiTieu } from './dot-cuoi.js'
 
 import { vnd as tr, kgT } from './dinh-dang.js'
 const cong = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10)
@@ -84,6 +85,7 @@ export async function chiSo(env, ctx, q, nhom, ng) {
     const ncc = await congNoDong(env, tid, 'ncc', null, pv), phaiTra = ncc.reduce((a, d) => a + (d.kieu === 'ps' ? d.so_tien : -d.so_tien), 0)
     them({ k: 'phai-tra', nhan: 'Phải trả NCC', so: tr(phaiTra), phu: 'Nhập hàng − đã trả', mau: 'xanh', to: '/owner/ncc' })
   }
+  if ((nhom === 'tai-chinh' || nhom === 'tong-quan') && xem('chi-tieu') && coDacBiet(q, 'xem-gia-von')) { const c = await theChiTieu(env, ctx); if (c) them(c) }   // ngân sách / chỉ tiêu tháng
   if (nhom === 'nhan-su' || nhom === 'tong-quan') {
     if (xem('nhan-vien') || xem('cham-cong')) {
       const [fn, an] = pv ? sqlNvMang(pv, 'sx_nhan_vien') : ['1=1', []], [fc, ac] = sqlQuaNv(pv, 'nhan_vien_id')
@@ -118,7 +120,7 @@ export async function chiSo(env, ctx, q, nhom, ng) {
       if (lg.thieu_gia_von?.length) them({ k: 'sale-gv', nhan: 'Mã bán chưa có giá vốn', so: lg.thieu_gia_von.length, phu: 'Lãi gộp đang tính thiếu', mau: 'vang', canh: `${lg.thieu_gia_von.length} mã chưa có giá vốn`, to: '/owner/sale-danh-muc' })
     }
     if (xem('don-hang') || xem('thanh-pham')) {
-      const d = await one(env, "SELECT COUNT(*) AS n FROM sx_don_hang h WHERE h.tenant_id=? AND h.nganh_id='sale' AND h.deleted=0 AND COALESCE(h.trang_thai,'') NOT IN ('da-giao','huy') AND NOT EXISTS (SELECT 1 FROM sx_kho_tp_phieu p WHERE p.tenant_id=h.tenant_id AND p.don_id=h.id AND p.loai='xuat' AND p.deleted=0)", tid)
+      const d = await one(env, "SELECT COUNT(*) AS n FROM sx_don_hang h WHERE h.tenant_id=? AND h.nganh_id='sale' AND h.deleted=0 AND COALESCE(h.trang_thai,'') NOT IN ('da-giao','huy','bao-gia') AND NOT EXISTS (SELECT 1 FROM sx_kho_tp_phieu p WHERE p.tenant_id=h.tenant_id AND p.don_id=h.id AND p.loai='xuat' AND p.deleted=0)", tid)
       them({ k: 'sale-don', nhan: 'Đơn Sale chưa giao', so: d?.n || 0, phu: 'Chưa có phiếu xuất giao', mau: d?.n ? 'vang' : 'xanh', to: '/owner/sale-don' })
     }
     const sp = await one(env, "SELECT COUNT(*) AS n, SUM(COALESCE(gia_ban,0)=0) AS thieu FROM sx_san_pham WHERE tenant_id=? AND deleted=0 AND COALESCE(active,1)=1 AND (nganh_id='sale' OR nguon='mua-ban')", tid)

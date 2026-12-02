@@ -1,7 +1,7 @@
 // Kết quả kinh doanh (theo LAI_LO Excel xưởng), quản lý đầu tư, giá vốn lô nhập khẩu — hàm thuần, dùng chung máy chủ + test.
 /** Khoản mục thu chi → nhóm lãi lỗ. 'khong' = tiền vào/ra nhưng không phải doanh thu/chi phí (thu khách, trả NCC, lương đã tính theo bảng lương, vốn, vay, mua tài sản). */
 export const HANG_MUC = {
-  thu: [['thu-khach', 'Thu tiền khách', 'khong'], ['thu-khac', 'Thu nhập khác', 'thu-khac'], ['thu-von-vay', 'Thu vốn góp / vay', 'khong']],
+  thu: [['thu-khach', 'Thu tiền khách', 'khong'], ['thu-khac', 'Thu nhập khác', 'thu-khac'], ['thu-von-vay', 'Thu vốn góp / vay', 'khong'], ['thu-thanh-ly', 'Thu bán / thanh lý tài sản (lãi lỗ tính ở Sổ tài sản)', 'khong']],
   chi: [['chi-ncc', 'Trả NCC', 'khong'], ['chi-vat-tu', 'Vật tư phục vụ SX', 'sx-khac'], ['chi-sx-khac', 'CP sản xuất khác (sửa máy, tem, dầu…)', 'sx-khac'], ['chi-dien', 'Điện sản xuất', 'luong-dien'],
     ['chi-luong', 'Chi lương (theo bảng lương)', 'khong'], ['chi-ung', 'Chi ứng lương', 'khong'], ['chi-ban-hang', 'CP bán hàng (vận chuyển, bốc xếp, cân…)', 'ban-hang'],
     ['chi-quan-ly', 'CP quản lý (văn phòng, BHXH, phí…)', 'quan-ly'], ['chi-khac', 'Chi khác', 'quan-ly'], ['chi-tai-chinh', 'CP tài chính (lãi vay, phí NH)', 'tai-chinh'],
@@ -29,8 +29,17 @@ export const congKqkd = (list) => { const o = {}; for (const l of list) for (con
 export const soThang = (tu, den) => { const [a, b] = String(tu).slice(0, 7).split('-').map(Number), [c, d] = String(den).slice(0, 7).split('-').map(Number); return (c - a) * 12 + (d - b) + 1 }
 /** Khấu hao tháng (QT20) = (vốn − giá trị thu hồi) ÷ số tháng; 0 khi chưa bắt đầu / đã hết kỳ / đã thanh lý. */
 export function khauHaoThang(dt, thang) {
-  const n = soThang(dt.ngay_bat_dau, thang); if (n < 1 || n > (dt.so_thang_khau_hao || 0) || dt.trang_thai === 'thanh-ly') return 0
+  const n = soThang(dt.ngay_bat_dau, thang); if (n < 1 || n > (dt.so_thang_khau_hao || 0)) return 0
+  if (dt.trang_thai === 'thanh-ly' && !(dt.ngay_thanh_ly && String(thang).slice(0, 7) <= String(dt.ngay_thanh_ly).slice(0, 7))) return 0   // thanh lý: vẫn khấu hao đến hết tháng thanh lý
   return Math.round(((dt.von || 0) - (dt.gia_tri_thu_hoi || 0)) / (dt.so_thang_khau_hao || 1))
+}
+/** Sổ tài sản đến tháng `thang`: khấu hao luỹ kế (dừng ở tháng thanh lý), giá trị còn lại, tháng hết khấu hao, lãi/lỗ thanh lý. */
+export function conLaiTaiSan(dt, thang) {
+  const von = dt.von || 0, ky = dt.so_thang_khau_hao || 0, tl = dt.trang_thai === 'thanh-ly' && dt.ngay_thanh_ly ? String(dt.ngay_thanh_ly).slice(0, 7) : null
+  const cap = tl && tl < thang ? tl : thang, n = ky ? Math.max(0, Math.min(soThang(dt.ngay_bat_dau, cap), ky)) : 0
+  const luy_ke = ky ? Math.round((von - (dt.gia_tri_thu_hoi || 0)) / ky * n) : 0, con_lai = von - luy_ke
+  const [y, m] = String(dt.ngay_bat_dau).slice(0, 7).split('-').map(Number), h = new Date(Date.UTC(y, m - 1 + Math.max(ky - 1, 0), 1)).toISOString().slice(0, 7)
+  return { khau_hao_thang: khauHaoThang(dt, thang), luy_ke, con_lai, thang_da_kh: n, thang_con: tl ? 0 : Math.max(0, ky - n), het_kh: ky ? h : null, lai_thanh_ly: tl ? (dt.gia_thanh_ly || 0) - con_lai : null }
 }
 /**
  * Đánh giá 1 khoản đầu tư đến tháng `thang`. lnThang: [{thang, ln}] lợi nhuận trước khấu hao từng tháng (dt − cp).

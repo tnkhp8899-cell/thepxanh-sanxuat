@@ -8,7 +8,7 @@ import { docCauHinh } from './nhan-su.js'
 export const MA_TU_SINH = {
   'nhan-vien': { cot: 'ma', k: 'nhanVien', mac: 'NV' }, khach: { cot: 'ma', k: 'khach', mac: 'KH' }, ncc: { cot: 'ma', k: 'ncc', mac: 'NCC' },
   may: { cot: 'ma', k: 'may', mac: 'MAY' }, 'dau-tu': { cot: 'ma', k: 'dauTu', mac: 'DT' }, quy: { cot: 'ma', k: 'quy', mac: 'QUY' },
-  'don-hang': { cot: 'so', mac: 'DH', ky: 'ngay' }, lenh: { cot: 'so', mac: 'LSX', ky: 'ngay_bat_dau' }, 'nk-lo': { cot: 'so', mac: 'LO', ky: 'ngay' },
+  'don-hang': { cot: 'so', mac: (o) => (o.trang_thai === 'bao-gia' ? 'BG' : 'DH'), ky: 'ngay' }, 'chuyen-giao': { cot: 'so', mac: 'CG', ky: 'ngay' }, lenh: { cot: 'so', mac: 'LSX', ky: 'ngay_bat_dau' }, 'nk-lo': { cot: 'so', mac: 'LO', ky: 'ngay' },
   'kho-tp': { cot: 'so', mac: (o) => ({ xuat: 'PX', 'tra-gc': 'PTG' })[o.loai] || 'NTP', ky: 'ngay' },
 }
 export const MAC_DINH_MA = { nhanVien: 'NV', khach: 'KH', ncc: 'NCC', may: 'MAY', dauTu: 'DT', quy: 'QUY' }

@@ -37,6 +37,7 @@ import { canhBao } from './canh-bao.js'
 import { T_HS, hoSoPlRoute, theHoSo } from './ho-so.js'
 import { T_HD, thueRoute, theThue } from './thue.js'
 import { T_XSX, xuongRoute } from './xuong-sx.js'
+import { T_DC, dotCuoiRoute } from './dot-cuoi.js'
 import { chiHuy } from './giam-sat.js'
 import { ganTheoChungTu, datHangMuc, sqlDoiTac, kemHangMuc, doiTacTheoHm, ganDoiTac } from './doi-tac.js'
 
@@ -50,7 +51,7 @@ const T = {
   'dinh-muc-cp': { t: 'sx_dinh_muc_cp', req: ['tu_thang'], w: KT, cols: { tu_thang: 'm', nhom_sp: 's', luong_dkg: 'i', dien_dkg: 'i', khac_dkg: 'i' }, order: 'tu_thang DESC' },
   'cong-doan': { t: 'sx_cong_doan', ng: 1, req: ['ma', 'ten'], w: MGR, cols: { ma: 's', ten: 's', thu_tu: 'i', nhom_sp: 's', may_mac_dinh: 's', don_vi: 's', nang_suat_gio: 'n', active: 'i', tru_kho: 'i' }, order: 'thu_tu, ma' },
   khach: { t: 'sx_khach', req: ['ma', 'ten'], w: ['owner', 'manager', 'accountant'], cols: { ma: 's', ten: 's', mst: 's', dia_chi: 's', dien_thoai: 's', sale_id: 's' }, order: 'ma' },
-  'don-hang': { t: 'sx_don_hang', ng: 1, req: ['so', 'ngay', 'khach_id'], w: ['owner', 'manager', 'accountant'], cols: { so: 's', ngay: 'd', khach_id: 's', sale_id: 's', loai: 's', trang_thai: 's', ghi_chu: 's' }, order: 'ngay DESC, so DESC', enums: { loai: ['ban', 'gia-cong'] } },
+  'don-hang': { t: 'sx_don_hang', ng: 1, req: ['so', 'ngay', 'khach_id'], w: ['owner', 'manager', 'accountant'], cols: { so: 's', ngay: 'd', khach_id: 's', sale_id: 's', loai: 's', trang_thai: 's', ghi_chu: 's', han_bao_gia: 'd', so_hop_dong: 's', dieu_khoan: 's' }, order: 'ngay DESC, so DESC', enums: { loai: ['ban', 'gia-cong'] } },
   'don-hang-dong': { t: 'sx_don_hang_dong', req: ['don_id', 'san_pham_id', 'so_luong'], w: ['owner', 'manager', 'accountant'], cols: { don_id: 's', san_pham_id: 's', so_luong: 'n', dvt: 's', don_gia: 'i', kg: 'n' }, order: 'don_id' },
   lenh: { t: 'sx_lenh', ng: 1, req: ['so', 'so_luong'], w: OPS, cols: { so: 's', don_id: 's', san_pham_id: 's', quy_cach_id: 's', so_luong: 'n', dvt: 's', ngay_bat_dau: 'd', han_hoan_thanh: 'd', gia_cong: 'i', khach_gc_id: 's', trang_thai: 's', uu_tien: 's', ghi_chu: 's' }, order: 'updated_at DESC', enums: { trang_thai: ['moi', 'da-duyet', 'dang-sx', 'tam-dung', 'hoan-thanh', 'huy'], uu_tien: ['thuong', 'cao', 'khan'] } },
   'kho-tp': { t: 'sx_kho_tp_phieu', ng: 1, req: ['so', 'ngay', 'loai', 'san_pham_id', 'so_luong'], w: KHO, cols: { so: 's', ngay: 'd', loai: 's', san_pham_id: 's', so_luong: 'n', kg_can: 'n', don_gia: 'i', don_id: 's', lenh_id: 's', khach_id: 's', xe: 's', nguoi_nhan: 's', ghi_chu: 's', gia_von: 'i', ncc_id: 's' }, order: 'ngay DESC, so DESC', enums: { loai: ['nhap', 'xuat', 'tra-gc'] } },
@@ -66,7 +67,7 @@ const T = {
   quy: { t: 'sx_quy', req: ['ma', 'ten'], w: KT, r: TC, cols: { ma: 's', ten: 's', so_du_dau: 'i', ngay_dau: 'd', nganh_id: 's' }, order: 'ma' },   // nganh_id NULL = quỹ chung
   'thu-chi': { t: 'sx_thu_chi', ro: true, r: TC, order: 'ngay DESC, updated_at DESC' },   // ghi qua POST /sx/thu-chi (kiểm tra khoản mục + đối tượng)
 }
-Object.assign(T, T_NS, T_KQ, T_NK, T_HS, T_HD, T_XSX)   // tầng chung: nhân sự, lương (nhan-su.js); đầu tư (kqkd.js); nhập khẩu (nhap-khau.js)
+Object.assign(T, T_NS, T_KQ, T_NK, T_HS, T_HD, T_XSX, T_DC)   // tầng chung: nhân sự, lương (nhan-su.js); đầu tư (kqkd.js); nhập khẩu (nhap-khau.js)
 
 export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
   const tid = me.tenant_id, now = Date.now(), url = new URL(req.url)
@@ -107,6 +108,7 @@ export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
   if (name === 'chi-so' && m === 'GET' && url.searchParams.get('nhom') === 'ho-so') return J(req, { items: await theHoSo(env, ctx, q) })
   if (name === 'chi-so' && m === 'GET' && url.searchParams.get('nhom') === 'thue') return J(req, { items: await theThue(env, ctx, q) })
   { const r = await xuongRoute(req, env, ctx, m, name, id, act, body, url, J, E); if (r) return r }   // andon, OEE
+  { const r = await dotCuoiRoute(req, env, ctx, m, name, id, act, body, url, J, E); if (r) return r }   // báo giá, chuyến giao, tài sản, chỉ tiêu
   { const r = await thueRoute(req, env, ctx, q, m, name, id, act, body, url, J, E); if (r) return r }   // thuế & hoá đơn
   { const r = await hoSoPlRoute(req, env, ctx, q, m, name, id, body, url, J, E); if (r) return r }   // hồ sơ pháp lý, hạn, file đính kèm
   if (name === 'chi-so' && m === 'GET' && url.searchParams.get('nhom') === 'giam-sat') return J(req, { items: await chiHuy(env, ctx, q, pv && !pv.includes(ng) ? pv[0] : ng) })
@@ -232,7 +234,8 @@ export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
     if (name === 'san-pham') { const e = goi.kiemTraSanPham?.(out); if (e) return E(req, e) }   // quy tắc mã riêng ngành (vd LH-4.0-100x100-ĐP)
     if (name === 'ma-day') { const e = goi.kiemTraVatTu?.(out, true); if (e) return E(req, e) }
     if (name === 'kho-tp' && out.loai === 'xuat' && out.don_id) {   // phiếu xuất giao khách: lấy khách + đơn giá từ đơn → công nợ
-      const dh = await one(env, 'SELECT khach_id, duyet FROM sx_don_hang WHERE tenant_id=? AND id=? AND deleted=0', tid, out.don_id); if (!dh) return E(req, 'Không tìm thấy đơn hàng', 404)
+      const dh = await one(env, 'SELECT khach_id, duyet, trang_thai FROM sx_don_hang WHERE tenant_id=? AND id=? AND deleted=0', tid, out.don_id); if (!dh) return E(req, 'Không tìm thấy đơn hàng', 404)
+      if (dh.trang_thai === 'bao-gia') return E(req, 'Đây là báo giá – chốt thành đơn trước khi xuất hàng', 409)
       if (dh.duyet === 'cho' || dh.duyet === 'tu-choi') return E(req, dh.duyet === 'cho' ? 'Đơn có giảm giá đang chờ duyệt – chưa xuất được' : 'Giảm giá của đơn bị từ chối – sửa đơn giá rồi xuất', 409)
       out.khach_id = out.khach_id || dh.khach_id
       if (out.don_gia == null) { const dd = await one(env, 'SELECT don_gia FROM sx_don_hang_dong WHERE tenant_id=? AND don_id=? AND san_pham_id=? AND deleted=0', tid, out.don_id, out.san_pham_id); out.don_gia = dd ? dd.don_gia : null }

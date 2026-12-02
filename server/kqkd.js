@@ -1,6 +1,6 @@
 // Kết quả kinh doanh tháng: toàn công ty + từng hạng mục (theo LAI_LO Excel), quản lý đầu tư (khấu hao, ROI, hoàn vốn).
 // Số thật từ phiếu kho TP, sản lượng, thu chi, bảng lương đã chốt, hạng mục đầu tư. Không có dữ liệu → 0.
-import { tinhKqkd, congKqkd, NHOM_HM, khauHaoThang, danhGiaDauTu, phanBoChung } from '../shared/kqkd.js'
+import { tinhKqkd, congKqkd, NHOM_HM, khauHaoThang, danhGiaDauTu, phanBoChung, conLaiTaiSan } from '../shared/kqkd.js'
 import { tyLeViec, tyLeNv } from './gia-thanh.js'
 import { NGANH, MAC_DINH, hangMucBat } from '../shared/nganh/index.js'
 import { moDunKqkd } from './mo-dun/index.js'
@@ -62,7 +62,10 @@ async function dauVao(env, tid, th) {
     if (cp?.luong) x[MAC_DINH].luong_sx += cp.luong
     ghi.push(cp?.luong ? 'Chưa chốt lương: lương SX lấy theo số nhập ở Chi phí tháng.' : 'Chưa chốt lương tháng này: chi phí lương đang tính 0.')
   }
-  for (const d of await all(env, 'SELECT * FROM sx_dau_tu WHERE tenant_id=? AND deleted=0', tid)) B(d.mang).khau_hao += khauHaoThang(d, th)
+  for (const d of await all(env, 'SELECT * FROM sx_dau_tu WHERE tenant_id=? AND deleted=0', tid)) {
+    B(d.mang).khau_hao += khauHaoThang(d, th)
+    if (d.trang_thai === 'thanh-ly' && String(d.ngay_thanh_ly || '').slice(0, 7) === th) B(d.mang).thu_khac += conLaiTaiSan(d, th).lai_thanh_ly || 0   // lãi (lỗ) thanh lý tài sản
+  }
   return { x, ghi }
 }
 /**

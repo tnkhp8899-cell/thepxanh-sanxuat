@@ -4,7 +4,7 @@ export const HANH_DONG = [['x', 'Xem'], ['t', 'Thêm'], ['s', 'Sửa'], ['o', 'X
 /** [mã mục, tên, nhóm, các quyền có nghĩa với mục] */
 import { MUC_THEM } from './mo-dun.js'
 export const MUC = [
-  ['tong-quan', 'Tổng quan (chỉ số)', 'Điều hành', 'x'], ['dau-tu', 'Quản lý đầu tư', 'Điều hành', 'xtso'],
+  ['tong-quan', 'Tổng quan (chỉ số)', 'Điều hành', 'x'], ['dau-tu', 'Quản lý đầu tư, sổ tài sản & khấu hao', 'Điều hành', 'xtso'], ['chi-tieu', 'Ngân sách & chỉ tiêu tháng', 'Điều hành', 'xtso'],
   ['don-hang', 'Đơn hàng', 'Rọ đá', 'xtsod'], ['lenh-sx', 'Lệnh sản xuất & báo sản lượng', 'Rọ đá', 'xtsod'], ['ke-hoach', 'Kế hoạch sản xuất', 'Rọ đá', 'x'],
   ['cong-doan', 'Công đoạn, quy cách, định mức, mã SP', 'Rọ đá', 'xtso'], ['kho-day', 'Kho dây (nhập / xuất)', 'Rọ đá', 'xtsod'], ['gia-cong', 'Dây gia công của khách', 'Rọ đá', 'xtso'],
   ['thanh-pham', 'Kho thành phẩm & giao hàng', 'Rọ đá', 'xtso'], ['may-moc', 'Máy móc & bảo trì', 'Rọ đá', 'xtso'], ['chat-luong', 'Chất lượng (QC)', 'Rọ đá', 'xtso'], ['bao-cao', 'Báo cáo giá vốn & chênh lệch', 'Rọ đá', 'xts'],

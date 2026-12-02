@@ -71,7 +71,7 @@ Công nợ **không lưu**, tính từ sổ (`congNoDong` trong thu-chi.js, lọ
 | Chung · nhân sự | `nhan-vien/` (ChiTiet.tsx: ảnh, lịch sử `/sx/lich-su-nv`, `/sx/anh`) `giao-viec/` `cham-cong/` `cai-dat-ns/` | `/sx/nhan-vien`, `/sx/giao-viec`, `/sx/cham-cong`, `/sx/ca`, `/sx/xuong`, `/sx/don-gia-sl`, `/sx/cau-hinh`, `/sx/luong-tam-tinh` |
 | Chung · khách & hàng | `khach-hang/` `danh-muc-hang/` `tham-so/` | `/sx/khach`, `/sx/cong-no?loai=khach`, `/sx/san-pham?nganh=tat-ca`, `/sx/nhom-hang`, `/sx/dvt`, `/sx/dinh-muc-cp`, `/sx/cau-hinh` (tham-so, hoa-don) |
 | App nhân viên | `app-nv/` (route `/nv`) | `/sx/toi/hom-nay`, `toi/cham-cong`, `toi/giao-viec`, `toi/san-luong`, `toi/luong`, `toi/ung`, `toi/lenh`, `toi/bao-cao[?id=]`, `toi/anh` (HoSo.tsx) |
-| Khác | `in-phieu/` (`/in/sx/<loai>/<id>`), `cai-dat/` (giao diện, công ty, tài khoản, sao lưu), `tong-quan/` (thẻ chỉ số + HopNhat.tsx), `ui/CongTyChon.tsx` (chọn công ty trên header) | |
+| Khác | `in-phieu/` (`/in/<loai>/<id>`), `cai-dat/` (giao diện, công ty, tài khoản, sao lưu), `tong-quan/` (thẻ chỉ số + HopNhat.tsx), `ui/CongTyChon.tsx` (chọn công ty trên header) | |
 
 ## Lõi sản xuất & gói ngành
 - Lõi không gắn chữ "rọ đá". Bảng nghiệp vụ có `nganh_id` (mặc định `ro-da`); máy khách gửi `?nganh=` (lấy từ `area.nganh`), máy chủ kiểm có trong `shared/nganh` (sai → 400) rồi lọc/gắn theo ngành.
@@ -136,3 +136,10 @@ Dev: API `cong.apiDev` (3820), Vite `cong.vite` (5190). VPS: API `cong.apiVps` (
 - Tem QR: `src/modules/_shared/qr.tsx` (`linkQr`, `docTem`, `docAnhQr` BarcodeDetector→jsQR, `QrSvg`); in `/in/tem-lenh/:id`, `/in/tem-cuon/:id?so=N` (`src/modules/in-phieu/Tem.tsx`). Quét tem cuộn ở Kho dây (`?cuon=`), quét tem lệnh ở app NV.
 - Andon/OEE: máy chủ `server/xuong-sx.js` (bảng `sx_andon` 0017, `sx_qc.loai_loi`). API `GET/POST /sx/andon`, `POST /sx/andon/:id/xong`, `PATCH/DELETE /sx/andon/:id`, `GET /sx/oee?tu&den`; NV báo qua `POST /sx/toi/andon`. FE tab `/owner/may-moc/{andon,oee}`, NV `src/modules/app-nv/SuCo.tsx`. Thẻ `andon` (đỏ khi mở) + chuông sự kiện `andon`.
 - Quyền dùng mục có sẵn (`may-moc`/`lenh-sx`/`bao-cao`), không thêm mục. Tồn tối thiểu đã có (chuông `ton-day`); chỉ thêm cột "Cần mua (gợi ý)".
+
+### Đợt cuối: báo giá/HĐ · chuyến xe · sổ tài sản · hồ sơ khách · chỉ tiêu (3/12)
+- Máy chủ `server/dot-cuoi.js` (bảng/cột 0018: `sx_don_hang.han_bao_gia/so_bao_gia/so_hop_dong/dieu_khoan/ngay_chot`, `sx_xe`, `sx_chuyen_giao`, `sx_dau_tu.ngay_thanh_ly/gia_thanh_ly`, `sx_chi_tieu`); logic chung `shared/dot-cuoi.js` (CHI_TIEU, mauChiTieu), `shared/kqkd.js` (`conLaiTaiSan`, khấu hao dừng sau tháng thanh lý).
+- Báo giá = `sx_don_hang.trang_thai='bao-gia'` (số BG…; không tính vào đơn mới/đơn chưa giao/tổng kết; chặn xuất kho) → `POST /sx/don-hang/<id>/chot`. In `/in/bao-gia|hop-dong/<id>` (`in-phieu/BaoGia.tsx`).
+- Chuyến xe: `/sx/xe`, `/sx/chuyen-giao` (CG…), `GET /sx/chi-phi-giao` — chi phí quản trị theo đơn, KHÔNG vào KQKD (tránh cộng 2 lần với phiếu chi). Tham số `giaDau`. Không dùng dữ liệu app xe.
+- Tài sản: `GET /sx/tai-san`, `POST /sx/dau-tu/<id>/thanh-ly` (tab Đầu tư › Sổ tài sản). Hồ sơ: `sx_tep` bang `khach`/`don-hang`, `GET /sx/tep-khach`.
+- Chỉ tiêu: `/owner/chi-tieu` (`modules/chi-tieu`), mục quyền mới `chi-tieu` (Giám đốc mẫu; Kế toán giữ nguyên), thẻ `chi-tieu` ở Tài chính/Tổng quan. Mục chung: Báo giá/chuyến/tài sản dùng mục có sẵn (`don-hang`, `thanh-pham`, `dau-tu`, `khach-hang`).

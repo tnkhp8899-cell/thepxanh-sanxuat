@@ -18,11 +18,12 @@ const BANG = {
   'doi-tac-hm': ['khach-hang', 'ncc', 'thu-chi'], duyet: ['giam-sat', 'thu-chi', 'ung-tien', 'don-hang'], 'canh-bao': ['giam-sat'], 'nhom-hang': ['danh-muc-hang'], dvt: ['danh-muc-hang'], 'lai-gop': ['tong-quan', 'ket-qua'], 'gia-thanh': ['bao-cao'], 'ai-lam-gi': ['bao-cao', 'giao-viec'], 'bao-cao-nv': ['luong'], anh: ['nhan-vien'], 'lich-su-nv': ['nhan-vien'],
   'ho-so-nhom': ['ho-so'], 'ho-so': ['ho-so'], bhld: ['nhan-vien'], 'tai-nan': ['nhan-vien'], 'het-han': ['ho-so', 'nhan-vien', 'may-moc', 'cai-dat-ns'],
   'nk-lo': ['nhap-khau'], 'hoa-don': ['thue'], andon: ['may-moc', 'lenh-sx'], oee: ['may-moc', 'bao-cao'], vat: ['thue'], 'xuat-ke-toan': ['thue'], 'nk-dong': ['nhap-khau'], 'nk-chi-phi': ['nhap-khau'], 'nk-gia-von': ['nhap-khau'], 'khoa-so': ['tong-quan', 'thu-chi', 'luong'],
+  xe: ['thanh-pham'], 'chuyen-giao': ['thanh-pham'], 'chi-phi-giao': ['thanh-pham', 'don-hang'], 'tai-san': ['dau-tu'], 'tep-khach': ['khach-hang'], 'chi-tieu': ['chi-tieu'],
 }
 /** Danh mục tham chiếu (ô chọn trong nhiều trang): ai có ít nhất 1 quyền xem đều ĐỌC được; ghi vẫn theo mục. */
-const DM_DOC = new Set(['ma-day', 'quy-cach', 'san-pham', 'dinh-muc', 'cong-doan', 'khach', 'ncc', 'lenh', 'may', 'ca', 'xuong', 'nhan-vien', 'don-hang', 'don-hang-dong', 'quy', 'khoa-so', 'tien-do', 'nhom-hang', 'dvt', 'ho-so-nhom'])
+const DM_DOC = new Set(['ma-day', 'quy-cach', 'san-pham', 'dinh-muc', 'cong-doan', 'khach', 'ncc', 'lenh', 'may', 'ca', 'xuong', 'nhan-vien', 'don-hang', 'don-hang-dong', 'quy', 'khoa-so', 'tien-do', 'nhom-hang', 'dvt', 'ho-so-nhom', 'xe'])
 const CAN_LUONG = new Set(['bang-luong', 'luong-tam-tinh', 'khoan-luong', 'ky-luong'])
-const CAN_GIA_VON = new Set(['kqkd', 'chenh-lech', 'nk-gia-von', 'dau-tu-tong-hop', 'lai-gop', 'gia-thanh'])
+const CAN_GIA_VON = new Set(['chi-tieu', 'kqkd', 'chenh-lech', 'nk-gia-von', 'dau-tu-tong-hop', 'lai-gop', 'gia-thanh'])
 const DUYET = new Set(['duyet', 'tu-choi', 'chi', 've-kho'])
 const HD = { GET: 'x', POST: 't', PATCH: 's', DELETE: 'o' }, TEN_HD = Object.fromEntries(HANH_DONG), TEN_MUC = Object.fromEntries(MUC.map((x) => [x[0], x[1]]))
 

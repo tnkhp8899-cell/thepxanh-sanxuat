@@ -8,6 +8,7 @@ import { num, viDate } from '../../core/format'
 import { sx } from '../../core/sx-api'
 import { explainError } from '../../ui/kit'
 import TemQr from './Tem'
+import BaoGiaIn from './BaoGia'
 
 const TITLE: Record<string, string> = { 'xuat-kho': 'PHIẾU XUẤT KHO KIÊM BIÊN BẢN GIAO HÀNG', 'nhap-kho': 'PHIẾU NHẬP KHO', 'tra-gia-cong': 'PHIẾU TRẢ HÀNG GIA CÔNG' }
 type Dong = { ten: string; dvt: string; sl: number; kg?: number | null }
@@ -26,7 +27,7 @@ async function taiPhieu(kind: string, id: string): Promise<{ so: string; ngay?: 
 }
 export default function PrintSx() {
   const { kind = '' } = useParams()
-  return kind.startsWith('tem-') ? <TemQr /> : <PhieuIn />
+  return kind.startsWith('tem-') ? <TemQr /> : kind === 'bao-gia' || kind === 'hop-dong' ? <BaoGiaIn /> : <PhieuIn />
 }
 function PhieuIn() {
   const { kind = '', id = '' } = useParams(), nav = useNavigate(), u = currentUser()

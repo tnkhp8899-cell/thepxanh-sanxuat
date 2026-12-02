@@ -1,11 +1,12 @@
 // Quản lý đầu tư: vốn, khấu hao tháng, LN luỹ kế, ROI, % thu hồi, tháng hoàn vốn, màu xanh/vàng/đỏ. Mỗi khoản gắn 1 hạng mục.
-import { useState } from 'react'
-import { BarChart3, CalendarRange, PiggyBank } from 'lucide-react'
+import { lazy, useState } from 'react'
+import { BarChart3, CalendarRange, PiggyBank, Warehouse } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { DataTable, Field, Toolbar } from '../../ui/ops'
 import { num } from '../../core/format'
 import { CrudTab, Live, Loader, monthNow, nameOf, today, useOpts, useSx, type Row, maTuCap } from '../_shared/crud'
 import { MANG_OPTS, tenMang } from '../../core/mang'
+const TaiSan = lazy(() => import('./TaiSan'))
 
 const LOAI = [{ v: 'may', l: 'Máy móc' }, { v: 'nha-xuong', l: 'Nhà xưởng' }, { v: 'xe', l: 'Xe' }, { v: 'lo-hang', l: 'Lô hàng' }, { v: 'khac', l: 'Khác' }]
 const MAU: Record<string, [string, string]> = { xanh: ['pill-ok', 'Đúng kế hoạch'], vang: ['pill-warn', 'Chậm'], do: ['pill-bad', 'Kém / lỗ'], xam: ['pill-info', 'Chưa có số liệu'] }
@@ -13,6 +14,7 @@ export default function DauTuPage() {
   return <Hub base="/owner/dau-tu" label="Đầu tư" sections={[
     { k: 'tong-hop', label: 'Hiệu quả đầu tư', icon: BarChart3, el: () => <TongHop /> },
     { k: 'danh-muc', label: 'Khoản đầu tư', icon: PiggyBank, el: () => <DanhMuc /> },
+    { k: 'tai-san', label: 'Sổ tài sản & khấu hao', icon: Warehouse, el: () => <TaiSan /> },
     { k: 'thang', label: 'Doanh thu / chi phí theo tháng', icon: CalendarRange, el: () => <Thang /> },
   ]} />
 }
