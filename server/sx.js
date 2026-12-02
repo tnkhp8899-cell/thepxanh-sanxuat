@@ -35,6 +35,7 @@ import { dienMa, MA_KHOA } from './ma-so.js'
 import { taoYeuCau, soCap, cauHinhDuyet, dsDuyet, buocDuyet, kiemGiamGia } from './duyet.js'
 import { canhBao } from './canh-bao.js'
 import { T_HS, hoSoPlRoute, theHoSo } from './ho-so.js'
+import { T_HD, thueRoute, theThue } from './thue.js'
 import { chiHuy } from './giam-sat.js'
 import { ganTheoChungTu, datHangMuc, sqlDoiTac, kemHangMuc, doiTacTheoHm, ganDoiTac } from './doi-tac.js'
 
@@ -64,7 +65,7 @@ const T = {
   quy: { t: 'sx_quy', req: ['ma', 'ten'], w: KT, r: TC, cols: { ma: 's', ten: 's', so_du_dau: 'i', ngay_dau: 'd', nganh_id: 's' }, order: 'ma' },   // nganh_id NULL = quỹ chung
   'thu-chi': { t: 'sx_thu_chi', ro: true, r: TC, order: 'ngay DESC, updated_at DESC' },   // ghi qua POST /sx/thu-chi (kiểm tra khoản mục + đối tượng)
 }
-Object.assign(T, T_NS, T_KQ, T_NK, T_HS)   // tầng chung: nhân sự, lương (nhan-su.js); đầu tư (kqkd.js); nhập khẩu (nhap-khau.js)
+Object.assign(T, T_NS, T_KQ, T_NK, T_HS, T_HD)   // tầng chung: nhân sự, lương (nhan-su.js); đầu tư (kqkd.js); nhập khẩu (nhap-khau.js)
 
 export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
   const tid = me.tenant_id, now = Date.now(), url = new URL(req.url)
@@ -103,6 +104,8 @@ export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
   if (name === 'lai-gop' && m === 'GET') { const r = await laiGop(env, ctx, url.searchParams.get('tu') || '', url.searchParams.get('den') || '', url.searchParams.get('theo') || 'mat-hang'); return r.err ? E(req, r.err) : J(req, r) }
   if (name === 'tong-ket' && m === 'GET') { const r = await tongKet(env, ctx, q, url.searchParams.get('tu') || '', url.searchParams.get('den') || ''); return r.err ? E(req, r.err) : J(req, r) }
   if (name === 'chi-so' && m === 'GET' && url.searchParams.get('nhom') === 'ho-so') return J(req, { items: await theHoSo(env, ctx, q) })
+  if (name === 'chi-so' && m === 'GET' && url.searchParams.get('nhom') === 'thue') return J(req, { items: await theThue(env, ctx, q) })
+  { const r = await thueRoute(req, env, ctx, q, m, name, id, act, body, url, J, E); if (r) return r }   // thuế & hoá đơn
   { const r = await hoSoPlRoute(req, env, ctx, q, m, name, id, body, url, J, E); if (r) return r }   // hồ sơ pháp lý, hạn, file đính kèm
   if (name === 'chi-so' && m === 'GET' && url.searchParams.get('nhom') === 'giam-sat') return J(req, { items: await chiHuy(env, ctx, q, pv && !pv.includes(ng) ? pv[0] : ng) })
   if (name === 'chi-so' && m === 'GET') return J(req, { items: await chiSo(env, ctx, q, url.searchParams.get('nhom') || 'tong-quan', pv && !pv.includes(ng) ? pv[0] : ng) })

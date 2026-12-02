@@ -1,6 +1,7 @@
 // Hàng thống kê (StatRow) 3–4 thẻ đầu MỖI trang nghiệp vụ: GET /sx/trang-so?trang=<khoá trang>. Số thật, lọc công ty (tenant) + hạng mục.
 // Thẻ trạng thái của trang chủ nhóm lấy lại từ chi-so.js (không tính 2 lần công thức); thẻ riêng của trang tính ở đây.
 import { theHoSo } from './ho-so.js'
+import { theThue } from './thue.js'
 import { coQuyen, coDacBiet } from '../shared/quyen.js'
 import { one } from './db.js'
 import { gioVN } from './nhan-su.js'
@@ -21,7 +22,7 @@ const TRANG = {
   'khach-hang': ['khach-hang', 'tai-chinh', ['cong-no']], ncc: ['ncc', 'tai-chinh', ['phai-tra']], 'nk-lo': ['nhap-khau', 'nhap-khau', ['nk-lo']],
   'kho-day': ['kho-day', 'san-xuat', ['ton-day']], 'gia-cong': ['gia-cong', 'san-xuat', ['gia-cong']], 'lenh-sx': ['lenh-sx', 'san-xuat', ['lenh', 'san-luong']],
   'ke-hoach': ['lenh-sx', 'san-xuat', ['lenh', 'san-luong']], 'don-hang': ['don-hang', 'san-xuat', ['don']], 'thanh-pham': ['thanh-pham', 'san-xuat', ['ton-tp']],
-  'may-moc': ['may-moc', 'san-xuat', ['may']], 'chat-luong': ['chat-luong', 'san-xuat', ['qc']], 'danh-muc-hang': ['danh-muc-hang', null, []], 'cong-doan': ['cong-doan', null, []], 'giam-sat': ['giam-sat', null, []], 'kiem-soat': ['giam-sat', null, []], 'ho-so-pl': ['ho-so', null, []], 'an-toan': ['nhan-vien', null, []],
+  'may-moc': ['may-moc', 'san-xuat', ['may']], 'chat-luong': ['chat-luong', 'san-xuat', ['qc']], 'danh-muc-hang': ['danh-muc-hang', null, []], 'cong-doan': ['cong-doan', null, []], 'giam-sat': ['giam-sat', null, []], 'kiem-soat': ['giam-sat', null, []], 'ho-so-pl': ['ho-so', null, []], 'an-toan': ['nhan-vien', null, []], 'hoa-don': ['thue', null, []],
 }
 export const TRANG_SO = Object.keys(TRANG)
 const MAU_ICON = { xanh: 'xanh', vang: 'cam', do: 'do', xam: 'xam' }
@@ -35,6 +36,7 @@ export async function trangSo(env, ctx, q, trang, ng) {
   const th1 = `${th.slice(5)}/${th.slice(0, 4)}`
   if (trang === 'giam-sat' || trang === 'kiem-soat') return theTrangGiamSat(env, ctx, q, hom)
   if (trang === 'ho-so-pl' || trang === 'an-toan') return theHoSo(env, ctx, q)
+  if (trang === 'hoa-don') return theThue(env, ctx, q)
   switch (trang) {
     case 'nhan-vien': {
       const r = await one(env, `SELECT SUM(active=1) AS lam, SUM(active=0) AS nghi, SUM(active=1 AND user_id IS NOT NULL) AS app, SUM(active=1 AND (sdt IS NULL OR sdt='')) AS thieu, SUM(active=1 AND substr(ngay_vao,1,7)=?) AS moi FROM sx_nhan_vien WHERE tenant_id=? AND deleted=0 AND ${fn}`, th, tid, ...an)

@@ -175,7 +175,7 @@ export const CAU_HINH_LUONG = { bhxh: false, bhxhPct: 10.5, ngayCongChuan: 26, c
 /** Tham số chung theo Excel xưởng (THAM_SO). Sửa trong Cài đặt › Tham số; giá trị dưới đây là mặc định. */
 export const THAM_SO_MAC_DINH = { maSo: { nhanVien: 'NV', khach: 'KH', ncc: 'NCC', may: 'MAY', dauTu: 'DT', quy: 'QUY' }, tonLeKg: 100, thueGtgtGiaCong: 8, hanTtKhach: 5, hanTtNcc: 30, thueTndn: 20, lechKgGiao: 2, lechKgQuyCach: 5, congNoLe: 1000000, cskh: [30, 60, 90], bienLaiCao: 15, bienLaiThap: 5, nccGiaCao: 2, nccHutCan: 0.3, khGanDat: 90, khChiPhi: 110, loaiMa: LOAI_MA_TS }
 /** Hoá đơn điện tử: chưa chốt nhà cung cấp — để trống, anh chị điền sau. Không lưu mật khẩu ở đây. */
-export const HOA_DON_MAC_DINH = { nhaCungCap: '', mst: '', mauSo: '', kyHieu: '', email: '', ghiChu: '' }
+export const HOA_DON_MAC_DINH = { nhaCungCap: '', mst: '', mauSo: '', kyHieu: '', email: '', ghiChu: '', thueSuat: '10%', kyKeKhai: 'thang', phanMem: 'misa' }   // thueSuat: ước VAT phiếu xuất chưa có HĐ; kyKeKhai thang|quy; phanMem misa|fast|day-du
 export const CA_MAC_DINH = { ma: 'CA1', ten: 'Ca hành chính', gio_vao: '07:00', gio_ra: '17:00', gio_cong: 8 }
 /**
  * Lương tháng 1 người theo kiểu lương:

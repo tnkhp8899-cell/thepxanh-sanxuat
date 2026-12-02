@@ -15,6 +15,7 @@ export const MUC = [
   ['danh-muc-hang', 'Danh mục mã hàng', 'Khách, NCC & tài chính', 'xtso'], ['tham-so', 'Tham số, định mức chi phí, hoá đơn', 'Khách, NCC & tài chính', 'xs'],
   ['giam-sat', 'Màn chỉ huy, cảnh báo nhập liệu, danh sách duyệt', 'Giám sát', 'x'], ['nhat-ky', 'Nhật ký thao tác', 'Giám sát', 'x'],
   ['ho-so', 'Hồ sơ pháp lý: PCCC, giấy tờ công ty, môi trường', 'Hồ sơ pháp lý', 'xtso'],
+  ['thue', 'Thuế & hoá đơn: hoá đơn vào/ra, VAT tạm tính, xuất kế toán', 'Thuế & hoá đơn', 'xtso'],
   ...MUC_THEM,   // module cắm thêm (shared/mo-dun.js)
 ]
 export const DAC_BIET = [['xem-luong', 'Xem lương (số tiền)'], ['xem-gia-von', 'Xem giá vốn, giá mua, lãi lỗ'], ['sua-sale-don', 'Sửa NV bán (sale) trên đơn'], ['khoa-so', 'Khoá sổ tháng / chốt lương']]

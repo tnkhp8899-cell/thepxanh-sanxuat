@@ -5,6 +5,8 @@ import { NGANH, nganhOf } from '../shared/nganh/index.js'
 import { tyLeMang } from '../shared/quyen.js'
 import { phanBoChung, tinhKqkd } from '../shared/kqkd.js'
 import { hangMucBat } from '../shared/nganh/index.js'
+import { docXmlHoaDon, docQrHoaDon, tinhVat, dongKeToan } from '../shared/hoa-don.js'
+import { readFileSync } from 'node:fs'
 let n = 0; const t = (ten, f) => { f(); n++; console.log('ĐẠT', ten) }
 t('hạng mục bật: mặc định mọi gói, lọc theo cấu hình, bỏ id lạ', () => { assert.equal(hangMucBat({}).length, Object.keys(NGANH).length); assert.deepEqual(hangMucBat({ bat: ['sale', 'khong-co'] }).map((h) => h.id), ['sale']) })
 t('công: 07:00–17:00 = 1 công', () => assert.equal(tinhCong('07:00', '17:00'), 1))
@@ -31,4 +33,11 @@ t('hạng mục: NV ["a","b"] chia đều', () => assert.deepEqual(tyLeMang('["r
 t('hạng mục: NV {"ro-da":60,"nhap-khau":40} chia theo %', () => assert.deepEqual(tyLeMang({ 'ro-da': 60, 'nhap-khau': 40 }), [['ro-da', 0.6], ['nhap-khau', 0.4]]))
 t('phân bổ chi phí chung 70/30 (lỗ chung 10tr)', () => { const r = phanBoChung(-10_000_000, { 'ro-da': 70, 'nhap-khau': 30 }); assert.deepEqual(r, { theoMang: { 'ro-da': 7_000_000, 'nhap-khau': 3_000_000 }, conLaiPct: 0 }) })
 t('KQKD trừ chi phí chung phân bổ', () => assert.equal(tinhKqkd({ dt_ban: 100, gia_von: 50, cp_chung_pb: 20 }, 0).lntt, 30))
+t('hoá đơn XML: đầu, người bán/mua, dòng (bỏ ghi chú, chiết khấu âm), tổng', () => { const h = docXmlHoaDon(readFileSync(new URL('./mau/hoa-don-mau.xml', import.meta.url), 'utf8')); assert.equal(h.ky_hieu, 'C26TAA'); assert.equal(h.so, '123'); assert.equal(h.ngay, '2026-11-28'); assert.equal(h.ban.mst, '0109999999'); assert.equal(h.ban.ten, 'CÔNG TY THÉP MẪU & CỘNG SỰ'); assert.equal(h.dong.length, 3); assert.equal(h.dong[2].thanh_tien, -500000); assert.equal(h.dong[2].tien_thue, -50000); assert.equal(h.tien_thue, 2030000); assert.equal(h.tong, 22530000); assert.equal(h.ma_cqt, '00A1B2C3D4E5F6'); assert.equal(h.theo_suat.length, 2) })
+t('hoá đơn XML: không phải hoá đơn → lỗi', () => assert.ok(docXmlHoaDon('<a>x</a>').err))
+t('hoá đơn XML: tiền tố namespace', () => assert.equal(docXmlHoaDon(readFileSync(new URL('./mau/hoa-don-mau.xml', import.meta.url), 'utf8').replace(/<(\/?)(\w+)/g, '<$1inv:$2')).so, '123'))
+t('QR hoá đơn: MST|ký hiệu|số|ngày|tổng', () => assert.deepEqual(docQrHoaDon('0109999999|1|C26TAA|123|20261128|22530000'), { mst_ban: '0109999999', ky_hieu: 'C26TAA', so: '123', ngay: '2026-11-28', tong: 22530000 }))
+t('QR hoá đơn: đường dẫn tra cứu', () => { const q = docQrHoaDon('https://tracuu.vd.vn/?mst=0109999999&khhdon=C26TAA&shdon=00123&tong=1000'); assert.equal(q.mst_ban, '0109999999'); assert.equal(q.so, '123'); assert.equal(q.tong, 1000) })
+t('VAT tạm tính = ra − vào theo thuế suất', () => { const v = tinhVat([{ thue_suat: '10%', tien_hang: 100, tien_thue: 10 }, { thue_suat: '8%', tien_hang: 50, tien_thue: 4 }], [{ thue_suat: '10%', tien_hang: 30, tien_thue: 3 }]); assert.equal(v.chenh, 11); assert.deepEqual(v.ra.map((r) => r.thue_suat), ['10%', '8%']) })
+t('xuất MISA: ngày dd/mm/yyyy, thuế suất số', () => { const r = dongKeToan('misa', { ngay: '2026-11-28', thue_suat: '10%', so_ct: 'X', ten_hang: 'A' }); assert.equal(r[0], '28/11/2026'); assert.equal(r[13], 10) })
 console.log(`${n} kiểm thử logic đạt`)

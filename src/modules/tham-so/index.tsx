@@ -76,6 +76,11 @@ function HoaDon() {
   return <div className="card p-4 max-w-xl space-y-3">
     <Note>Chưa chốt phần mềm hoá đơn — điền khi có. Tài khoản/mật khẩu kết nối KHÔNG nhập ở đây (sẽ lưu riêng trên máy chủ khi kết nối).</Note>
     {HD.map(([k, l]) => <Field key={k} label={l}><input className="input" value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></Field>)}
+    <div className="grid sm:grid-cols-3 gap-2">
+      <Field label="Thuế suất VAT thường dùng"><select className="input" value={v.thueSuat ?? '10%'} onChange={(e) => setV({ ...v, thueSuat: e.target.value })}>{['10%', '8%', '5%', '0%', 'KCT'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+      <Field label="Kỳ kê khai VAT"><select className="input" value={v.kyKeKhai ?? 'thang'} onChange={(e) => setV({ ...v, kyKeKhai: e.target.value })}><option value="thang">Tháng</option><option value="quy">Quý</option></select></Field>
+      <Field label="Phần mềm kế toán"><select className="input" value={v.phanMem ?? 'misa'} onChange={(e) => setV({ ...v, phanMem: e.target.value })}><option value="misa">MISA</option><option value="fast">Fast</option><option value="day-du">Khác (đủ cột)</option></select></Field>
+    </div>
     <Field label="Ghi chú"><textarea className="input" rows={3} value={v.ghiChu ?? ''} onChange={(e) => setV({ ...v, ghiChu: e.target.value })} /></Field>
     <div className="flex justify-end"><button type="button" className="btn-primary btn-md" disabled={busy} onClick={() => void save(v)}>Lưu</button></div>
   </div>

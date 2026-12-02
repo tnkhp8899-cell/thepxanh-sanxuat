@@ -17,7 +17,7 @@ const BANG = {
   'dau-tu': ['dau-tu'], 'dau-tu-thang': ['dau-tu'], 'dau-tu-tong-hop': ['dau-tu'], kqkd: ['tong-quan'], 'chi-so': ['tong-quan'], 'nhat-ky': ['nhat-ky'],
   'doi-tac-hm': ['khach-hang', 'ncc', 'thu-chi'], duyet: ['giam-sat', 'thu-chi', 'ung-tien', 'don-hang'], 'canh-bao': ['giam-sat'], 'nhom-hang': ['danh-muc-hang'], dvt: ['danh-muc-hang'], 'lai-gop': ['tong-quan', 'ket-qua'], 'gia-thanh': ['bao-cao'], 'ai-lam-gi': ['bao-cao', 'giao-viec'], 'bao-cao-nv': ['luong'], anh: ['nhan-vien'], 'lich-su-nv': ['nhan-vien'],
   'ho-so-nhom': ['ho-so'], 'ho-so': ['ho-so'], bhld: ['nhan-vien'], 'tai-nan': ['nhan-vien'], 'het-han': ['ho-so', 'nhan-vien', 'may-moc', 'cai-dat-ns'],
-  'nk-lo': ['nhap-khau'], 'nk-dong': ['nhap-khau'], 'nk-chi-phi': ['nhap-khau'], 'nk-gia-von': ['nhap-khau'], 'khoa-so': ['tong-quan', 'thu-chi', 'luong'],
+  'nk-lo': ['nhap-khau'], 'hoa-don': ['thue'], vat: ['thue'], 'xuat-ke-toan': ['thue'], 'nk-dong': ['nhap-khau'], 'nk-chi-phi': ['nhap-khau'], 'nk-gia-von': ['nhap-khau'], 'khoa-so': ['tong-quan', 'thu-chi', 'luong'],
 }
 /** Danh mục tham chiếu (ô chọn trong nhiều trang): ai có ít nhất 1 quyền xem đều ĐỌC được; ghi vẫn theo mục. */
 const DM_DOC = new Set(['ma-day', 'quy-cach', 'san-pham', 'dinh-muc', 'cong-doan', 'khach', 'ncc', 'lenh', 'may', 'ca', 'xuong', 'nhan-vien', 'don-hang', 'don-hang-dong', 'quy', 'khoa-so', 'tien-do', 'nhom-hang', 'dvt', 'ho-so-nhom'])

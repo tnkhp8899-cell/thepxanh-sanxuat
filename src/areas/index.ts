@@ -8,6 +8,7 @@ import { TC_MODULES } from './tai-chinh'
 import { KHO_MODULES, CD_MODULES } from './he-thong'
 import { GS_MODULES } from './giam-sat'
 import { HS_MODULES } from './ho-so'
+import { THUE_MODULES } from './thue'
 import type { Area, AreaModule } from './types'
 import { MODULES_CAM } from '../modules/registry'
 import { NGANH } from '../../shared/nganh/index.js'
@@ -24,7 +25,7 @@ const AREAS_GOC: Area[] = [
   { id: 'giam-sat', to: '/owner/giam-sat', label: 'Giám sát', title: 'Giám sát: màn chỉ huy, duyệt nhiều cấp, cảnh báo, nhật ký', icon: Radar, enabled: true, tang: 'chung', modules: GS_MODULES, perm: perms(GS_MODULES) },
   { id: 'nhan-su', to: '/owner/nhan-su', label: 'Nhân sự', title: 'Nhân sự toàn công ty', icon: UsersRound, enabled: true, tang: 'chung', modules: NS_MODULES, perm: perms(NS_MODULES) },
   { id: 'tai-chinh', to: '/owner/tai-chinh', label: 'Tài chính', title: 'Tài chính: lãi lỗ, đầu tư, thu chi, khách & NCC', icon: Landmark, enabled: true, tang: 'chung', modules: TC_MODULES, perm: perms(TC_MODULES) },
-  { id: 'thue', to: '/owner/thue', label: 'Thuế & hoá đơn', title: 'Thuế & hoá đơn', icon: Receipt, enabled: false, soon: true, tang: 'chung', perm: ['m:thu-chi'] },   // đợt Thuế (sau giám sát)
+  { id: 'thue', to: '/owner/thue', label: 'Thuế & hoá đơn', title: 'Thuế & hoá đơn', icon: Receipt, enabled: true, tang: 'chung', modules: THUE_MODULES, perm: perms(THUE_MODULES) },
   { id: 'sale', to: '/owner/sale', label: 'Sale bán hàng', title: 'Sale bán hàng: mọi loại hàng', icon: Store, enabled: true, tang: 'mang', nganh: 'sale', modules: SALE_MODULES, perm: perms(SALE_MODULES) },
   { id: 'nhap-khau', to: '/owner/nhap-khau', label: 'Nhập khẩu', title: 'Nhập khẩu', icon: Ship, enabled: true, tang: 'mang', nganh: 'nhap-khau', modules: NK_MODULES, perm: perms(NK_MODULES) },
   { id: 'kho-chung', to: '/owner/kho-chung', label: 'Kho chung', title: 'Kho chung & danh mục mã hàng', icon: Warehouse, enabled: true, tang: 'chung', modules: KHO_MODULES, perm: perms(KHO_MODULES) },
