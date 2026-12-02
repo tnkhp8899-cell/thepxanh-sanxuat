@@ -14,6 +14,7 @@ import { sqlQuaNv, sqlCot } from './pham-vi.js'
 import { sqlNvMang } from './quyen.js'
 import { moDunChiSo } from './mo-dun/index.js'
 import { hetHan } from './ho-so.js'
+import { andonMo, LOAI_ANDON } from './xuong-sx.js'
 
 import { vnd as tr, kgT } from './dinh-dang.js'
 const cong = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10)
@@ -63,6 +64,8 @@ export async function chiSo(env, ctx, q, nhom, ng) {
     if (xem('may-moc')) {
       const mm = await one(env, "SELECT COUNT(*) AS n, SUM(trang_thai='hong') AS hong, SUM(trang_thai IN ('bao-tri','dung')) AS dung, SUM(bao_tri_ke IS NOT NULL AND bao_tri_ke<=?) AS den FROM sx_may WHERE tenant_id=? AND nganh_id=? AND deleted=0", cong(hom, tb.baoTriTruocNgay), tid, ng)
       them({ k: 'may', nhan: 'Máy cần bảo trì', so: (mm?.den || 0) + (mm?.hong || 0), phu: `${mm?.n || 0} máy · ${mm?.dung || 0} đang dừng/bảo trì`, mau: mm?.hong ? 'do' : mm?.den ? 'vang' : 'xanh', canh: mm?.hong ? `${mm.hong} máy hỏng` : mm?.den ? `${mm.den} máy đến hạn bảo trì` : '', to: '/owner/may-moc' })
+      const ad = await andonMo(env, ctx), phut = ad[0] ? Math.round((ctx.now - ad[0].bat_dau) / 60000) : 0
+      them({ k: 'andon', nhan: 'Andon đang mở', so: ad.length, phu: ad[0] ? `${ad[0].may_ma ? ad[0].may_ma + ' · ' : ''}${LOAI_ANDON[ad[0].loai]}${ad[0].ly_do ? ': ' + ad[0].ly_do : ''} · ${phut} phút` : 'Xưởng chạy bình thường', mau: ad.length ? 'do' : 'xanh', icon: ad.length ? 'do' : 'ok', canh: ad.length ? `${ad.length} sự cố đang mở (lâu nhất ${phut} phút)` : undefined, to: '/owner/may-moc/andon' })
     }
   }
   if ((nhom === 'san-xuat' || nhom === 'tai-chinh' || nhom === 'tong-quan') && (xem('thu-chi') || xem('khach-hang'))) {
@@ -129,7 +132,7 @@ export async function thongBao(env, ctx, q) {
   const cfg = chuanHoaThongBao((await docCauHinh(env, ctx.tid))['thong-bao']), vt = q.vai_tro?.ma
   const nhan = (k) => cfg.su_kien[k]?.bat && cfg.su_kien[k].kenh.includes('app') && (q.chu || cfg.su_kien[k].vai_tro.includes(vt))
   const the = [...await chiSo(env, ctx, q, 'tong-quan', 'ro-da'), ...(coQuyen(q, 'ung-tien') ? [] : [])]
-  const MAP = { 'ton-day': 'ton-day', 'cong-no': 'cong-no', lenh: 'lenh-tre', may: 'may', 'gia-cong': 'gia-cong', ung: 'ung-luong' }
+  const MAP = { andon: 'andon', 'ton-day': 'ton-day', 'cong-no': 'cong-no', lenh: 'lenh-tre', may: 'may', 'gia-cong': 'gia-cong', ung: 'ung-luong' }
   const items = the.filter((t) => t.canh && MAP[t.k] && nhan(MAP[t.k])).map((t) => ({ k: MAP[t.k], muc: t.mau === 'do' ? 'cao' : 'thuong', tieu_de: SU_KIEN.find((s) => s[0] === MAP[t.k])[1], noi_dung: t.canh, to: t.to }))
   if (nhan('cho-duyet')) { const d = await one(env, "SELECT COUNT(*) AS n FROM sx_duyet WHERE tenant_id=? AND deleted=0 AND trang_thai='cho' AND loai<>'ung-luong'", ctx.tid); if (d?.n) items.push({ k: 'cho-duyet', muc: 'thuong', tieu_de: 'Phiếu chờ duyệt', noi_dung: `${d.n} phiếu chờ duyệt`, to: '/owner/ung-tien' }) }
   if (nhan('het-han')) { const h = await hetHan(env, ctx, q), qua = h.filter((x) => x.muc === 'qua-han').length; if (h.length) items.push({ k: 'het-han', muc: qua ? 'cao' : 'thuong', tieu_de: 'Hồ sơ / giấy tờ sắp hết hạn', noi_dung: `${qua ? qua + ' đã quá hạn · ' : ''}${h.length - qua} sắp đến hạn (đầu tiên: ${h[0].nhom} – ${h[0].ten})`, to: '/owner/ho-so-pl/het-han' }) }

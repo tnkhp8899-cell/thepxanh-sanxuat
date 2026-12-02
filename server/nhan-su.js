@@ -1,6 +1,7 @@
 // TẦNG CHUNG toàn công ty: nhân sự, ca/xưởng, giao việc, chấm công, đơn giá sản lượng, khoản lương, cấu hình,
 // và API riêng của app nhân viên /api/sx/toi/* (vai trò công nhân chỉ dùng được nhánh này).
 // Học từ app xe (/workspace/fleetpro, chỉ đọc): cờ chấm công, luồng ứng tiền, phiếu lương cộng/trừ.
+import { moAndon } from './xuong-sx.js'
 import { coChamCong, tinhCong, tinhLuong, ungTruThang, CAU_HINH_LUONG, CA_MAC_DINH, THAM_SO_MAC_DINH, HOA_DON_MAC_DINH } from '../shared/sx-logic.js'
 import { nhatKy } from './audit.js'
 import { chuanHoaThongBao } from '../shared/thong-bao.js'
@@ -95,6 +96,10 @@ export async function nsRoute(req, env, ctx, m, name, id, body, url, J, E) {
   const nv = await one(env, 'SELECT * FROM sx_nhan_vien WHERE tenant_id=? AND deleted=0 AND active=1 AND (user_id=? OR (sdt IS NOT NULL AND sdt<>\'\' AND sdt=?)) LIMIT 1', tid, me.id, me.phone)
   if (!nv) return E(req, 'Tài khoản chưa gắn hồ sơ nhân viên – báo quản lý thêm số điện thoại vào hồ sơ', 404)
   const sub = id || '', vn = gioVN(now), cfg = await docCauHinh(env, tid)
+  if (sub === 'andon') {   // NV báo sự cố (andon) từ xưởng
+    if (m === 'POST') { const r = await moAndon(env, ctx, body, me.id); if (r.err) return E(req, r.err, r.status || 400); return J(req, r, 201) }
+    if (m === 'GET') return J(req, { items: await all(env, "SELECT a.id, a.loai, a.ly_do, a.bat_dau, a.ket_thuc, m.ma AS may_ma FROM sx_andon a LEFT JOIN sx_may m ON m.id=a.may_id WHERE a.tenant_id=? AND a.nguoi_bao=? AND a.deleted=0 AND (a.ket_thuc IS NULL OR a.bat_dau>?) ORDER BY a.bat_dau DESC LIMIT 20", tid, me.id, now - 864e5) })
+  }
   if (sub === 'bao-cao' || sub === 'anh') { const r = await toiHoSo(req, env, ctx, nv, m, sub, body, url, J, E); if (r) return r }
   if (m === 'GET' && sub === 'hom-nay') {
     const ca = await caCua(env, tid, nv, cfg), xg = await xuongCua(env, tid, nv)
