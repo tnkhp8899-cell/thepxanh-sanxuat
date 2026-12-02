@@ -20,9 +20,9 @@ const perms = (mods: AreaModule[]) => [...new Set(mods.flatMap((m) => m.perm))]
 const AREAS_GOC: Area[] = [
   { id: 'tong-quan', to: '/owner', label: 'Tổng quan', title: 'Tổng quan', icon: House, end: true, enabled: true, perm: ['m:tong-quan'] },
   { id: 'nhan-su', to: '/owner/nhan-su', label: 'Nhân sự', title: 'Nhân sự toàn công ty', icon: UsersRound, enabled: true, tang: 'chung', modules: NS_MODULES, perm: perms(NS_MODULES) },
-  { id: 'tai-chinh', to: '/owner/tai-chinh', label: 'Tài chính', title: 'Tài chính: lãi lỗ, đầu tư, thu chi, đối tác', icon: Landmark, enabled: true, tang: 'chung', modules: TC_MODULES, perm: perms(TC_MODULES) },
+  { id: 'tai-chinh', to: '/owner/tai-chinh', label: 'Tài chính', title: 'Tài chính: lãi lỗ, đầu tư, thu chi, khách & NCC', icon: Landmark, enabled: true, tang: 'chung', modules: TC_MODULES, perm: perms(TC_MODULES) },
   { id: 'thue', to: '/owner/thue', label: 'Thuế & hoá đơn', title: 'Thuế & hoá đơn', icon: Receipt, enabled: false, soon: true, tang: 'chung', perm: ['m:thu-chi'] },   // đợt Thuế (sau giám sát)
-  { id: 'sale', to: '/owner/sale', label: 'Sale bán hàng', title: 'Sale bán hàng', icon: Store, enabled: false, soon: true, tang: 'mang', nganh: 'sale', modules: SALE_MODULES, perm: perms(SALE_MODULES).length ? perms(SALE_MODULES) : ['m:tong-quan'] },
+  { id: 'sale', to: '/owner/sale', label: 'Sale bán hàng', title: 'Sale bán hàng: mọi loại hàng', icon: Store, enabled: true, tang: 'mang', nganh: 'sale', modules: SALE_MODULES, perm: perms(SALE_MODULES) },
   { id: 'nhap-khau', to: '/owner/nhap-khau', label: 'Nhập khẩu', title: 'Nhập khẩu', icon: Ship, enabled: true, tang: 'mang', nganh: 'nhap-khau', modules: NK_MODULES, perm: perms(NK_MODULES) },
   { id: 'kho-chung', to: '/owner/kho-chung', label: 'Kho chung', title: 'Kho chung & danh mục mã hàng', icon: Warehouse, enabled: true, tang: 'chung', modules: KHO_MODULES, perm: perms(KHO_MODULES) },
   { id: 'ho-so', to: '/owner/ho-so', label: 'Hồ sơ pháp lý', title: 'Hồ sơ pháp lý & an toàn', icon: FileBadge, enabled: false, soon: true, tang: 'chung', perm: ['m:tong-quan'] },   // sau giám sát

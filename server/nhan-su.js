@@ -9,6 +9,7 @@ import { sqlQuaNv } from './pham-vi.js'
 import { rid, one, all, str } from './db.js'
 import { baoSanLuong } from './kho.js'
 import { taoDuyet } from './luong.js'
+import { toiHoSo } from './nv-ho-so.js'
 
 const QL = ['owner', 'manager', 'accountant'], MGR = ['owner', 'manager'], OPS = ['owner', 'manager', 'dispatcher'], KT = ['owner', 'manager', 'accountant']
 const THANG = (r) => (r.thang || String(r.ngay || '').slice(0, 7))
@@ -81,6 +82,7 @@ export async function nsRoute(req, env, ctx, m, name, id, body, url, J, E) {
   const nv = await one(env, 'SELECT * FROM sx_nhan_vien WHERE tenant_id=? AND deleted=0 AND active=1 AND (user_id=? OR (sdt IS NOT NULL AND sdt<>\'\' AND sdt=?)) LIMIT 1', tid, me.id, me.phone)
   if (!nv) return E(req, 'Tài khoản chưa gắn hồ sơ nhân viên – báo quản lý thêm số điện thoại vào hồ sơ', 404)
   const sub = id || '', vn = gioVN(now), cfg = await docCauHinh(env, tid)
+  if (sub === 'bao-cao' || sub === 'anh') { const r = await toiHoSo(req, env, ctx, nv, m, sub, body, url, J, E); if (r) return r }
   if (m === 'GET' && sub === 'hom-nay') {
     const ca = await caCua(env, tid, nv, cfg), xg = await xuongCua(env, tid, nv)
     const viec = await all(env, "SELECT g.*, l.so AS lenh_so, cd.ten AS cong_doan FROM sx_giao_viec g LEFT JOIN sx_lenh l ON l.id=g.lenh_id LEFT JOIN sx_cong_doan cd ON cd.id=g.cong_doan_id WHERE g.tenant_id=? AND g.nhan_vien_id=? AND g.deleted=0 AND (g.ngay=? OR (g.ngay<? AND g.trang_thai IN ('giao','dang-lam'))) ORDER BY g.ngay, g.updated_at", tid, nv.id, vn.ngay, vn.ngay)

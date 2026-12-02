@@ -7,14 +7,14 @@ import { one, all } from './db.js'
 import { gioVN, docCauHinh } from './nhan-su.js'
 import { soGcDayDu } from './gia-cong.js'
 import { kqkdThang } from './kqkd.js'
+import { laiGop } from './lai-gop.js'
 import { MAC_DINH } from '../shared/nganh/index.js'
 import { congNoDong } from './thu-chi.js'
 import { sqlQuaNv, sqlCot } from './pham-vi.js'
 import { sqlNvMang } from './quyen.js'
 import { moDunChiSo } from './mo-dun/index.js'
 
-const tr = (n) => (Math.abs(n) >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' tỷ' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' tr' : Math.round(n).toLocaleString('vi-VN') + ' đ')
-const kgT = (n) => (Math.abs(n) >= 1000 ? (n / 1000).toFixed(2).replace('.', ',') + ' tấn' : Math.round(n * 10) / 10 + ' kg')
+import { vnd as tr, kgT } from './dinh-dang.js'
 const cong = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10)
 
 /** Nợ quá hạn của khách (FIFO): phát sinh có ngày ≤ hôm nay − hạn, trừ tổng đã trả. */
@@ -105,6 +105,20 @@ export async function chiSo(env, ctx, q, nhom, ng) {
   if (nhom === 'nhap-khau' && xem('nhap-khau')) {
     const l = await one(env, "SELECT SUM(trang_thai='dat') AS dat, SUM(trang_thai='ve-kho' AND substr(ngay_ve,1,7)=?) AS ve FROM sx_nk_lo WHERE tenant_id=? AND deleted=0", th, tid)
     them({ k: 'nk-lo', nhan: 'Lô hàng đang về', so: l?.dat || 0, phu: `${l?.ve || 0} lô về kho tháng này`, mau: 'xanh', to: '/owner/nhap-khau-lo' })
+  }
+  if (nhom === 'sale' && (!ctx.pv || ctx.pv.includes('sale'))) {   // hạng mục Sale: bán mọi loại hàng
+    const dau = th + '-01', cuoi = th + '-31'
+    if (xem('thanh-pham') && coDacBiet(q, 'xem-gia-von')) {
+      const lg = await laiGop(env, { ...ctx, pv: ['sale'] }, dau, cuoi, 'hang-muc'), t = lg.tong || { dt: 0, lai_gop: 0, bien: 0 }
+      them({ k: 'sale-lg', nhan: `Doanh thu Sale ${th.slice(5)}/${th.slice(0, 4)}`, so: tr(t.dt), phu: `Lãi gộp ${tr(t.lai_gop)} (${t.bien}%)`, mau: t.dt && t.lai_gop < 0 ? 'do' : 'xanh', to: '/owner/ket-qua/lai-gop' })
+      if (lg.thieu_gia_von?.length) them({ k: 'sale-gv', nhan: 'Mã bán chưa có giá vốn', so: lg.thieu_gia_von.length, phu: 'Lãi gộp đang tính thiếu', mau: 'vang', canh: `${lg.thieu_gia_von.length} mã chưa có giá vốn`, to: '/owner/sale-danh-muc' })
+    }
+    if (xem('don-hang') || xem('thanh-pham')) {
+      const d = await one(env, "SELECT COUNT(*) AS n FROM sx_don_hang h WHERE h.tenant_id=? AND h.nganh_id='sale' AND h.deleted=0 AND COALESCE(h.trang_thai,'') NOT IN ('da-giao','huy') AND NOT EXISTS (SELECT 1 FROM sx_kho_tp_phieu p WHERE p.tenant_id=h.tenant_id AND p.don_id=h.id AND p.loai='xuat' AND p.deleted=0)", tid)
+      them({ k: 'sale-don', nhan: 'Đơn Sale chưa giao', so: d?.n || 0, phu: 'Chưa có phiếu xuất giao', mau: d?.n ? 'vang' : 'xanh', to: '/owner/sale-don' })
+    }
+    const sp = await one(env, "SELECT COUNT(*) AS n, SUM(COALESCE(gia_ban,0)=0) AS thieu FROM sx_san_pham WHERE tenant_id=? AND deleted=0 AND COALESCE(active,1)=1 AND (nganh_id='sale' OR nguon='mua-ban')", tid)
+    them({ k: 'sale-sp', nhan: 'Mã hàng bán của Sale', so: sp?.n || 0, phu: sp?.thieu ? `${sp.thieu} mã chưa có giá bán` : 'Đủ giá bán', mau: sp?.thieu ? 'vang' : 'xanh', to: '/owner/sale-danh-muc' })
   }
   the.push(...(await moDunChiSo(env, ctx, q, nhom, ng)))   // thẻ của module cắm thêm
   return the

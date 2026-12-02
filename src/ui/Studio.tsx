@@ -87,8 +87,8 @@ export function Studio({ title, steps: all, preview, previewTitle = 'Xem trướ
   const tree = <aside className="st-tree" aria-label="Danh mục">{steps.map((s, i) => <div key={s.k}>
       <button type="button" className="st-tree-h" aria-expanded={!treeShut[s.k]} onClick={() => setTreeShut((x) => ({ ...x, [s.k]: !x[s.k] }))}>{treeShut[s.k] ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}<span className="st-n">{n2(i)}</span><span className="flex-1 text-left">{s.label}</span>{mark(stepFill(s.k))}</button>
       <div className="st-fold" data-open={!treeShut[s.k]}><div>{s.groups.map((g) => <button key={g.k} type="button" className="st-tree-i" aria-current={g.k === active ? 'true' : undefined} onClick={() => go(g.k)}><span className="flex-1 text-left">{g.label}</span>{mark(fill[g.k])}</button>)}</div></div></div>)}</aside>
-  const body = <div className="st-body">{steps.map((s, i) => <div key={s.k} className="st-stepblock">
-      <div className="st-eyebrow">{n2(i)} / {s.label}</div>
+  const body = <div className="st-body">{steps.map((s) => <div key={s.k} className="st-stepblock">
+      <div className="st-eyebrow">{s.label}</div>
       {s.groups.map((g) => <section key={g.k} id={gid(g.k)} data-k={g.k} className={`st-group st-reveal ${seen[g.k] ? 'in' : ''} ${g.k === active ? 'is-active' : ''}`}>
         <button type="button" className="st-group-h" aria-expanded={!shut[g.k]} onClick={() => setShut((x) => ({ ...x, [g.k]: !x[g.k] }))}><span>{g.label}{g.hint && <small>{g.hint}</small>}</span><ChevronDown className="w-4 h-4 st-chev" /></button>
         <div className="st-fold" data-open={!shut[g.k]}><div><div className={`st-grid st-cols-${g.cols ?? 2}`}>{g.body}</div></div></div>

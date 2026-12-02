@@ -40,10 +40,10 @@ export default function Register() {
           <h1 className="auth-title">Đăng ký công ty</h1>
           <p className="text-muted text-[13.5px] mt-0.5">Tạo tài khoản chủ doanh nghiệp. Sau đó bạn thêm nhân viên, công nhân trong Cài đặt › Người dùng & phân quyền.</p>
           <p className="text-[12.5px] mt-2 rounded-lg bg-[color-mix(in_srgb,var(--warn)_12%,transparent)] text-ink px-3 py-2">Chỉ dành cho chủ doanh nghiệp. Nhân viên, công nhân không tự đăng ký: dùng tài khoản công ty cấp và <Link to="/login" onClick={() => localStorage.setItem(sk('login-kind'), 'lai-xe')} className="text-primary font-semibold">đăng nhập tại đây</Link>.</p>
-          <div className="auth-sec"><span className="eyebrow">01 · Công ty</span></div>
+          <div className="auth-sec"><span className="eyebrow">Công ty</span></div>
           {F({ k: 'company', label: 'Tên công ty', ac: 'organization', ph: 'Tên công ty của bạn' })}
           {F({ k: 'owner', label: 'Họ tên chủ / người quản trị', ac: 'name' })}
-          <div className="auth-sec"><span className="eyebrow">02 · Tài khoản đăng nhập</span></div>
+          <div className="auth-sec"><span className="eyebrow">Tài khoản đăng nhập</span></div>
           {F({ k: 'phone', label: 'Số điện thoại (dùng để đăng nhập)', mode: 'tel', ac: 'tel', ph: '0912 345 678' })}
           {F({ k: 'password', label: 'Mật khẩu (tối thiểu 6 ký tự)', type: 'password', ac: 'new-password' })}
           {F({ k: 'confirm', label: 'Nhập lại mật khẩu', type: 'password', ac: 'new-password' })}

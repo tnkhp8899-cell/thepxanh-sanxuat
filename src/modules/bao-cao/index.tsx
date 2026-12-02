@@ -1,36 +1,38 @@
-import { Calculator, FileText } from 'lucide-react'
+// Báo cáo: tổng kết kỳ (PDF), giá vốn & chênh lệch cuối tháng (số thật), tổng hợp tồn kho dây theo loại mạ (số thật).
+import { lazy, useState } from 'react'
+import { Calculator, FileDown, FileText } from 'lucide-react'
 import Hub from '../../ui/Hub'
-import { Card } from '../../ui/owner'
-import { DataTable } from '../../ui/ops'
-import { num } from '../../core/format'
-import { chenhLechCuoiThang } from '../../../shared/sx-logic.js'
-import { kg, SampleBanner, useLocal } from '../_shared/bits'
-import { PHIEU_DAY } from '../_shared/sample'
-import { tonTheoLoaiMa } from '../_shared/calc'
+import { DataTable, Field } from '../../ui/ops'
+import { ErrorState } from '../../ui/kit'
+import { num, vnd, todayISO } from '../../core/format'
+import { kg } from '../_shared/bits'
+import { Live, useOpts, useSx, nameOf } from '../_shared/crud'
 
-const SL = [
-  { ma_sp: 'RD-2x1x1-8x10-MK', kg_tp: 18500, gia_von_dm: 18500 * 24900 },
-  { ma_sp: 'TD-6x2x0.3-6x8-PVC', kg_tp: 6200, gia_von_dm: 6200 * 31800 },
-  { ma_sp: 'LH-4.0-100x100-ĐP', kg_tp: 9300, gia_von_dm: 9300 * 20600 },
-]
+const TongKet = lazy(() => import('./TongKet'))
 export default function BaoCaoPage() {
   return <Hub base="/owner/bao-cao" label="Báo cáo" sections={[
+    { k: 'tong-ket', label: 'Tổng kết kỳ (PDF)', icon: FileDown, el: () => <TongKet /> },
     { k: 'chenh-lech', label: 'Giá vốn & chênh lệch tháng', icon: Calculator, el: () => <ChenhLech /> },
-    { k: 'tong-hop', label: 'Tổng hợp kho', icon: FileText, el: () => <TongHop /> },
+    { k: 'tong-hop', label: 'Tổng hợp kho dây', icon: FileText, el: () => <TongHop /> },
   ]} />
 }
+type Cl = { tong_kg: number; dm_luong: number; dm_dien: number; cl_luong: number; cl_dien: number; dong: { id: string; ma_sp: string; kg_tp: number; gia_von_dm: number; phan_bo_cl: number; gia_von_thuc: number }[] }
 function ChenhLech() {
-  const r = chenhLechCuoiThang(SL, { luong: 98_000_000, dien: 41_500_000 }, { luong_dkg: 2600, dien_dkg: 1150 })
-  return <><SampleBanner extra="Hằng ngày: giá vốn = dây (kg × giá BQ mã dây) + lương & điện theo định mức đ/kg. Cuối tháng nhập lương + điện thực tế → chênh lệch phân bổ theo kg thành phẩm (đối chiếu lại với cách tính trong Excel)." />
-    <div className="grid sm:grid-cols-4 gap-2.5 mb-3 text-[13.5px]">
-      <Card title="Lương theo định mức"><div className="px-3.5 pb-3">{num(r.dm_luong)} đ</div></Card>
-      <Card title="Chênh lệch lương"><div className="px-3.5 pb-3">{num(r.cl_luong)} đ</div></Card>
-      <Card title="Điện theo định mức"><div className="px-3.5 pb-3">{num(r.dm_dien)} đ</div></Card>
-      <Card title="Chênh lệch điện"><div className="px-3.5 pb-3">{num(r.cl_dien)} đ</div></Card>
-    </div>
-    <DataTable foot rows={r.dong} cols={[{ h: 'Mã hàng', r: (d) => <b>{d.ma_sp}</b>, f: 'Cộng' }, { h: 'Kg thành phẩm', num: true, r: (d) => kg(d.kg_tp), f: kg(r.tong_kg) }, { h: 'Giá vốn định mức', num: true, r: (d) => `${num(d.gia_von_dm)} đ` }, { h: 'Phân bổ chênh lệch', num: true, r: (d) => `${num(d.phan_bo_cl)} đ` }, { h: 'Giá vốn thực tế', num: true, r: (d) => `${num(d.gia_von_thuc)} đ` }, { h: 'Đ/kg thực tế', num: true, r: (d) => num(d.gia_von_thuc / d.kg_tp) }]} /></>
+  const [th, setTh] = useState(todayISO().slice(0, 7)), { data, err, loading, reload } = useSx<never>('chenh-lech?thang=' + th), sp = useOpts('san-pham?nganh=tat-ca'), r = data as Cl | null
+  return <><Live text="Hằng ngày: giá vốn = dây (kg × giá BQ) + lương & điện theo định mức đ/kg. Cuối tháng nhập lương + điện thực tế (Chi phí tháng) → chênh lệch phân bổ theo kg thành phẩm." />
+    <div className="flex flex-wrap items-end gap-3 mb-3"><Field label="Tháng"><input className="input" type="month" value={th} onChange={(e) => setTh(e.target.value)} /></Field></div>
+    {err ? <ErrorState compact cause={err} onRetry={reload} /> : loading && !r ? <p className="text-muted text-sm" role="status">Đang tải…</p> : r && <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3 text-[13.5px]">
+        {[['Lương theo định mức', r.dm_luong], ['Chênh lệch lương', r.cl_luong], ['Điện theo định mức', r.dm_dien], ['Chênh lệch điện', r.cl_dien]].map(([l, v]) => <div key={l as string} className="card p-3"><span className="block text-[12.5px] text-muted">{l}</span><b className="text-[17px] tabular-nums">{vnd(v as number)}</b></div>)}
+      </div>
+      <DataTable foot rows={r.dong} cols={[{ h: 'Mã hàng', r: (d) => <b>{nameOf(sp, d.ma_sp)}</b>, f: 'Cộng' }, { h: 'Kg thành phẩm', num: true, r: (d) => kg(d.kg_tp), f: kg(r.tong_kg) },
+        { h: 'Giá vốn định mức', num: true, r: (d) => vnd(d.gia_von_dm) }, { h: 'Phân bổ chênh lệch', num: true, r: (d) => vnd(d.phan_bo_cl) }, { h: 'Giá vốn thực tế', num: true, r: (d) => <b>{vnd(d.gia_von_thuc)}</b> }]} />
+    </>}</>
 }
 function TongHop() {
-  const [p] = useLocal('phieu-day', PHIEU_DAY)
-  return <><SampleBanner /><DataTable rows={tonTheoLoaiMa(p)} cols={[{ h: 'Loại mạ', r: (g) => <b>{g.loai_ma}</b> }, { h: 'Tồn', num: true, r: (g) => kg(g.ton_kg) }, { h: 'Giá trị', num: true, r: (g) => `${num(g.gia_tri)} đ` }]} /></>
+  const { items, err, reload } = useSx<{ loai_ma: string; ton_kg: number; gia_tri?: number }>('ton-day?gop=loai-ma')
+  if (err) return <ErrorState compact cause={err} onRetry={reload} />
+  return <><Live text="Tồn kho dây của công ty gộp theo loại mạ (không gồm dây gia công của khách)." />
+    <DataTable rows={items} cols={[{ h: 'Loại mạ', r: (g) => <b>{g.loai_ma}</b> }, { h: 'Tồn', num: true, r: (g) => kg(g.ton_kg) }, { h: 'Giá trị (giá BQ)', num: true, r: (g) => (g.gia_tri == null ? '—' : vnd(g.gia_tri)) }]} />
+    <p className="text-[12px] text-muted mt-2">{items.length ? `${num(items.length)} loại mạ` : ''}</p></>
 }

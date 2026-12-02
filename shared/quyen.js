@@ -11,8 +11,8 @@ export const MUC = [
   ['nhap-khau', 'Nhập khẩu: lô hàng, chi phí, giá vốn', 'Nhập khẩu', 'xtsod'],
   ['nhan-vien', 'Hồ sơ nhân viên', 'Nhân sự', 'xtso'], ['giao-viec', 'Giao việc', 'Nhân sự', 'xtso'], ['cham-cong', 'Chấm công', 'Nhân sự', 'xtso'],
   ['luong', 'Lương, thưởng / phạt', 'Nhân sự', 'xtso'], ['ung-tien', 'Ứng tiền', 'Nhân sự', 'xtsod'], ['cai-dat-ns', 'Ca, xưởng, đơn giá, cấu hình lương', 'Nhân sự', 'xts'],
-  ['khach-hang', 'Khách hàng', 'Đối tác & tài chính', 'xtso'], ['ncc', 'Nhà cung cấp', 'Đối tác & tài chính', 'xtso'], ['thu-chi', 'Thu chi, sổ quỹ, công nợ', 'Đối tác & tài chính', 'xtsod'],
-  ['danh-muc-hang', 'Danh mục mã hàng', 'Đối tác & tài chính', 'xtso'], ['tham-so', 'Tham số, định mức chi phí, hoá đơn', 'Đối tác & tài chính', 'xs'],
+  ['khach-hang', 'Khách hàng', 'Khách, NCC & tài chính', 'xtso'], ['ncc', 'Nhà cung cấp', 'Khách, NCC & tài chính', 'xtso'], ['thu-chi', 'Thu chi, sổ quỹ, công nợ', 'Khách, NCC & tài chính', 'xtsod'],
+  ['danh-muc-hang', 'Danh mục mã hàng', 'Khách, NCC & tài chính', 'xtso'], ['tham-so', 'Tham số, định mức chi phí, hoá đơn', 'Khách, NCC & tài chính', 'xs'],
   ['nhat-ky', 'Nhật ký thao tác', 'Giám sát', 'x'],
   ...MUC_THEM,   // module cắm thêm (shared/mo-dun.js)
 ]

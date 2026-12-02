@@ -10,14 +10,14 @@ import { areaById } from './index'
 import type { AreaModule } from './types'
 
 /** Nhóm có thẻ chỉ số phía máy chủ (server/chi-so.js). */
-const CO_CHI_SO = new Set(['san-xuat', 'nhan-su', 'tai-chinh', 'nhap-khau'])
+const CO_CHI_SO = new Set(['san-xuat', 'nhan-su', 'tai-chinh', 'nhap-khau', 'sale'])
 export default function AreaHub({ id }: { id: string }) {
   const { s, user } = useOwnerCtx(), q = useQuyen(), area = areaById(id)
   const items = useMemo(() => (area?.modules ?? []).filter((m) => hienModule(m, { tenant: s.tenant, user, q })), [area, s.tenant, user, q])
   if (!area) return <p className="py-10 text-center text-muted text-sm">Không tìm thấy khu vực.</p>
   return <div className="py-2 pb-6">
     {CO_CHI_SO.has(id) && <ChiSoGrid nhom={id} />}
-    <h2 className="eyebrow mb-2">Các mục</h2>
+    <h2 className="text-[14px] font-semibold text-ink mb-2">Các mục</h2>
     <ModuleList items={items} />
   </div>
 }

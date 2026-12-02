@@ -22,6 +22,10 @@ import { T_KQ, kqkdThang, dauTuTongHop } from './kqkd.js'
 import { T_NK, nkRoute } from './nhap-khau.js'
 import { soGcDayDu, kiemTraTraDay } from './gia-cong.js'
 import { chiSo, thongBao } from './chi-so.js'
+import { trangSo } from './trang-so.js'
+import { tongKet } from './tong-ket.js'
+import { laiGop } from './lai-gop.js'
+import { hoSoRoute } from './nv-ho-so.js'
 import { phamVi, chanMang, sqlPhamVi, ganMang } from './pham-vi.js'
 import { gioVN } from './nhan-su.js'
 import { moDunRoute } from './mo-dun/index.js'
@@ -31,7 +35,7 @@ const MGR = ['owner', 'manager'], OPS = ['owner', 'manager', 'dispatcher'], KHO 
 const T = {
   'ma-day': { t: 'sx_ma_day', ng: 1, req: ['ma'], w: KHO, cols: { ma: 's', ten: 's', duong_kinh_mm: 'n', loai_ma: 's', nhom: 's', ton_toi_thieu_kg: 'n', dvt: 's', thuoc_tinh: 'j', kg_m: 'n' }, order: 'ma' },
   'quy-cach': { t: 'sx_quy_cach', ng: 1, req: ['ma', 'ten'], w: MGR, cols: { ma: 's', ten: 's', nhom: 's', dai_m: 'n', rong_m: 'n', cao_m: 'n', mat_luoi: 's', d_luoi_mm: 'n', d_vien_mm: 'n', d_buoc_mm: 'n', loai_ma: 's', ghi_chu: 's', thuoc_tinh: 'j' }, order: 'ma' },
-  'san-pham': { t: 'sx_san_pham', ng: 1, req: ['ma', 'ten', 'nhom'], w: MGR, cols: { ma: 's', ten: 's', nhom: 's', dvt: 's', kg_dv: 'n', quy_cach_id: 's', gia_ban: 'i', active: 'i', loai_ma: 's', hao_hut_pct: 'n' }, order: 'ma' },
+  'san-pham': { t: 'sx_san_pham', ng: 1, req: ['ma', 'ten', 'nhom'], w: MGR, cols: { ma: 's', ten: 's', nhom: 's', dvt: 's', kg_dv: 'n', quy_cach_id: 's', gia_ban: 'i', active: 'i', loai_ma: 's', hao_hut_pct: 'n', nguon: 's', gia_von: 'i', thuoc_tinh: 'j', ncc_id: 's' }, enums: { nguon: ['tu-sx', 'nhap-khau', 'mua-ban'] }, order: 'ma' },
   'dinh-muc': { t: 'sx_dinh_muc', ng: 1, req: ['quy_cach_id', 'vai_tro', 'ma_day_id', 'kg_dv'], w: MGR, cols: { quy_cach_id: 's', vai_tro: 's', ma_day_id: 's', kg_dv: 'n', hao_hut_pct: 'n' }, order: 'quy_cach_id', enums: { vai_tro: ['luoi', 'vien', 'buoc', 'khung', 'khac'] } },
   'dinh-muc-cp': { t: 'sx_dinh_muc_cp', req: ['tu_thang'], w: KT, cols: { tu_thang: 'm', nhom_sp: 's', luong_dkg: 'i', dien_dkg: 'i', khac_dkg: 'i' }, order: 'tu_thang DESC' },
   'cong-doan': { t: 'sx_cong_doan', ng: 1, req: ['ma', 'ten'], w: MGR, cols: { ma: 's', ten: 's', thu_tu: 'i', nhom_sp: 's', may_mac_dinh: 's', don_vi: 's', nang_suat_gio: 'n', active: 'i', tru_kho: 'i' }, order: 'thu_tu, ma' },
@@ -39,13 +43,15 @@ const T = {
   'don-hang': { t: 'sx_don_hang', ng: 1, req: ['so', 'ngay', 'khach_id'], w: ['owner', 'manager', 'accountant'], cols: { so: 's', ngay: 'd', khach_id: 's', sale_id: 's', loai: 's', trang_thai: 's', ghi_chu: 's' }, order: 'ngay DESC, so DESC', enums: { loai: ['ban', 'gia-cong'] } },
   'don-hang-dong': { t: 'sx_don_hang_dong', req: ['don_id', 'san_pham_id', 'so_luong'], w: ['owner', 'manager', 'accountant'], cols: { don_id: 's', san_pham_id: 's', so_luong: 'n', dvt: 's', don_gia: 'i', kg: 'n' }, order: 'don_id' },
   lenh: { t: 'sx_lenh', ng: 1, req: ['so', 'so_luong'], w: OPS, cols: { so: 's', don_id: 's', san_pham_id: 's', quy_cach_id: 's', so_luong: 'n', dvt: 's', ngay_bat_dau: 'd', han_hoan_thanh: 'd', gia_cong: 'i', khach_gc_id: 's', trang_thai: 's', uu_tien: 's', ghi_chu: 's' }, order: 'updated_at DESC', enums: { trang_thai: ['moi', 'da-duyet', 'dang-sx', 'tam-dung', 'hoan-thanh', 'huy'], uu_tien: ['thuong', 'cao', 'khan'] } },
-  'kho-tp': { t: 'sx_kho_tp_phieu', ng: 1, req: ['so', 'ngay', 'loai', 'san_pham_id', 'so_luong'], w: KHO, cols: { so: 's', ngay: 'd', loai: 's', san_pham_id: 's', so_luong: 'n', kg_can: 'n', don_gia: 'i', don_id: 's', lenh_id: 's', khach_id: 's', xe: 's', nguoi_nhan: 's', ghi_chu: 's' }, order: 'ngay DESC, so DESC', enums: { loai: ['nhap', 'xuat', 'tra-gc'] } },
+  'kho-tp': { t: 'sx_kho_tp_phieu', ng: 1, req: ['so', 'ngay', 'loai', 'san_pham_id', 'so_luong'], w: KHO, cols: { so: 's', ngay: 'd', loai: 's', san_pham_id: 's', so_luong: 'n', kg_can: 'n', don_gia: 'i', don_id: 's', lenh_id: 's', khach_id: 's', xe: 's', nguoi_nhan: 's', ghi_chu: 's', gia_von: 'i', ncc_id: 's' }, order: 'ngay DESC, so DESC', enums: { loai: ['nhap', 'xuat', 'tra-gc'] } },
   'gc-so': { t: 'sx_gc_so', ng: 1, req: ['khach_id', 'ma_day_id', 'ngay', 'loai', 'kg'], w: KHO, cols: { khach_id: 's', ma_day_id: 's', ngay: 'd', loai: 's', kg: 'n', lenh_id: 's', so_phieu: 's', ghi_chu: 's' }, order: 'ngay DESC', enums: { loai: ['nhan', 'tra'] } }, // 'dung' chỉ sinh từ báo sản lượng
   'chi-phi-thang': { t: 'sx_chi_phi_thang', req: ['thang'], w: KT, cols: { thang: 'm', luong: 'i', dien: 'i', khac: 'i', da_chot: 'i' }, order: 'thang DESC' },
   may: { t: 'sx_may', ng: 1, req: ['ma', 'ten'], w: MGR, cols: { ma: 's', ten: 's', cong_doan_id: 's', trang_thai: 's', bao_tri_ke: 'd', ghi_chu: 's' }, order: 'ma' },
   qc: { t: 'sx_qc', ng: 1, req: ['ngay', 'ket_qua'], w: OPS, cols: { lenh_id: 's', ngay: 'd', chi_tieu: 's', ket_qua: 's', sl_kiem: 'n', sl_loi: 'n', ghi_chu: 's' }, order: 'ngay DESC', enums: { ket_qua: ['dat', 'khong-dat'] } },
   'kho-day': { t: 'sx_kho_day_phieu', ng: 1, ro: true, order: 'ngay DESC, updated_at DESC' },
   'san-luong': { t: 'sx_san_luong', ng: 1, ro: true, order: 'ngay DESC, updated_at DESC' },
+  'nhom-hang': { t: 'sx_nhom_hang', req: ['ten'], w: MGR, cols: { ten: 's', thuoc_tinh: 'j', thu_tu: 'i', ghi_chu: 's' }, order: 'thu_tu, ten' },   // nhóm hàng tự thêm + thuộc tính tuỳ chọn theo nhóm
+  dvt: { t: 'sx_dvt', req: ['ten'], w: MGR, cols: { ten: 's' }, order: 'ten' },
   ncc: { t: 'sx_ncc', req: ['ma', 'ten'], w: KHO, cols: { ma: 's', ten: 's', mst: 's', dia_chi: 's', dien_thoai: 's', ghi_chu: 's' }, order: 'ma' },
   quy: { t: 'sx_quy', req: ['ma', 'ten'], w: KT, r: TC, cols: { ma: 's', ten: 's', so_du_dau: 'i', ngay_dau: 'd', nganh_id: 's' }, order: 'ma' },   // nganh_id NULL = quỹ chung
   'thu-chi': { t: 'sx_thu_chi', ro: true, r: TC, order: 'ngay DESC, updated_at DESC' },   // ghi qua POST /sx/thu-chi (kiểm tra khoản mục + đối tượng)
@@ -71,6 +77,10 @@ export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
   if (name === 'quyen-cua-toi') return J(req, { ...q, hang_muc: hangMucBat((await docCauHinh(env, tid)).mang) })
   if (name === 'phan-quyen') return phanQuyen(req, env, ctx, m, id, act, body, J, E)
   if (name === 'khoa-so') return khoaSoRoute(req, env, ctx, m, body, J, E)
+  if (name === 'trang-so' && m === 'GET') return J(req, { items: await trangSo(env, ctx, q, url.searchParams.get('trang') || '', pv && !pv.includes(ng) ? pv[0] : ng) })
+  if (['bao-cao-nv', 'anh', 'lich-su-nv'].includes(name)) { const r = await hoSoRoute(req, env, ctx, m, name, id, body, url, J, E); if (r) return r }
+  if (name === 'lai-gop' && m === 'GET') { const r = await laiGop(env, ctx, url.searchParams.get('tu') || '', url.searchParams.get('den') || '', url.searchParams.get('theo') || 'mat-hang'); return r.err ? E(req, r.err) : J(req, r) }
+  if (name === 'tong-ket' && m === 'GET') { const r = await tongKet(env, ctx, q, url.searchParams.get('tu') || '', url.searchParams.get('den') || ''); return r.err ? E(req, r.err) : J(req, r) }
   if (name === 'chi-so' && m === 'GET') return J(req, { items: await chiSo(env, ctx, q, url.searchParams.get('nhom') || 'tong-quan', pv && !pv.includes(ng) ? pv[0] : ng) })
   if (name === 'thong-bao' && m === 'GET') return J(req, { items: await thongBao(env, ctx, q) })
   if (name === 'kqkd' && m === 'GET') { const th = url.searchParams.get('thang') || gioVN(now).thang; return /^\d{4}-\d{2}$/.test(th) ? J(req, await kqkdThang(env, tid, th, pv)) : E(req, 'Tháng dạng YYYY-MM') }

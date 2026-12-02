@@ -111,6 +111,8 @@ const STATE = path.join(DATA, 'cron-state.json')
 const state = (() => { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')) } catch { return {} } })()
 const JOBS = [
   { name: 'backup', hh: 2, run: async () => { const d = diskBackup(); if (MODE === 'app') { await db.prepare('DELETE FROM sessions WHERE expires < ?').bind(Date.now()).run(); await db.prepare('DELETE FROM attempts WHERE since < ?').bind(Date.now() - 864e5).run() } return d } },
+  // Báo cáo tháng từng nhân viên: 07:00 giờ VN, hàm tự kiểm ngày 1–3 và chỉ gửi 1 lần/tháng/công ty (server/nv-ho-so.js)
+  { name: 'bao-cao-thang', hh: 7, run: async () => (mod.cronBaoCaoThang ? await mod.cronBaoCaoThang(env) : 'không có') },
   
 ]
 setInterval(async () => {

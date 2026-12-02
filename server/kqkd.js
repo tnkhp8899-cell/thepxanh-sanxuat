@@ -14,14 +14,22 @@ export const T_KQ = {
 const MANG = [...Object.keys(NGANH), 'chung']
 const cuoi = (th) => th + '-31'
 
+/**
+ * Giá vốn ĐƠN VỊ từng mã hàng tính đến ngày `den` — dùng chung KQKD + lãi gộp. Khoá `<sp>|1` = hàng gia công, `<sp>|0` = hàng bán.
+ * Tự SX: giá vốn ĐM ÷ SL đạt (luỹ kế). Nhập khẩu + MUA VỀ BÁN LẠI: bình quân phiếu nhập kho không từ lệnh có giá vốn. Thiếu cả hai → giá vốn nhập tay ở danh mục.
+ */
+export async function giaVonDv(env, tid, den) {
+  const gv = {}
+  for (const r of await all(env, 'SELECT l.san_pham_id AS sp, l.gia_cong AS gc, SUM(s.gia_von_dm) AS v, SUM(s.sl_dat) AS n FROM sx_san_luong s JOIN sx_lenh l ON l.id=s.lenh_id WHERE s.tenant_id=? AND s.deleted=0 AND s.ngay<=? AND l.san_pham_id IS NOT NULL GROUP BY l.san_pham_id, l.gia_cong', tid, den)) if (r.n) gv[r.sp + '|' + (r.gc ? 1 : 0)] = r.v / r.n
+  for (const r of await all(env, "SELECT san_pham_id AS sp, SUM(so_luong*gia_von) AS v, SUM(so_luong) AS n FROM sx_kho_tp_phieu WHERE tenant_id=? AND deleted=0 AND loai='nhap' AND lenh_id IS NULL AND gia_von IS NOT NULL AND ngay<=? GROUP BY san_pham_id", tid, den)) if (r.n) gv[r.sp + '|0'] = r.v / r.n
+  for (const r of await all(env, 'SELECT id, gia_von FROM sx_san_pham WHERE tenant_id=? AND deleted=0 AND gia_von IS NOT NULL AND gia_von>0', tid)) if (gv[r.id + '|0'] == null) gv[r.id + '|0'] = r.gia_von
+  return gv
+}
 /** Đầu vào KQKD theo từng hạng mục cho tháng th. */
 async function dauVao(env, tid, th) {
   const x = Object.fromEntries(MANG.map((k) => [k, { dt_ban: 0, dt_gc: 0, gia_von: 0, dm_luong_dien: 0, dm_khac: 0, luong_sx: 0, luong_ban: 0, luong_ql: 0, chi: {}, thu_khac: 0, khau_hao: 0 }]))
   const B = (ng) => x[ng && x[ng] ? ng : 'chung']
-  // Giá vốn đơn vị: SX theo sản lượng (giá vốn ĐM ÷ SL, luỹ kế đến cuối tháng), nhập khẩu theo phiếu nhập kho có giá vốn lô
-  const gv = {}
-  for (const r of await all(env, 'SELECT l.san_pham_id AS sp, l.gia_cong AS gc, SUM(s.gia_von_dm) AS v, SUM(s.sl_dat) AS n FROM sx_san_luong s JOIN sx_lenh l ON l.id=s.lenh_id WHERE s.tenant_id=? AND s.deleted=0 AND s.ngay<=? AND l.san_pham_id IS NOT NULL GROUP BY l.san_pham_id, l.gia_cong', tid, cuoi(th))) if (r.n) gv[r.sp + '|' + (r.gc ? 1 : 0)] = r.v / r.n
-  for (const r of await all(env, 'SELECT san_pham_id AS sp, SUM(so_luong*gia_von) AS v, SUM(so_luong) AS n FROM sx_kho_tp_phieu WHERE tenant_id=? AND deleted=0 AND loai=\'nhap\' AND nk_lo_id IS NOT NULL AND gia_von IS NOT NULL AND ngay<=? GROUP BY san_pham_id', tid, cuoi(th))) if (r.n) gv[r.sp + '|0'] = r.v / r.n
+  const gv = await giaVonDv(env, tid, cuoi(th))
   for (const r of await all(env, "SELECT nganh_id, loai, san_pham_id, SUM(so_luong) AS n, SUM(ROUND(so_luong*COALESCE(don_gia,0))) AS dt FROM sx_kho_tp_phieu WHERE tenant_id=? AND deleted=0 AND loai IN ('xuat','tra-gc') AND substr(ngay,1,7)=? GROUP BY nganh_id, loai, san_pham_id", tid, th)) {
     const b = B(r.nganh_id), gc = r.loai === 'tra-gc'
     if (gc) b.dt_gc += r.dt; else b.dt_ban += r.dt

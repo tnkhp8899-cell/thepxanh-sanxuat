@@ -5,8 +5,8 @@ import { BRAND } from '../config'
 import { LogoMark } from '../ui/Logo'
 
 const COPY = {
-  login: { eye: '01 / Đăng nhập', h: ['Từng lệnh sản xuất.', 'Từng cuộn dây thép.'], lead: 'Lệnh sản xuất, tiến độ theo công đoạn, kho nguyên vật liệu, thành phẩm rọ đá và chất lượng trên cùng một màn hình. Số liệu đồng bộ khi có mạng và vẫn ghi được khi mất mạng.', list: ['Lệnh sản xuất và tiến độ từng công đoạn', 'Nhập, xuất, tồn dây thép và vật tư theo định mức', 'Kiểm tra chất lượng, máy móc, ca làm và báo cáo'] },
-  register: { eye: '02 / Đăng ký công ty', h: ['Xưởng của bạn.', 'Gọn trong một chỗ.'], lead: 'Tạo tài khoản chủ doanh nghiệp trong một phút. Sau đó thêm người dùng, danh mục vật tư, quy cách sản phẩm, hoặc nhập thẳng từ file Excel đang dùng.', list: ['Mở trình duyệt là dùng, cài như app trên điện thoại', 'Phân quyền theo vai trò: quản lý, kế toán / thủ kho, quản đốc, công nhân', 'Tự sao lưu dữ liệu mỗi đêm'] },
+  login: { eye: 'Đăng nhập', h: ['Từng lệnh sản xuất.', 'Từng cuộn dây thép.'], lead: 'Lệnh sản xuất, tiến độ theo công đoạn, kho nguyên vật liệu, thành phẩm rọ đá và chất lượng trên cùng một màn hình. Số liệu đồng bộ khi có mạng và vẫn ghi được khi mất mạng.', list: ['Lệnh sản xuất và tiến độ từng công đoạn', 'Nhập, xuất, tồn dây thép và vật tư theo định mức', 'Kiểm tra chất lượng, máy móc, ca làm và báo cáo'] },
+  register: { eye: 'Đăng ký công ty', h: ['Xưởng của bạn.', 'Gọn trong một chỗ.'], lead: 'Tạo tài khoản chủ doanh nghiệp trong một phút. Sau đó thêm người dùng, danh mục vật tư, quy cách sản phẩm, hoặc nhập thẳng từ file Excel đang dùng.', list: ['Mở trình duyệt là dùng, cài như app trên điện thoại', 'Phân quyền theo vai trò: quản lý, kế toán / thủ kho, quản đốc, công nhân', 'Tự sao lưu dữ liệu mỗi đêm'] },
 }
 export default function AuthShell({ kind, children }: { kind: keyof typeof COPY; children: ReactNode }) {
   const c = COPY[kind]

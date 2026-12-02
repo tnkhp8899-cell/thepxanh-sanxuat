@@ -15,12 +15,13 @@ const BANG = {
   'nhan-vien': ['nhan-vien'], ca: ['cai-dat-ns'], xuong: ['cai-dat-ns'], 'don-gia-sl': ['cai-dat-ns'], 'giao-viec': ['giao-viec'], 'cham-cong': ['cham-cong'],
   'khoan-luong': ['luong'], 'bang-luong': ['luong'], 'luong-tam-tinh': ['luong'], 'ky-luong': ['luong'], 'ung-tien': ['ung-tien'],
   'dau-tu': ['dau-tu'], 'dau-tu-thang': ['dau-tu'], 'dau-tu-tong-hop': ['dau-tu'], kqkd: ['tong-quan'], 'chi-so': ['tong-quan'], 'nhat-ky': ['nhat-ky'],
+  'nhom-hang': ['danh-muc-hang'], dvt: ['danh-muc-hang'], 'lai-gop': ['tong-quan', 'ket-qua'], 'bao-cao-nv': ['luong'], anh: ['nhan-vien'], 'lich-su-nv': ['nhan-vien'],
   'nk-lo': ['nhap-khau'], 'nk-dong': ['nhap-khau'], 'nk-chi-phi': ['nhap-khau'], 'nk-gia-von': ['nhap-khau'], 'khoa-so': ['tong-quan', 'thu-chi', 'luong'],
 }
 /** Danh mục tham chiếu (ô chọn trong nhiều trang): ai có ít nhất 1 quyền xem đều ĐỌC được; ghi vẫn theo mục. */
-const DM_DOC = new Set(['ma-day', 'quy-cach', 'san-pham', 'dinh-muc', 'cong-doan', 'khach', 'ncc', 'lenh', 'may', 'ca', 'xuong', 'nhan-vien', 'don-hang', 'don-hang-dong', 'quy', 'khoa-so', 'tien-do'])
+const DM_DOC = new Set(['ma-day', 'quy-cach', 'san-pham', 'dinh-muc', 'cong-doan', 'khach', 'ncc', 'lenh', 'may', 'ca', 'xuong', 'nhan-vien', 'don-hang', 'don-hang-dong', 'quy', 'khoa-so', 'tien-do', 'nhom-hang', 'dvt'])
 const CAN_LUONG = new Set(['bang-luong', 'luong-tam-tinh', 'khoan-luong', 'ky-luong'])
-const CAN_GIA_VON = new Set(['kqkd', 'chenh-lech', 'nk-gia-von', 'dau-tu-tong-hop'])
+const CAN_GIA_VON = new Set(['kqkd', 'chenh-lech', 'nk-gia-von', 'dau-tu-tong-hop', 'lai-gop'])
 const DUYET = new Set(['duyet', 'tu-choi', 'chi', 've-kho'])
 const HD = { GET: 'x', POST: 't', PATCH: 's', DELETE: 'o' }, TEN_HD = Object.fromEntries(HANH_DONG), TEN_MUC = Object.fromEntries(MUC.map((x) => [x[0], x[1]]))
 
@@ -46,7 +47,7 @@ export { phamVi }
 export const sqlNvMang = (pv, a = 'n') => [`EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(${a}.mang) THEN ${a}.mang ELSE '[]' END) j WHERE (CASE json_type(${a}.mang) WHEN 'object' THEN j.key ELSE j.value END) IN (${pv.map(() => '?').join(',')}))`, pv]
 /** null = được phép; chuỗi = lý do chặn (403). */
 export function kiemQuyen(q, m, name, id, act, body) {
-  if (q.chu || ['quyen-cua-toi', 'toi', 'chi-so', 'thong-bao'].includes(name)) return null   // chi-so/thong-bao tự lọc theo quyền
+  if (q.chu || ['quyen-cua-toi', 'toi', 'chi-so', 'trang-so', 'tong-ket', 'thong-bao'].includes(name)) return null   // chi-so/trang-so/thong-bao tự lọc theo quyền
   if (name === 'phan-quyen') return 'Chỉ chủ công ty được phân quyền'
   if (name === 'cau-hinh' && m !== 'GET' && ['thong-bao', 'mang'].includes(body?.k)) return 'Chỉ chủ công ty sửa cấu hình này'
   if (name === 'cau-hinh') return m === 'GET' ? null : coQuyen(q, ['luong', 'ca'].includes(body?.k) ? 'cai-dat-ns' : 'tham-so', 's') ? null : 'Bạn không có quyền sửa cấu hình'
@@ -59,7 +60,7 @@ export function kiemQuyen(q, m, name, id, act, body) {
   if (CAN_GIA_VON.has(name) && !coDacBiet(q, 'xem-gia-von')) return 'Bạn không có quyền xem giá vốn / lãi lỗ'
   return null
 }
-const GIA_VON = { 'kho-day': ['don_gia', 'tri_gia', 'gia_bq_sau'], 'ma-day': ['gia_bq'], 'ton-day': ['gia_bq', 'gia_tri'], 'san-luong': ['gia_von_dm'], 'nk-lo': ['gia_von'] }
+const GIA_VON = { 'kho-day': ['don_gia', 'tri_gia', 'gia_bq_sau'], 'ma-day': ['gia_bq'], 'ton-day': ['gia_bq', 'gia_tri'], 'san-luong': ['gia_von_dm'], 'nk-lo': ['gia_von'], 'san-pham': ['gia_von'], 'kho-tp': ['gia_von'] }
 export const LUONG_NV = ['luong_co_ban', 'luong_ngay', 'phu_cap_thang', 'bhxh_luong', 'hoa_hong_pct', 'don_gia_sl', 'don_vi_sl', 'dong_bhxh']
 /** Bỏ cột giá vốn / lương khỏi dữ liệu trả về khi người xem không có quyền đặc biệt tương ứng. */
 export function locDuLieu(q, name, data) {

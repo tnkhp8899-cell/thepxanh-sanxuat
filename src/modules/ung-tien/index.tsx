@@ -1,5 +1,6 @@
 // Ứng tiền: NV xin trên app /nv hoặc quản lý lập hộ → duyệt / từ chối → chi tiền (sinh phiếu chi) → tự trừ vào lương tháng trừ.
 import { useState } from 'react'
+import { StatRow } from '../../ui/StatRow'
 import { Check, Plus, Wallet, X } from 'lucide-react'
 import { DataTable, Field, Toolbar } from '../../ui/ops'
 import { num, viDate } from '../../core/format'
@@ -13,7 +14,7 @@ export default function UngTienPage() {
   const [moi, setMoi] = useState(false), [chi, setChi] = useState<Row | null>(null), [qid, setQ] = useState(''), [ngay, setNgay] = useState(today())
   const act = async (r: Row, a: 'duyet' | 'tu-choi') => { try { await sx.postPath(`ung-tien/${r.id}/${a}`, {}); toast(a === 'duyet' ? 'Đã duyệt' : 'Đã từ chối'); refreshAll() } catch (e) { toast(explainError(e), 'err') } }
   const doChi = async () => { if (!chi || !qid) return toast('Chọn quỹ chi', 'err'); try { await sx.postPath(`ung-tien/${chi.id}/chi`, { quy_id: qid, ngay }); toast('Đã chi – đã sinh phiếu chi, sẽ trừ vào lương'); setChi(null); refreshAll() } catch (e) { toast(explainError(e), 'err') } }
-  return <><Live text="Đã chi → trừ vào lương của tháng trừ (tháng đã chốt lương thì sang tháng sau)." />
+  return <><div className="pt-2"><StatRow trang="ung-tien" /></div><Live text="Đã chi → trừ vào lương của tháng trừ (tháng đã chốt lương thì sang tháng sau)." />
     <Toolbar><button type="button" className="btn-primary btn-md" onClick={() => setMoi(true)}><Plus className="w-4 h-4" />Lập phiếu ứng hộ</button></Toolbar>
     <Loader loading={loading} err={err} reload={reload}><DataTable rows={items} empty="Chưa có phiếu ứng." cols={[
       { h: 'Ngày', r: (r) => viDate(r.ngay) }, { h: 'Nhân viên', r: (r) => nameOf(nv, r.nhan_vien_id) }, { h: 'Số tiền', num: true, r: (r) => num(r.so_tien) }, { h: 'Lý do', r: (r) => r.ly_do ?? '' },

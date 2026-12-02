@@ -25,7 +25,7 @@ function Don() {
     {cur && <ChiTiet don={cur} dong={dong.items.filter((d) => d.don_id === cur.id)} onClose={() => setCur(null)} />}</>
 }
 function ChiTiet({ don, dong, onClose }: { don: Row; dong: Row[]; onClose: () => void }) {
-  const sp = useOpts('san-pham'), [h, setH] = useState<Row>(don), [l, setL] = useState<Record<string, any>>({ so_luong: 1 }), [busy, setBusy] = useState(false)
+  const sp = useOpts('san-pham?nganh=tat-ca'), [h, setH] = useState<Row>(don), [l, setL] = useState<Record<string, any>>({ so_luong: 1 }), [busy, setBusy] = useState(false)
   const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); toast(ok); refreshAll() } catch (e) { toast(explainError(e), 'err') } finally { setBusy(false) } }
   return <Sheet open onClose={onClose} title={`Đơn ${don.so}`}>
     <Fields fields={[{ k: 'ngay', label: 'Ngày', type: 'date' }, { k: 'trang_thai', label: 'Trạng thái', type: 'select', opts: TTD }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' }]} f={h} set={(k, v) => setH((o) => ({ ...o, [k]: v }))} />

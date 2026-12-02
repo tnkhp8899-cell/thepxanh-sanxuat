@@ -22,8 +22,9 @@ server/sx.js        # API /api/sx/* (bảng T danh sách trắng + nghiệp vụ
 server/nhan-su.js   # bảng tầng chung nhân sự (T_NS), cau-hinh, luong-tam-tinh, nhat-ky, app nhân viên /sx/toi/*
 server/kho.js · thu-chi.js · db.js · audit.js  # kho dây + báo SL (công thức Excel) · thu chi/công nợ · tiện ích SQL · nhật ký
 server/quyen.js · pham-vi.js  # kiểm quyền mọi nhánh + lọc cột lương/giá vốn + trang phân quyền · lọc theo HẠNG MỤC
-server/luong.js · kqkd.js · nhap-khau.js · gia-cong.js · khoa-so.js · chi-so.js · tai-khoan.js · mat-khau.js
-server/migrations/  # 0001 nền · 0002 SX · 0003 seed admin · 0004 đầu vào/thu chi · 0005 nhân sự · 0006 nhật ký+duyệt · 0007 danh mục Excel · 0008 đợt 3 (vai trò, khoá sổ, nhập khẩu, hạng mục) · 0009 đa công ty
+server/luong.js · kqkd.js (giaVonDv dùng chung) · nhap-khau.js · gia-cong.js · khoa-so.js · chi-so.js · tai-khoan.js · mat-khau.js
+server/trang-so.js · tong-ket.js · lai-gop.js · nv-ho-so.js · dinh-dang.js  # thẻ 3–4 ô đầu trang · tổng kết kỳ · lãi gộp · báo cáo tháng NV (cronBaoCaoThang 07:00) + ảnh + lịch sử NV · định dạng tiền
+server/migrations/  # 0001 nền · 0002 SX · 0003 seed admin · 0004 đầu vào/thu chi · 0005 nhân sự · 0006 nhật ký+duyệt · 0007 danh mục Excel · 0008 đợt 3 (vai trò, khoá sổ, nhập khẩu, hạng mục) · 0009 đa công ty · 0010 báo cáo NV, ảnh NV, Sale (nguồn hàng, giá vốn, nhóm hàng, ĐVT)
 scripts/vps/        # timer sao lưu CSDL 02:00 giữ 14 bản
 docs/PHAN-TICH-EXCEL.md # phân tích Excel xưởng (file gốc docs/excel-goc/ không lên git)
 server-node/        # chạy api.js trên VPS bằng SQLite
@@ -60,15 +61,16 @@ Công nợ **không lưu**, tính từ sổ (`congNoDong` trong thu-chi.js, lọ
 | Đầu ra | `thanh-pham/` | `/sx/kho-tp`, `/sx/ton-tp`, `/sx/xuat-hoa-don` |
 | Đầu ra | `don-hang/` | `/sx/don-hang`, `/sx/don-hang-dong` |
 | Tài chính | `thu-chi/` | `/sx/quy`, `POST /sx/thu-chi`, `/sx/so-quy?tu&den` |
-| Tài chính | `bao-cao/` | `/sx/chenh-lech`, `/sx/chi-phi-thang` |
-| Tài chính | `ket-qua/` `dau-tu/` | `/sx/kqkd?thang`, `/sx/khoa-so`, `/sx/dau-tu`, `/sx/dau-tu-thang`, `/sx/dau-tu-tong-hop` |
-| Nhân sự | `luong/` `ung-tien/` | `/sx/luong-tam-tinh`, `/sx/khoan-luong`, `POST /sx/ky-luong/<th>/chot|mo`, `/sx/bang-luong`, `/sx/ung-tien[/<id>/duyet|tu-choi|chi]` |
+| Tài chính | `bao-cao/` (TongKet.tsx → PDF `core/pdf.ts`) | `/sx/tong-ket?tu&den`, `/sx/chenh-lech`, `/sx/chi-phi-thang` |
+| Tài chính | `ket-qua/` (LaiGop.tsx) `dau-tu/` | `/sx/lai-gop?tu&den&theo=`, `/sx/kqkd?thang`, `/sx/khoa-so`, `/sx/dau-tu`, `/sx/dau-tu-thang`, `/sx/dau-tu-tong-hop` |
+| Nhân sự | `luong/` `ung-tien/` | `/sx/luong-tam-tinh`, `/sx/khoan-luong`, `POST /sx/ky-luong/<th>/chot|mo`, `/sx/bang-luong`, `/sx/bao-cao-nv[/<id>]` (BaoCaoNv.tsx), `/sx/ung-tien[/<id>/duyet|tu-choi|chi]` |
 | Nhập khẩu | `nk-lo/` | `/sx/nk-lo`, `/sx/nk-dong`, `/sx/nk-chi-phi`, `/sx/nk-gia-von?lo=`, `POST /sx/nk-lo/<id>/ve-kho` |
 | Cài đặt chung | `cong-ty/` `phan-quyen/` `mang/` (Hạng mục KD) `doi-mat-khau/` | `/cong-ty[/chon|/hop-nhat|/:id/thanh-vien]`, `/sx/phan-quyen[/vai-tro|/gan]`, `/sx/quyen-cua-toi`, `/sx/cau-hinh` (k=mang: bat, phanBo), `/tai-khoan/nhap|dat-lai|doi-mat-khau` |
-| Chỉ số | `ui/ChiSo.tsx` (Tổng quan + hub nhóm) | `/sx/chi-so?nhom=`, `/sx/thong-bao` |
-| Chung · nhân sự | `nhan-vien/` `giao-viec/` `cham-cong/` `cai-dat-ns/` | `/sx/nhan-vien`, `/sx/giao-viec`, `/sx/cham-cong`, `/sx/ca`, `/sx/xuong`, `/sx/don-gia-sl`, `/sx/cau-hinh`, `/sx/luong-tam-tinh` |
-| Chung · khách & hàng | `khach-hang/` `danh-muc-hang/` `tham-so/` | `/sx/khach`, `/sx/cong-no?loai=khach`, `/sx/san-pham?nganh=tat-ca`, `/sx/dinh-muc-cp`, `/sx/cau-hinh` (tham-so, hoa-don) |
-| App nhân viên | `app-nv/` (route `/nv`) | `/sx/toi/hom-nay`, `toi/cham-cong`, `toi/giao-viec`, `toi/san-luong`, `toi/luong`, `toi/ung`, `toi/lenh` |
+| Chỉ số | `ui/ChiSo.tsx` (Tổng quan + hub nhóm, có Sale) · `ui/StatRow.tsx` (đầu mọi trang Hub) | `/sx/chi-so?nhom=`, `/sx/trang-so?trang=`, `/sx/thong-bao` |
+| Sale | `areas/sale.ts` (trang dùng lại: trường `page`) | đơn `/owner/sale-don`, kho `/owner/sale-kho`, danh mục `/owner/sale-danh-muc` (dữ liệu nganh=sale) |
+| Chung · nhân sự | `nhan-vien/` (ChiTiet.tsx: ảnh, lịch sử `/sx/lich-su-nv`, `/sx/anh`) `giao-viec/` `cham-cong/` `cai-dat-ns/` | `/sx/nhan-vien`, `/sx/giao-viec`, `/sx/cham-cong`, `/sx/ca`, `/sx/xuong`, `/sx/don-gia-sl`, `/sx/cau-hinh`, `/sx/luong-tam-tinh` |
+| Chung · khách & hàng | `khach-hang/` `danh-muc-hang/` `tham-so/` | `/sx/khach`, `/sx/cong-no?loai=khach`, `/sx/san-pham?nganh=tat-ca`, `/sx/nhom-hang`, `/sx/dvt`, `/sx/dinh-muc-cp`, `/sx/cau-hinh` (tham-so, hoa-don) |
+| App nhân viên | `app-nv/` (route `/nv`) | `/sx/toi/hom-nay`, `toi/cham-cong`, `toi/giao-viec`, `toi/san-luong`, `toi/luong`, `toi/ung`, `toi/lenh`, `toi/bao-cao[?id=]`, `toi/anh` (HoSo.tsx) |
 | Khác | `in-phieu/` (`/in/sx/<loai>/<id>`), `cai-dat/` (giao diện, công ty, tài khoản, sao lưu), `tong-quan/` (thẻ chỉ số + HopNhat.tsx), `ui/CongTyChon.tsx` (chọn công ty trên header) | |
 
 ## Lõi sản xuất & gói ngành

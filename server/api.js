@@ -314,6 +314,7 @@ async function media(req, env, me, method, id) {
   return E(req, 'Không hỗ trợ', 405);
 }
 
+export { cronBaoCaoThang } from './nv-ho-so.js'
 export async function api(req, env, url) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   const o = req.headers.get('origin');

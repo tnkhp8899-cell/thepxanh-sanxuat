@@ -14,7 +14,7 @@ export function ChiSoGrid({ nhom }: { nhom: string }) {
   return <section aria-label="Tổng quan số liệu" className="mb-4">
     {loading && !items.length && <p className="text-[12.5px] text-muted" role="status">Đang tải số liệu…</p>}
     {!loading && !items.length && <p className="text-[13px] text-muted">Chưa có chỉ số nào bạn được xem ở nhóm này.</p>}
-    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5">
+    <div data-testid="stat-row" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
       {items.map((t) => { const [c, lbl] = MAU[t.mau] ?? MAU.xam; return (
         <button key={t.k} type="button" disabled={!t.to} onClick={() => t.to && nav(t.to, { viewTransition: true })}
           className="card text-left p-3 min-h-[96px] flex flex-col gap-1 hover:shadow-md active:scale-[0.99] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"

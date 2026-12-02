@@ -1,7 +1,7 @@
 // Lương tháng (tầng chung): tạm tính từ chấm công + sản lượng + khoản lương + ứng; chốt → bảng lương (bản chụp) + phiếu chi lương tự sinh.
 // NV nhiều hạng mục: lương chia theo tỷ lệ hạng mục ở hồ sơ NV khi tính lãi lỗ từng hạng mục. Máy chủ chỉ trả NV thuộc hạng mục người xem.
-import { useState } from 'react'
-import { Lock, LockOpen, Wallet, Gift, FileSpreadsheet } from 'lucide-react'
+import { lazy, useState } from 'react'
+import { Lock, LockOpen, Wallet, Gift, FileSpreadsheet, Send } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { DataTable, Field, Toolbar } from '../../ui/ops'
 import { num } from '../../core/format'
@@ -9,12 +9,14 @@ import { toast, explainError } from '../../ui/kit'
 import { sx } from '../../core/sx-api'
 import { CrudTab, Live, Loader, monthNow, nameOf, refreshAll, today, useOpts, useSx, type Row } from '../_shared/crud'
 import { dacBiet } from '../../core/quyen'
+const BaoCaoNv = lazy(() => import('./BaoCaoNv'))
 
 export default function LuongPage() {
   return <Hub base="/owner/luong" label="Lương" sections={[
     { k: 'tam-tinh', label: 'Lương tháng', icon: Wallet, el: () => <TamTinh /> },
     { k: 'khoan', label: 'Thưởng / phạt / phụ cấp', icon: Gift, el: () => <Khoan /> },
     { k: 'bang', label: 'Bảng lương đã chốt', icon: FileSpreadsheet, el: () => <BangChot /> },
+    { k: 'bao-cao-nv', label: 'Báo cáo tháng NV', icon: Send, el: () => <BaoCaoNv /> },
   ]} />
 }
 const d = (n?: number) => num(n ?? 0)

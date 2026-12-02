@@ -150,6 +150,7 @@ function OwnerMain() {
             <Route index element={allowed(P('/owner'), <SxHome />)} />
             {NAV_AREAS.filter((a) => a.modules).map((a) => <Route key={a.id} path={a.to.replace('/owner/', '')} element={allowed(P(a.to), <AreaHub id={a.id} />)} />)}
             {Object.entries(PAGES).map(([k, Pg]) => <Route key={k} path={k + '/*'} element={allowed(Pm('/owner/' + k), <Pg />)} />)}
+            {AREAS.flatMap((a) => a.modules ?? []).filter((m) => m.page && PAGES[m.page]).map((m) => { const Pg = PAGES[m.page!]; return <Route key={m.to} path={m.to.replace('/owner/', '') + '/*'} element={allowed(Pm(m.to), <Pg />)} /> })}
             <Route path="nhan-cong/*" element={<Navigate to="/owner/nhan-vien" replace />} />
             <Route path="cai-dat/*" element={<SettingsHub />} />
             <Route path="*" element={<Navigate to={home} replace />} />

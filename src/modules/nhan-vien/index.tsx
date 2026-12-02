@@ -1,6 +1,7 @@
-// Hồ sơ nhân viên (TẦNG CHUNG): bộ phận, hạng mục phụ trách, kiểu lương; tạo tài khoản app nhân viên (đăng nhập SĐT).
-import { useState } from 'react'
-import { KeyRound, UserRound } from 'lucide-react'
+// Hồ sơ nhân viên (TẦNG CHUNG): bộ phận, hạng mục phụ trách, kiểu lương; tạo tài khoản app nhân viên (đăng nhập SĐT);
+// nút “Ảnh & lịch sử” mở ảnh NV chụp, lịch sử thay đổi đầy đủ, báo cáo tháng đã gửi (ChiTiet.tsx).
+import { lazy, Suspense, useState } from 'react'
+import { FolderOpen, KeyRound, UserRound } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { num } from '../../core/format'
 import { PROJECT } from '../../project'
@@ -12,6 +13,7 @@ import { Field } from '../../ui/ops'
 import { Pill } from '../_shared/bits'
 import { CrudTab, refreshAll, useOpts, type Row } from '../_shared/crud'
 import { sx } from '../../core/sx-api'
+const ChiTietNv = lazy(() => import('./ChiTiet'))
 
 export const BO_PHAN = PROJECT.boPhan.map((b) => ({ v: b.id, l: b.ten }))
 export const KIEU_LUONG = [{ v: 'sx', l: 'Sản xuất: công + sản lượng' }, { v: 'co-dinh', l: 'Văn phòng: lương cố định' }, { v: 'sale', l: 'Sale: lương cứng + hoa hồng' }]
@@ -21,7 +23,7 @@ export default function NhanVienPage() {
   return <Hub base="/owner/nhan-vien" label="Nhân viên" sections={[{ k: 'ho-so', label: 'Hồ sơ nhân viên', icon: UserRound, el: () => <HoSo /> }]} />
 }
 function HoSo() {
-  const ca = useOpts('ca', (r) => `${r.ten} (${r.gio_vao}–${r.gio_ra})`), cd = useOpts('cong-doan', (r) => r.ten), xg = useOpts('xuong', (r) => r.ten), [tk, setTk] = useState<Row | null>(null)
+  const ca = useOpts('ca', (r) => `${r.ten} (${r.gio_vao}–${r.gio_ra})`), cd = useOpts('cong-doan', (r) => r.ten), xg = useOpts('xuong', (r) => r.ten), [tk, setTk] = useState<Row | null>(null), [ct, setCt] = useState<Row | null>(null)
   return <>
     <CrudTab table="nhan-vien" title="Nhân viên" addLabel="Thêm nhân viên" defaults={{ bo_phan: 'san-xuat', kieu_luong: 'sx', active: 1, mang: '["ro-da"]' }}
       note="Một danh sách cho toàn công ty. Nhân viên đăng nhập app bằng số điện thoại trong hồ sơ (bấm “Tạo tài khoản app”)."
@@ -30,6 +32,7 @@ function HoSo() {
         { h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Họ tên', r: (r) => r.ten }, { h: 'SĐT', r: (r) => r.sdt ?? '' },
         { h: 'Bộ phận', r: (r) => BO_PHAN.find((b) => b.v === r.bo_phan)?.l ?? r.bo_phan }, { h: 'Hạng mục phụ trách', r: (r) => mangText(r.mang) },
         { h: 'Kiểu lương', r: (r) => (r.kieu_luong === 'sx' ? `Công ${num(r.luong_ngay)}đ + SL` : r.kieu_luong === 'sale' ? `Cứng ${num(r.luong_co_ban)}đ + ${num(r.hoa_hong_pct, 2)}%` : `Cố định ${num(r.luong_co_ban)}đ`) },
+        { h: 'Hồ sơ', r: (r) => <button type="button" className="btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); setCt(r) }}><FolderOpen className="w-4 h-4" />Ảnh & lịch sử</button> },
         { h: 'App', r: (r) => <button type="button" className="btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); setTk(r) }}><KeyRound className="w-4 h-4" />{r.user_id ? 'Đã có' : 'Tạo tài khoản'}</button> },
         { h: 'Trạng thái', r: (r) => (r.active ? <Pill cls="pill-ok">Đang làm</Pill> : <Pill cls="pill-mute">Nghỉ</Pill>) },
       ]}
@@ -45,6 +48,7 @@ function HoSo() {
         { k: 'active', label: 'Đang làm việc', type: 'check', hint: 'Bỏ chọn khi nghỉ việc' }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' },
       ]} />
     {tk && <TaoTaiKhoan nv={tk} onClose={() => setTk(null)} />}
+    {ct && <Suspense fallback={null}><ChiTietNv nv={ct} onClose={() => setCt(null)} /></Suspense>}
   </>
 }
 /** Tạo tài khoản app (vai trò công nhân) theo SĐT hồ sơ. Mật khẩu chỉ gửi dạng băm. */

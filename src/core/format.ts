@@ -1,4 +1,4 @@
-export const vnd = (n: number) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ'
+export const vnd = (n: number) => new Intl.NumberFormat('vi-VN').format(Math.round((Number(n) || 0) / 1000) * 1000) + 'đ'   // quy tắc giao diện: làm tròn nghìn, đủ số
 export const num = (n: number, d = 0) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: d }).format(n)
 /** 86500000 -> "86,5 triệu" */
 export const trieu = (n: number) => {

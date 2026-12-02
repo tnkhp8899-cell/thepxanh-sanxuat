@@ -1,5 +1,6 @@
 // Hạng mục Nhập khẩu: lô hàng (ngoại tệ × tỷ giá) + chi phí nhập phân bổ → giá vốn từng mặt hàng; "Về kho" lập phiếu nhập thành phẩm có giá vốn.
 import { useState } from 'react'
+import { StatRow } from '../../ui/StatRow'
 import { PackageCheck } from 'lucide-react'
 import { DataTable, Toolbar } from '../../ui/ops'
 import { num, viDate } from '../../core/format'
@@ -11,7 +12,7 @@ const CP = [{ v: 'van-chuyen', l: 'Vận chuyển' }, { v: 'thue-nk', l: 'Thuế
 const TT: Record<string, [string, string]> = { dat: ['Đang đặt / về', 'pill-warn'], 've-kho': ['Đã về kho', 'pill-ok'], huy: ['Huỷ', 'pill-bad'] }
 export default function NkLoPage() {
   const ncc = useOpts('ncc'), [lo, setLo] = useState<Row | null>(null)
-  return <><Live text="Giá vốn lô = tiền hàng × tỷ giá + chi phí nhập (phân bổ theo giá trị hoặc số lượng). VAT nhập khẩu không vào giá vốn." />
+  return <><div className="pt-2"><StatRow trang="nk-lo" /></div><Live text="Giá vốn lô = tiền hàng × tỷ giá + chi phí nhập (phân bổ theo giá trị hoặc số lượng). VAT nhập khẩu không vào giá vốn." />
     <CrudTab table="nk-lo" title="Lô hàng" addLabel="Thêm lô" defaults={{ ngay: today(), tien_te: 'USD', ty_gia: 25000, phan_bo: 'gia-tri' }}
       cols={[{ h: 'Số lô', r: (r) => <b>{r.so}</b> }, { h: 'Ngày', r: (r) => viDate(r.ngay) }, { h: 'NCC', r: (r) => nameOf(ncc, r.ncc_id) }, { h: 'Tiền tệ', r: (r) => `${r.tien_te} × ${num(r.ty_gia)}` },
         { h: 'Trạng thái', r: (r) => <span className={`pill ${(TT[r.trang_thai] ?? TT.dat)[1]}`}>{(TT[r.trang_thai] ?? TT.dat)[0]}</span> }, { h: '', r: (r) => <button type="button" className="btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); setLo(r) }}>Hàng & giá vốn</button> }]}
