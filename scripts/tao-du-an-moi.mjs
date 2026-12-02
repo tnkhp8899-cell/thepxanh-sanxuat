@@ -29,7 +29,7 @@ const ma = slug.replace(/-/g, '').slice(0, 8), svc = `${slug}-sx`, hoa = ten.toL
 const cfg = {
   ...DU_AN, slug, tenCongTy: ten, tenApp: `${ten} – Quản lý sản xuất`, tenNgan: `${ten} SX`.slice(0, 20), tenHoa: hoa, moTa: `${ten} – quản lý sản xuất`,
   logoGoc: 'brand/logo-goc.png', basePath: base, tenMien: mien, site: `${mien}${base.replace(/\/$/, '')}`, maLuuTru: ma, muoiMatKhau: `${slug}-sx:v1:`, tenIdb: svc, tenantMacDinh: `dn-${slug}`,
-  uaApp: DU_AN.uaApp, nganhBat: [nganh], khuSanXuat: { ten: String(a.khu || (nganh === DU_AN.khuSanXuat.nganh ? DU_AN.khuSanXuat.ten : 'Sản xuất')), nganh },
+  uaApp: slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('') + 'App', nganhBat: [nganh], khuSanXuat: { ten: String(a.khu || (nganh === DU_AN.khuSanXuat.nganh ? DU_AN.khuSanXuat.ten : 'Sản xuất')), nganh },
   cong: { vite: cong + 100, apiDev: cong, apiVps: cong + 1 },
   trienKhai: { ...DU_AN.trienKhai, dichVu: svc, thuMucApp: `/opt/${svc}`, thuMucDuLieu: `/var/lib/${svc}`, thuMucSaoLuu: `/var/backups/${svc}`, fileEnv: `/etc/${svc}/${slug}.env`, thuMucWeb: DU_AN.trienKhai.thuMucWeb.replace(/[^/]+$/, slug), urlSong: `https://${mien}${base}` },
 }

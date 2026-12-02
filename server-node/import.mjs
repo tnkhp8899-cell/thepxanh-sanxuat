@@ -1,5 +1,5 @@
 // Nạp bản xuất D1 (.sql) + thư mục object R2 vào thư mục dữ liệu MỚI (không ghi đè bản đang chạy).
-// node import.mjs --sql dump.sql --out /var/lib/thepxanh-sx/staging [--r2 r2dir --manifest r2-manifest-cloudflare.json]
+// node import.mjs --sql dump.sql --out /var/lib/<dich-vu>/staging [--r2 r2dir --manifest r2-manifest-cloudflare.json]
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
