@@ -124,3 +124,9 @@ Dev: API `cong.apiDev` (3820), Vite `cong.vite` (5190). VPS: API `cong.apiVps` (
 - Mục lớn `ho-so` (`src/areas/ho-so.ts`), trang `src/modules/ho-so-pl/` + Nhân sự › `src/modules/an-toan/`. Máy chủ `server/ho-so.js`: bảng `ho-so-nhom`, `ho-so`, `bhld`, `tai-nan`; `GET /sx/het-han[?tat_ca=1]` (gom hạn mọi module + BHXH báo tăng/giảm), `chi-so?nhom=ho-so`, `trang-so?trang=ho-so-pl|an-toan`, chuông `het-han`.
 - File đính kèm DÙNG CHUNG: `sx_tep` + `GET/POST /sx/tep?bang=&id=`, `DELETE /sx/tep/:id`; quyền theo `TEP_MUC`; `/api/media` nhận ảnh + PDF (kiểm `%PDF-`, CSP sandbox). Giao diện `_shared/tep.tsx`, `CrudTab extra={(r) => <TepDinhKem …/>}`.
 - Cột gắn module sẵn có (0015): `sx_may.kiem_dinh_*`, `sx_xuong.noi_dat_*`, `sx_nhan_vien.so_bhxh/bhxh_tu/ngay_nghi/hd_*/kham_sk_*/at_*`, `sx_chi_phi_thang.dien_kwh/dien_chi_so_*`.
+
+### Thuế & hoá đơn (3/12)
+- Mục lớn `thue` (`src/areas/thue.ts`, trang tổng 4 thẻ `chi-so?nhom=thue`), trang `/owner/hoa-don/{ra,vao,vat,xuat}` = `src/modules/thue/`. Máy chủ `server/thue.js`; logic chung `shared/hoa-don.js` (đọc XML TT78, đoán QR, VAT, mẫu cột MISA/Fast) – kiểm thử trong `test-logic.mjs`, XML mẫu `scripts/mau/hoa-don-mau.xml`.
+- Bảng (0016): `sx_hoa_don` (ra/vao, theo_suat JSON), `sx_hoa_don_dong`, `sx_hoa_don_phieu` (gắn `kho-tp`/`kho-day`/`thu-chi`/`nk-lo`; gắn phiếu xuất → `sx_kho_tp_phieu.da_xuat_hd`). File gốc: `sx_tep` bang `hoa-don`.
+- API: `GET/POST /sx/hoa-don`, `GET/PATCH/DELETE /sx/hoa-don/:id`, `POST /sx/hoa-don/doc-xml`, `POST|DELETE /sx/hoa-don/:id/gan`, `GET /sx/vat?ky=YYYY-MM|YYYY-Qn`, `GET /sx/xuat-ke-toan?tu&den&loai&mau` (CSV). Quyền mục `thue` (giám đốc mẫu có, kế toán giữ nguyên). Cấu hình: Tham số › Hoá đơn điện tử (`thueSuat`, `kyKeKhai`, `phanMem`).
+- KHÔNG trùng: `GET /sx/xuat-hoa-don` (Thành phẩm) là danh sách phiếu xuất để LẬP hoá đơn ở phần mềm HĐĐT; thuế/hoá đơn ghi nhận hoá đơn đã có. Không nộp thuế, không OCR.

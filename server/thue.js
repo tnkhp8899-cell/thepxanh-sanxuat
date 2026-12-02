@@ -123,10 +123,10 @@ export async function vatKy(env, ctx, ky) {
   const r = kyRange(ky); if (!r) return { err: 'Kỳ dạng YYYY-MM hoặc YYYY-Qn' }
   const [tu, den] = r, [pq, pa] = pvSql(ctx.pv)
   const rows = await all(env, `SELECT loai, thue_suat, theo_suat, tien_hang, tien_thue FROM sx_hoa_don WHERE tenant_id=? AND deleted=0 AND trang_thai<>'huy' AND ngay BETWEEN ? AND ?${pq}`, ctx.tid, tu, den, ...pa)
-  const tach = (loai) => rows.filter((x) => x.loai === loai).flatMap((x) => { const ts = x.theo_suat ? JSON.parse(x.theo_suat) : null; return ts?.length ? ts.map((t, i) => ({ ...t, so_hd: i ? 0 : 1 })) : [{ thue_suat: x.thue_suat || 'KCT', tien_hang: x.tien_hang, tien_thue: x.tien_thue, so_hd: 1 }] })
+  const tach = (loai) => rows.filter((x) => x.loai === loai).flatMap((x) => { const ts = x.theo_suat ? JSON.parse(x.theo_suat) : null; return ts?.length ? ts.map((t) => ({ ...t, so_hd: 1 })) : [{ thue_suat: x.thue_suat || 'KCT', tien_hang: x.tien_hang, tien_thue: x.tien_thue, so_hd: 1 }] })
   const v = tinhVat(tach('ra'), tach('vao')), cfg = (await docCauHinh(env, ctx.tid))['hoa-don'], ts = tyLeThue(cfg.thueSuat || '10%') ?? 0.1
   const c = await xuatChuaHd(env, ctx, tu, den)
-  return { ky, tu, den, ...v, chua_hd: { so_phieu: c?.n || 0, tien_hang: Math.round(c?.tien || 0), thue_uoc: Math.round((c?.tien || 0) * ts), thue_suat: cfg.thueSuat || '10%' }, phai_nop_uoc: v.chenh + Math.round((c?.tien || 0) * ts) }
+  return { ky, tu, den, ...v, so_hd_ra: rows.filter((x) => x.loai === 'ra').length, so_hd_vao: rows.filter((x) => x.loai === 'vao').length, chua_hd: { so_phieu: c?.n || 0, tien_hang: Math.round(c?.tien || 0), thue_uoc: Math.round((c?.tien || 0) * ts), thue_suat: cfg.thueSuat || '10%' }, phai_nop_uoc: v.chenh + Math.round((c?.tien || 0) * ts) }
 }
 /** 4 thẻ trang Thuế & hoá đơn (tháng hiện tại). */
 export async function theThue(env, ctx, q) {
@@ -134,7 +134,7 @@ export async function theThue(env, ctx, q) {
   const th = gioVN(ctx.now).ngay.slice(0, 7), v = await vatKy(env, ctx, th), tr = (n) => `${(Math.round(n / 1e5) / 10).toLocaleString('vi-VN')} tr`
   const [pq, pa] = pvSql(ctx.pv, 'h.nganh_id')
   const chuaGan = await one(env, `SELECT COUNT(*) AS n FROM sx_hoa_don h WHERE h.tenant_id=? AND h.deleted=0 AND h.trang_thai<>'huy' AND substr(h.ngay,1,7)=? AND NOT EXISTS (SELECT 1 FROM sx_hoa_don_phieu l WHERE l.hoa_don_id=h.id AND l.deleted=0)${pq}`, ctx.tid, th, ...pa)
-  const so = (l) => (l === 'ra' ? v.ra : v.vao).reduce((s, x) => s + x.so_hd, 0), hang = (l) => (l === 'ra' ? v.ra : v.vao).reduce((s, x) => s + x.tien_hang, 0)
+  const so = (l) => (l === 'ra' ? v.so_hd_ra : v.so_hd_vao), hang = (l) => (l === 'ra' ? v.ra : v.vao).reduce((s, x) => s + x.tien_hang, 0)
   return [
     { k: 'vat', nhan: `VAT tạm tính T${+th.slice(5)}`, so: tr(v.chenh), phu: v.chenh >= 0 ? `Ra ${tr(v.vat_ra)} − vào ${tr(v.vat_vao)}` : `Còn được khấu trừ ${tr(-v.chenh)}`, mau: 'xam', icon: 'tien', to: '/owner/hoa-don/vat' },
     { k: 'chua-hd', nhan: 'Phiếu xuất chưa có hoá đơn', so: v.chua_hd.so_phieu, phu: v.chua_hd.so_phieu ? `${tr(v.chua_hd.tien_hang)} · VAT ước ${tr(v.chua_hd.thue_uoc)}` : 'Đã xuất đủ', mau: v.chua_hd.so_phieu ? 'vang' : 'xanh', icon: v.chua_hd.so_phieu ? 'cam' : 'ok', canh: v.chua_hd.so_phieu ? `${v.chua_hd.so_phieu} phiếu xuất tháng này chưa có hoá đơn` : undefined, to: '/owner/hoa-don/vat' },

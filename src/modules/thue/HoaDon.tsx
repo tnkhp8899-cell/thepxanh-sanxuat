@@ -106,12 +106,11 @@ export function NhapXmlSheet({ ds, onClose, onMo }: { ds: string[] | null; onClo
     <Note>Đọc thẳng file XML (không OCR). Bán ra / mua vào đoán theo MST công ty; trùng số + ký hiệu + MST người bán sẽ bỏ qua.</Note>
     {kq[0]?.canh && <div className="text-[12.5px] text-[var(--warn)] mb-1">{kq[0].canh}</div>}
     <DataTable rows={kq} maxH="50vh" empty="Đang đọc…" cols={[
-      { h: 'Số', r: (r) => (r.err ? <span className="text-[var(--bad)]">Lỗi</span> : <b>{r.hd.ky_hieu} {r.hd.so}</b>) },
+      { h: 'Số', r: (r) => (r.err ? <span className="text-[var(--bad)]">Lỗi</span> : <><b>{r.hd.ky_hieu} {r.hd.so}</b>{r.da ? <span className="pill pill-ok ml-1">Đã lưu</span> : r.trung ? <span className="pill pill-warn ml-1">Trùng</span> : null}</>) },
       { h: 'Ngày', r: (r) => (r.hd ? viDate(r.hd.ngay) : '') },
       { h: 'Đối tác', r: (r) => (r.err ? r.err : <span className="line-clamp-1">{(r.loai || loaiTay[+r.id]) === 'ra' ? r.hd.mua.ten : r.hd.ban.ten}{r.doi_tac ? ' ✓' : ''}</span>) },
       { h: 'Tổng', num: true, r: (r) => (r.hd ? num(r.hd.tong) : '') },
       { h: 'Loại', r: (r) => (r.err ? '' : r.loai ? (r.loai === 'ra' ? 'Bán ra' : 'Mua vào') : <select className="input !h-[26px] !py-0" aria-label="Loại" value={loaiTay[+r.id] ?? ''} onChange={(e) => setLoaiTay((o) => ({ ...o, [+r.id]: e.target.value }))}><option value="">Chọn…</option><option value="vao">Mua vào</option><option value="ra">Bán ra</option></select>) },
-      { h: '', r: (r) => (r.da ? <span className="text-[var(--ok)]">Đã lưu</span> : r.trung ? <span className="text-[var(--warn)]">Trùng</span> : '') },
     ]} />
     <label className="flex items-center gap-1.5 text-[12.5px] mt-2"><input type="checkbox" className="w-4 h-4" checked={taoNcc} onChange={(e) => setTaoNcc(e.target.checked)} />Tạo nhà cung cấp mới khi MST người bán chưa có</label>
     <div className="flex gap-2 mt-3 justify-end"><button type="button" className="btn-ghost btn-md" onClick={onClose}>Đóng</button><button type="button" className="btn-primary btn-md" disabled={busy || !sanSang} onClick={() => void luu()}>{busy ? 'Đang lưu…' : `Lưu ${sanSang} hoá đơn`}</button></div>

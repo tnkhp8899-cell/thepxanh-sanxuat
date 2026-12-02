@@ -17,9 +17,10 @@ export default function Vat() {
         : <input type="month" className="input w-auto" aria-label="Tháng" value={ky} onChange={(e) => e.target.value && setKy(e.target.value)} />}
     </Toolbar>
     <Loader loading={loading} err={err} reload={reload}>{v && <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-2">
-        {([['Thuế đầu ra', v.vat_ra], ['Thuế đầu vào', v.vat_vao], [v.chenh >= 0 ? 'Phải nộp (theo HĐ)' : 'Còn được khấu trừ', Math.abs(v.chenh)], ['Ước nếu xuất đủ HĐ', v.phai_nop_uoc]] as [string, number][]).map(([l, n], i) =>
-          <div key={l} className={`card px-3 py-2 border-l-[3px] ${i === 2 ? (v.chenh >= 0 ? 'border-l-[var(--warn)]' : 'border-l-[var(--ok)]') : 'border-l-transparent'}`}><div className="text-[12px] text-muted">{l}</div><b className="text-[16px] num">{num(n)}</b></div>)}
+      <div className="card px-3 py-2 mb-2 text-[13px] flex flex-wrap gap-x-4 gap-y-1 items-baseline">
+        <span>Đầu ra <b className="num">{num(v.vat_ra)}</b></span><span>− Đầu vào <b className="num">{num(v.vat_vao)}</b></span>
+        <span>= {v.chenh >= 0 ? 'Phải nộp' : 'Còn được khấu trừ'} <b className={`num text-[15px] ${v.chenh >= 0 ? 'text-[var(--warn)]' : 'text-[var(--ok)]'}`}>{num(Math.abs(v.chenh))}</b></span>
+        {v.chua_hd?.so_phieu > 0 && <span className="text-muted">Ước nếu xuất đủ HĐ: <b className="num">{num(v.phai_nop_uoc)}</b></span>}
       </div>
       {v.chua_hd?.so_phieu > 0 && <Note>{v.chua_hd.so_phieu} phiếu xuất trong kỳ chưa gắn hoá đơn bán ra · tiền hàng {num(v.chua_hd.tien_hang)} · VAT ước {num(v.chua_hd.thue_uoc)} (thuế suất {v.chua_hd.thue_suat} trong Tham số › Hoá đơn).</Note>}
       <div className="grid lg:grid-cols-2 gap-3">
