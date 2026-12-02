@@ -1,0 +1,70 @@
+# Thép Xanh – Quản lý sản xuất (khung đầu tiên)
+
+App quản lý sản xuất rọ đá / lưới thép / lưới hàn. Dựng từ khung app quản lý xe (giữ giao diện, đăng nhập, phân quyền, trang quản trị),
+bỏ các module xe khỏi menu, thay bằng module sản xuất. Stack: React 19 + TypeScript + Vite 8 + Tailwind 4 (PWA); máy chủ: mã Worker
+`server/api.js` + `server/sx.js`, chạy được trên Cloudflare Worker + D1 hoặc trên VPS bằng `server-node/` (SQLite).
+
+> Mọi số liệu trên giao diện hiện là **DỮ LIỆU MẪU** (có băng ghi rõ trên từng trang). Đăng nhập + API sản xuất ở máy chủ là thật.
+
+## Module (menu)
+Tổng quan · Đơn hàng & khách (sale cố định lúc bán) · Lệnh sản xuất (+ báo sản lượng ca, tự tách tiêu hao) · Kế hoạch sản xuất ·
+Quy cách & định mức (công đoạn cấu hình được, mã lưới hàn) · Kho dây & NVL (theo mã dây, giá BQ di động, gộp theo loại mạ) ·
+Dây gia công (sổ riêng từng khách) · Thành phẩm (giao hàng, xuất file hoá đơn) · Máy móc & bảo trì · Nhân công & ca · Chất lượng (QC) ·
+Giá vốn & báo cáo (chênh lệch lương/điện cuối tháng) · Cài đặt (quản trị: công ty, người dùng & phân quyền).
+Mẫu in: phiếu xuất kho kiêm biên bản giao hàng, phiếu nhập kho, phiếu trả hàng gia công (`/in/<loại>/<số>`).
+Danh sách chức năng đề xuất + ưu tiên: `docs/DE-XUAT-CHUC-NANG.md`.
+
+## Cấu trúc
+- `src/modules/sx/` – các trang sản xuất + `sample.ts` (dữ liệu mẫu).
+- `shared/sx-logic.js` – quy tắc nghiệp vụ dùng chung máy chủ + giao diện (BQ di động, tách tiêu hao, sổ gia công, chênh lệch cuối tháng, mã lưới hàn, sale của đơn).
+- `server/api.js` – đăng nhập, phiên, người dùng, đồng bộ (từ khung gốc; đăng nhập nhận SĐT **hoặc tên đăng nhập**). `server/sx.js` – API `/api/sx/*`.
+- `server/migrations/` – `0001_base.sql` (bảng nền), `0002_sanxuat.sql` (bảng sản xuất), `0003_seed_admin.sql` (tài khoản quản trị, mật khẩu chỉ ở dạng băm).
+- `server-node/` – chạy mã Worker trên Node (D1 → SQLite, R2 → thư mục), sao lưu 02:00.
+- `scripts/` – `api-local.mjs` (áp migration + chạy API cục bộ), `api-smoke.mjs` (kiểm thử API), `seed-admin.mjs` (sinh lại băm tài khoản quản trị), `screens.mjs` (chụp màn hình), `assert-clean.mjs` (chặn build lộ bí mật / source map).
+- `docs/screens/` – ảnh màn hình.
+
+## Chạy trên máy dev
+```bash
+npm install
+npm run api:local          # API ở 127.0.0.1:3820, tiền tố /thepxanh, dữ liệu server-node/data/ (ngoài git)
+npm run dev                # http://localhost:5173/thepxanh/  (proxy /thepxanh/api → API cục bộ)
+SMOKE_PASSWORD='…' node scripts/api-smoke.mjs   # 16 bước kiểm thử API
+```
+Tài khoản quản trị: tên đăng nhập `admin` (mật khẩu anh Phong đã cấp; không ghi ở đây). Đổi mật khẩu: Cài đặt › Người dùng,
+hoặc `SEED_PASSWORD='…' node scripts/seed-admin.mjs` rồi áp lại migration 0003.
+
+## Build bản demo vkwebapp.com/thepxanh/
+```bash
+npm run build              # tsc + vite build + assert-clean → dist/ (base /thepxanh/)
+```
+- `dist/` là bản tĩnh: base, router, PWA scope/start_url, manifest đều dưới `/thepxanh/`; noindex (meta robots + `robots.txt` Disallow + header X-Robots-Tag).
+- `dist/.htaccess` (Hostinger/Apache): SPA fallback về `/thepxanh/index.html`, chặn `.env/.git/*.map/package.json…`, header HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, COOP.
+- Chưa có máy chủ: trang đăng nhập có nút **“Xem bản demo”** (dữ liệu mẫu chỉ trên máy người xem, không kiểm tra mật khẩu nào ở trình duyệt, không gọi máy chủ). Tắt nút này: `VITE_DEMO=0 npm run build`.
+- API mặc định cùng nguồn `/thepxanh/api`. Nếu API nằm ở máy khác (VPS): `VITE_API=https://<máy-chủ>/thepxanh/api npm run build` (CORS đã cho `vkwebapp.com`).
+
+## Chạy máy chủ trên VPS (server-node)
+Yêu cầu Node ≥ 24 (dùng `node:sqlite`). Ví dụ:
+```bash
+cd server-node
+APP_MODE=app WORKER_MODULE=/opt/thepxanh-sx/server/api.js PREFIX=/thepxanh PORT=3820 HOST=127.0.0.1 \
+DATA_DIR=/var/lib/thepxanh-sx BACKUP_DIR=/var/backups/thepxanh-sx node server.mjs
+```
+Lần đầu: áp `server/migrations/*.sql` theo thứ tự vào `$DATA_DIR/db.sqlite` (xem `scripts/api-local.mjs`). Nginx: `location /thepxanh/api/ { proxy_pass http://127.0.0.1:3820; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-Proto $scheme; }`, phần tĩnh trỏ vào `dist/` với `try_files $uri $uri/ /thepxanh/index.html;` và cùng bộ header bảo mật như `.htaccess`.
+
+## Bảo mật đã áp
+Không bí mật ở client (chỉ biến `VITE_API`, `VITE_DEMO`, `VITE_BASE`); không source map; tên file build trung tính; không còn script inline (CSP `script-src 'self'`);
+API: tenant lấy từ phiên, prepared statement, danh sách trắng cột, giới hạn đăng nhập sai, CORS chỉ vkwebapp.com; IndexedDB/localStorage dùng khoá riêng (không đụng dữ liệu app xe cùng tên miền).
+Không có id D1/R2/KV hay URL máy chủ của app xe trong thư mục này (không có wrangler config; tạo khi anh chốt tài nguyên riêng).
+
+## Việc còn lại
+- Phân tích 2 file Excel quy trình (chưa nhận được file trên máy) → khớp lược đồ, định mức, công thức giá vốn (`docs/PHAN-TICH-EXCEL.md`).
+- Nối giao diện các trang sản xuất vào API `/api/sx/*` (hiện giao diện dùng dữ liệu mẫu cục bộ; API đã chạy và có kiểm thử).
+- Nạp từ Excel; màn hình công nhân; mẫu in hoàn chỉnh theo mẫu công ty; định dạng file xuất hoá đơn theo phần mềm đang dùng.
+- Logo: đang dùng biểu tượng của khung gốc; có sẵn `brand-src/thepxanh-mark-full.png` để thay.
+- Mã xe cũ vẫn nằm trong `src/modules/*` (không hiện trên menu) để typecheck; dọn dần khi không cần tái dùng.
+
+## Cần anh Phong quyết định
+1. Máy chủ chạy ở đâu: VPS (server-node, nginx) hay Cloudflare (Worker + D1 + R2 **riêng**, cần tạo mới)?
+2. Bản demo có giữ nút “Xem bản demo” (dữ liệu mẫu) hay chỉ cho đăng nhập thật?
+3. Phần mềm hoá đơn đang dùng (để chốt cột file xuất); cân điện tử có cổng kết nối không (giai đoạn 2).
+4. Danh sách quy cách + loại mạ thực bán (để tạo mã lưới hàn) và gửi lại 2 file Excel quy trình.

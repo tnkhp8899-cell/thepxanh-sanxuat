@@ -1,0 +1,30 @@
+/* ===== Chuẩn §14 – Chạm gọn, không mờ (FleetPro /xe, 18/11/2026) =====
+   Nguyên nhân mờ: (1) transform: scale() trên khung có chữ → chữ/viền bị nội suy nhoè;
+   (2) gợn sóng (ripple) phủ cả thẻ lớn, mờ dần .35s → cả khung "đục"; (3) tấm trượt dùng kính mờ
+   (backdrop-filter) trên nền tối → cả trang phía sau nhoè. Không dùng will-change cố định. */
+html, * { -webkit-tap-highlight-color: transparent; }
+button, [role=button], a { touch-action: manipulation; }
+
+/* Mọi thứ bấm được: chỉ đổi độ sáng tức thì, KHÔNG scale */
+button:not(:disabled), .btn-primary, .btn-accent { transition: background-color .15s, color .15s, box-shadow .15s, filter .12s, translate .12s; }
+button:not(:disabled):active, a[href]:active, [role=button]:active { filter: brightness(.95); transition-duration: 40ms; }
+html.dark button:not(:disabled):active, html.dark a[href]:active, html.dark [role=button]:active { filter: brightness(1.12); }
+/* Nút nhỏ: lún 1px (số nguyên px → không nhoè) */
+:is(.btn-primary, .btn-accent, .btn-ghost, .btn-danger, .icon-btn, .btn-sm, .btn-md):not(:disabled):active { translate: 0 1px; }
+.hold-btn.holding { translate: 0 1px; }
+@media (prefers-reduced-motion: reduce) { button:not(:disabled):active, a[href]:active, [role=button]:active { translate: none; } }
+
+/* Gợn sóng: chỉ nút ≤240×72px (JS bỏ qua thẻ lớn), nhạt và ngắn */
+.rip-layer { position: fixed; z-index: 9999; pointer-events: none; overflow: hidden; }
+.rip-layer i { position: absolute; border-radius: 50%; background: currentColor; color: rgba(29,95,224,.12); transform: scale(0); animation: rip .32s cubic-bezier(.2,.7,.3,1) forwards; }
+html.dark .rip-layer i { color: rgba(160,200,255,.12); }
+.rip-layer.out { opacity: 0; transition: opacity .16s linear; }
+@keyframes rip { to { transform: scale(1) } }
+/* fx.ts: if (rect.width > 240 || rect.height > 72) return  // thẻ/hàng lớn: không gợn sóng */
+
+/* Kính mờ CHỈ cho thanh tiêu đề tĩnh & menu nhỏ. Tấm trượt / tooltip / thẻ: nền đặc */
+.sheet { background: var(--surface); border: 1px solid var(--color-line); box-shadow: 0 -10px 40px -12px rgba(5,12,25,.35); }
+@keyframes sheetUp { from { transform: translateY(40px) } to { transform: none } }  /* không mờ dần opacity */
+body:has(.sheet-wrap) { overflow: hidden; }
+.sheet, .tbl-wrap { overscroll-behavior: contain; }
+.sheet { max-height: 86svh; }

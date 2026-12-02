@@ -1,0 +1,30 @@
+/* Sinh tự động: python3 tools/gen_dark.py */
+.elder .text-\[8\.5px\]{font-size:11.1px}
+.elder .text-\[10px\]{font-size:14px}
+.elder .text-\[10\.5px\]{font-size:14px}
+.elder .text-\[11px\]{font-size:14px}
+.elder .text-\[11\.5px\]{font-size:14px}
+.elder .text-\[12px\]{font-size:14.6px}
+.elder .text-\[12\.5px\]{font-size:15.2px}
+.elder .text-\[13px\]{font-size:15.9px}
+.elder .text-\[13\.5px\]{font-size:16.5px}
+.elder .text-\[14px\]{font-size:17.1px}
+.elder .text-\[14\.5px\]{font-size:17.7px}
+.elder .text-\[15px\]{font-size:18.3px}
+.elder .text-\[16px\]{font-size:19.5px}
+.elder .text-\[17px\]{font-size:20.7px}
+.elder .text-\[18px\]{font-size:22.0px}
+.elder .text-\[19px\]{font-size:23.2px}
+@media (min-width:1280px){.elder .xl\:text-\[10\.5px\]{font-size:14px}}
+@media (min-width:1280px){.elder .xl\:text-\[11px\]{font-size:14px}}
+@media (min-width:1280px){.elder .xl\:text-\[12px\]{font-size:14.6px}}
+@media (min-width:1280px){.elder .xl\:text-\[12\.5px\]{font-size:15.2px}}
+@media (min-width:1280px){.elder .xl\:text-\[13px\]{font-size:15.9px}}
+@media (min-width:1280px){.elder .xl\:text-\[13\.5px\]{font-size:16.5px}}
+@media (min-width:1280px){.elder .xl\:text-\[14px\]{font-size:17.1px}}
+@media (min-width:1280px){.elder .xl\:text-\[15px\]{font-size:18.3px}}
+@media (min-width:1280px){.elder .xl\:text-\[16px\]{font-size:19.5px}}
+.elder .text-xs{font-size:15px}
+.elder .text-sm{font-size:16.5px}
+.elder .text-base{font-size:19px}
+.elder .text-lg{font-size:21px}

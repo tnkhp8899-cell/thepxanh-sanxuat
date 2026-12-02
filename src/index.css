@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "./ui/theme.css";
+@import "./ui/dark-gen.css";
+@import "./ui/elder-gen.css";
+@import "./ui/ops.css";
+@import "./ui/studio.css";
+
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/bvp-400.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:600;font-display:swap;src:url('./fonts/bvp-600.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:700;font-display:swap;src:url('./fonts/bvp-700.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:800;font-display:swap;src:url('./fonts/bvp-800.woff2') format('woff2')}
+
+@theme {
+  --color-navy: #0b2a5b;
+  --color-navy-2: #0a2450;
+  --color-primary: #1d5fe0;
+  --color-primary-2: #1a56d6;
+  --color-accent: #f57c1f;
+  --color-ink: #10223f;
+  --color-muted: #5b6577;
+  --color-line: #e3e7ee;
+  --color-bg: #f3f5f9;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+html, body, #root { height: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* App feel: no double-tap zoom / 300ms delay */
+html, body { touch-action: manipulation; }
+/* iOS Safari zooms into inputs < 16px: force 16px on touch / small screens */
+@media (max-width: 1023px), (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+}
+img, video { max-width: 100%; height: auto; }
+body { margin: 0; background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+.card { background: var(--surface); border: 1px solid var(--color-line); border-radius: var(--r-card); }
+.input { width: 100%; min-height: 44px; border: 1px solid var(--input-line); border-radius: 10px; padding: 9px 12px; font-size: 14px; outline: none; background: var(--surface); color: var(--color-ink); }
+.input:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgb(29 95 224 / .12); }
+.btn-primary { color: #fff; border-radius: 10px; font-weight: 600; }
+.btn-accent { background: #c2510c; color: #fff; border-radius: 10px; font-weight: 600; }
+.maplibregl-ctrl-group { border-radius: 8px !important; box-shadow: 0 1px 4px rgba(0,0,0,.18) !important; }
+.maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+.maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; background-position: center !important; }
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px } .scroll-thin::-webkit-scrollbar-thumb { background: #cfd6e2; border-radius: 3px }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+.fade-in { animation: fadein .18s ease-out }
+
+/* Phản hồi chạm GỌN, KHÔNG MỜ: không phóng/thu (scale) khung có chữ – scale làm chữ & viền bị nội suy nhoè trên điện thoại.
+   Thẻ/hàng: chỉ tối nhẹ nền tức thì. Nút: dịch 1px (số nguyên → không nhoè) + tối nhẹ. */
+html { -webkit-tap-highlight-color: transparent; }
+* { -webkit-tap-highlight-color: transparent; }
+button, [role=button], a { touch-action: manipulation; }
+button:not(:disabled), .btn-primary, .btn-accent { transition: background-color .15s, color .15s, box-shadow .15s, filter .12s, translate .12s }
+button:not(:disabled):active, a[href]:active, [role=button]:active { filter: brightness(.95); transition-duration: 40ms }
+html.dark button:not(:disabled):active, html.dark a[href]:active, html.dark [role=button]:active { filter: brightness(1.12) }
+:is(.btn-primary, .btn-accent, .btn-ghost, .btn-danger, .icon-btn, .btn-sm, .btn-md):not(:disabled):active { translate: 0 1px }
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in { animation: none }
+  button:not(:disabled), .btn-primary, .btn-accent { transition: none }
+  button:not(:disabled):active, a[href]:active, [role=button]:active { translate: none }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important }
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation: vt-out .16s ease-out both }
+  ::view-transition-new(root) { animation: vt-in .16s ease-out both }
+}
+@keyframes vt-out { to { opacity: 0 } }
+@keyframes vt-in { from { opacity: 0 } }
+html:active-view-transition .fade-in { animation: none }
+
+/* Larger tap area for small text buttons/links without changing layout */
+.hit { padding-block: 8px; margin-block: -8px; }

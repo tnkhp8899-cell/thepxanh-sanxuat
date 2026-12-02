@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="badge" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#163e7a"/>
+      <stop offset="100%" stop-color="#0b2a5b"/>
+    </linearGradient>
+  </defs>
+  <!-- Circular badge -->
+  <circle cx="256" cy="256" r="256" fill="url(#badge)"/>
+  <circle cx="256" cy="256" r="226" fill="none" stroke="#fff" stroke-width="7" opacity="0.16"/>
+
+  <!-- Ground accent -->
+  <path d="M86 392 C170 418, 342 418, 426 392" fill="none" stroke="#3b9eff" stroke-width="10" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- Car body -->
+  <path fill="#fff" d="
+    M 78 292
+    C 78 274 92 260 112 256
+    L 150 256
+    L 198 188
+    C 210 172 228 164 248 164
+    L 352 164
+    C 376 164 394 176 408 198
+    L 438 256
+    L 448 256
+    C 470 256 484 274 484 294
+    L 484 322
+    C 484 336 472 346 458 346
+    L 430 346
+    A 54 54 0 0 0 322 346
+    L 202 346
+    A 54 54 0 0 0 94 346
+    L 70 346
+    C 56 346 44 334 44 320
+    L 44 308
+    C 44 298 58 292 78 292
+    Z"/>
+
+  <!-- Cabin windows -->
+  <path fill="#0b2a5b" d="
+    M 214 184
+    L 344 184
+    C 360 184 374 194 384 210
+    L 400 246
+    L 196 246
+    L 228 190
+    C 232 184 222 184 214 184
+    Z"/>
+  <!-- Window divider -->
+  <rect x="286" y="188" width="8" height="54" rx="2" fill="#fff" opacity="0.35"/>
+
+  <!-- Headlight -->
+  <rect x="86" y="268" width="36" height="16" rx="8" fill="#7ec8ff"/>
+
+  <!-- Wheels -->
+  <g fill="#0b2a5b" stroke="#fff" stroke-width="14">
+    <circle cx="148" cy="346" r="40"/>
+    <circle cx="376" cy="346" r="40"/>
+  </g>
+  <circle cx="148" cy="346" r="14" fill="#fff"/>
+  <circle cx="376" cy="346" r="14" fill="#fff"/>
+</svg>
