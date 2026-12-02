@@ -45,11 +45,11 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
 - **Đợt "giống app xe" + nâng giao diện + Sale mọi loại hàng** (anh Phong 3/12 01:39–02:02; gộp 1 lần deploy, migration 0010 chỉ thêm bảng/cột):
   - So sánh thế giới: `docs/SO-SANH-THE-GIOI.md` (SAP PP / Odoo MRP / Katana / MES). Mục nhỏ làm luôn: tỷ lệ đạt lần đầu (lệnh SX), tỷ lệ lỗi QC, lần bảo trì kế tiếp, lãi gộp, giá vốn hàng mua, Báo cáo dùng số thật.
   - PDF tổng kết kỳ (Báo cáo › Tổng kết; nút ở Tổng quan): Từ/Đến, logo + dấu chìm công ty đang chọn, Trang x/y, ô ký; phần tiền/lương/giá vốn theo quyền.
-  - Báo cáo tháng từng NV (công, SL, lương): máy chủ tự gửi 07:00 ngày 1 (bù ngày 2–3 nếu máy tắt, không gửi trùng) vào app NV › Hồ sơ (tải PDF, đánh dấu đã xem); Lương › Báo cáo tháng NV: gửi tay + lịch sử.
+  - Báo cáo tháng từng NV (công, SL, lương): máy chủ tự gửi 07:00 ngày 1 (bù ngày 2–3 nếu máy tắt, không gửi trùng, tháng chưa có số liệu thì không gửi) vào app NV › Hồ sơ (tải PDF, đánh dấu đã xem); Lương › Báo cáo tháng NV: gửi tay + lịch sử.
   - Ảnh NV chụp (nén trên máy → kho ảnh VPS → gắn phiếu sản lượng của chính mình, tối đa 60 ảnh/24 giờ); Nhân viên › "Ảnh & lịch sử": ảnh, lịch sử thay đổi đầy đủ (nhật ký chỉ-ghi; ẩn cột lương nếu không có quyền), báo cáo đã gửi. OCR TẮT.
   - Giao diện §9: StatRow 3–4 thẻ dưới tab ở mọi trang hub (`GET /sx/trang-so`), bỏ nhãn số (kể cả trang đăng nhập), nút/banner dưới thẻ, hub nhóm thẻ xanh/vàng/đỏ (thêm nhóm Sale), tiền làm tròn nghìn. Ảnh trước/sau `docs/screens/ui/truoc-*.png` ↔ `sau-*.png`.
   - Sale: mục lớn Sale bán hàng mở (đơn bán, nhập hàng mua & xuất giao, danh mục — dùng lại trang có sẵn, không module trùng); danh mục chung: nguồn hàng (tự SX / nhập khẩu / mua về bán lại), nhóm hàng + thuộc tính + ĐVT tự thêm, giá bán ≠ giá vốn; đơn trộn mọi loại hàng; phiếu nhập hàng mua (NCC + giá mua → nợ NCC); lãi gộp theo mặt hàng / nhóm / hạng mục / nguồn (Tài chính › Lãi lỗ), theo công ty ở hợp nhất.
-  - Kiểm thử: `api-smoke-4.mjs` (37 bước) + test cũ: 208+ bước đạt.
+  - Kiểm thử: `api-smoke-4.mjs` (38 bước) + test cũ: 210 bước đạt.
 
 ## Việc tiếp theo
 - **Đợt giám sát:** màn chỉ huy 6–8 chỉ số; cảnh báo trong app (Zalo sau); duyệt NHIỀU CẤP (chi tiền, ứng, giảm giá, xuất kho vượt) trên `sx_duyet` (cột `cap`, `cap_can`, `lich_su` JSON, `trang_thai`) + cột `duyet` của chứng từ; màn xem nhật ký `sx_nhat_ky` (không xoá/sửa được — trigger); dây thực tế vs định mức theo lệnh (lệch → đỏ); 113 cảnh báo nhập liệu Excel.

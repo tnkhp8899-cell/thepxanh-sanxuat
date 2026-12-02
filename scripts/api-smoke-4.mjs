@@ -63,6 +63,7 @@ if (!process.env.BASE) {
   const { D1 } = await import('../server-node/d1.mjs'), { cronBaoCaoThang } = await import('../server/nv-ho-so.js')
   const env = { DB: new D1(path.resolve(import.meta.dirname, '../server-node/data/db.sqlite')) }
   ok(/bỏ qua/.test(await cronBaoCaoThang(env, Date.UTC(2027, 0, 5, 1))), 'hẹn giờ: ngày 5 → bỏ qua')
+  ok(/không có NV mới/.test(await cronBaoCaoThang(env, Date.UTC(2020, 1, 1, 0, 5))), 'hẹn giờ: tháng chưa có số liệu → không gửi báo cáo rỗng')
   const r1 = await cronBaoCaoThang(env, Date.UTC(2027, 0, 1, 0, 5)); ok(/tháng 2026-12/.test(r1), 'hẹn giờ 07:05 ngày 01/01 → gửi tháng 12', r1)
   const r2 = await cronBaoCaoThang(env, Date.UTC(2027, 0, 2, 0, 5)); ok(/không có NV mới/.test(r2), 'chạy bù ngày 2 không gửi trùng', r2)
 }

@@ -41,6 +41,8 @@ export async function cronBaoCaoThang(env, now = Date.now()) {
   const th = thangTruoc(vn.thang), out = []
   for (const t of await all(env, 'SELECT id FROM tenants WHERE COALESCE(an,0)=0')) {
     if (await one(env, "SELECT 1 FROM sx_bao_cao_nv WHERE tenant_id=? AND thang=? AND kieu='tu-dong' LIMIT 1", t.id, th)) continue
+    // tháng chưa có số liệu (vd tháng trước khi bắt đầu dùng app) → không gửi báo cáo rỗng
+    if (!(await one(env, 'SELECT 1 FROM sx_cham_cong WHERE tenant_id=? AND deleted=0 AND substr(ngay,1,7)=? UNION ALL SELECT 1 FROM sx_san_luong WHERE tenant_id=? AND deleted=0 AND substr(ngay,1,7)=? UNION ALL SELECT 1 FROM sx_bang_luong WHERE tenant_id=? AND deleted=0 AND thang=? LIMIT 1', t.id, th, t.id, th, t.id, th))) continue
     const n = await guiBaoCao(env, { tid: t.id, now, me: null, pv: null }, th, null, 'tu-dong'); if (n) out.push(`${t.id}:${n}`)
   }
   return `tháng ${th}: ${out.join(', ') || 'không có NV mới cần gửi'}`
