@@ -6,7 +6,7 @@ import Login from './pages/Login'
 import UpdateManager from './pwa/UpdateManager'
 import { ErrorBoundary, ToastHost } from './ui/kit'
 
-const WorkerApp = lazy(() => import('./modules/cong-nhan'))
+const AppNhanVien = lazy(() => import('./modules/app-nv'))
 const OwnerApp = lazy(() => import('./apps/owner/OwnerApp'))
 const Register = lazy(() => import('./pages/Register'))
 const PrintPage = lazy(() => import('./modules/in-phieu'))
@@ -15,7 +15,7 @@ function PrintGate({ children }: { children: React.ReactNode }) { return current
 
 function Home() {
   const u = currentUser()
-  return <Navigate to={!u ? '/login' : u.role !== 'driver' ? '/owner' : '/driver'} replace />
+  return <Navigate to={!u ? '/login' : u.role !== 'driver' ? '/owner' : '/nv'} replace />
 }
 /** 'staff' = chủ/quản trị, quản lý, kế toán–thủ kho, quản đốc (dùng trang quản trị); 'driver' = công nhân (màn hình công nhân). */
 function Guard({ role, children }: { role: 'staff' | 'driver'; children: React.ReactNode }) {
@@ -23,7 +23,7 @@ function Guard({ role, children }: { role: 'staff' | 'driver'; children: React.R
   const u = currentUser()
   if (!u) return <Navigate to="/login" replace />
   const r = u.role === 'driver' ? 'driver' : 'staff'
-  if (r !== role) return <Navigate to={r === 'staff' ? '/owner' : '/driver'} replace />
+  if (r !== role) return <Navigate to={r === 'staff' ? '/owner' : '/nv'} replace />
   return <>{children}</>
 }
 const Loading = () => <div className="h-full flex items-center justify-center text-muted text-sm" role="status">Đang tải…</div>
@@ -52,7 +52,8 @@ const router = createBrowserRouter([
       { index: true, element: <Home /> },
       { path: 'login', element: <Login /> },
       { path: 'dang-ky', element: <Register /> },
-      { path: 'driver/*', element: <Guard role="driver"><WorkerApp /></Guard> },
+      { path: 'nv/*', element: <Guard role="driver"><AppNhanVien /></Guard> },
+      { path: 'driver/*', element: <Navigate to="/nv" replace /> },
       { path: 'owner/*', element: <Guard role="staff"><OwnerApp /></Guard> },
       { path: 'in/:kind/:id', element: <PrintGate><PrintPage /></PrintGate> },
       { path: '*', element: <Home /> },

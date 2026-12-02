@@ -15,5 +15,14 @@ export function coChamCong(kieu: 'vao' | 'ra', gio: string, ca: { gio_vao: strin
 export function tinhCong(vao?: string | null, ra?: string | null, gioCong?: number): number
 export interface DonGiaSl { cong_doan_id?: string | null; quy_cach_id?: string | null; don_vi: 'kg' | 'cai'; don_gia: number; tu_ngay: string }
 export function donGiaCho<D extends DonGiaSl>(bang: D[], q: { cong_doan_id?: string | null; quy_cach_id?: string | null; ngay: string }): D | null
-export function tinhLuong<S extends { cong_doan_id?: string | null; quy_cach_id?: string | null; ngay: string; sl_dat: number; kg_can?: number | null }>(p: { nv: { luong_ngay?: number; phu_cap_thang?: number; bhxh_luong?: number }; cong: number; sanLuong: S[]; donGia: DonGiaSl[]; khoan: { loai: string; so_tien: number }[]; ung: { so_tien: number }[] }): { cong: number; tien_cong: number; tien_sl: number; phu_cap: number; thuong: number; phat: number; ung: number; bhxh: number; thuc_linh: number; dong_sl: (S & { don_vi: string | null; don_gia: number; tien: number })[]; sl_chua_gia: number }
 export function ungTruThang<U extends { trang_thai: string; thang_tru?: string | null }>(list: U[], thang: string): U[]
+export const CAU_HINH_LUONG: { bhxh: boolean; bhxhPct: number; ngayCongChuan: number; coDinhTheoCong: boolean }
+export const CA_MAC_DINH: { ma: string; ten: string; gio_vao: string; gio_ra: string; gio_cong: number }
+export function tinhLuong(a: { nv: any; cong: number; sanLuong?: any[]; donGia?: any[]; khoan?: any[]; ung?: any[]; doanhSo?: number; cfg?: Record<string, unknown> }): { kieu_luong: string; cong: number; tien_cong: number; co_ban: number; tien_sl: number; hoa_hong: number; doanh_so: number; phu_cap: number; thuong: number; phat: number; ung: number; bhxh: number; tong_thu_nhap: number; thuc_linh: number; dong_sl: any[]; sl_chua_gia: number }
+
+export const LOAI_MA_TS: Record<string, { heSo: number; giaDuPhong: number }>
+export function dayTheoLoaiMa<T extends { ma: string; loai_ma: string; duong_kinh_mm?: number | null }>(day: T, loaiMaSp: string | null | undefined, dsDay: T[]): T
+export function tieuHaoTheoSp(dinhMuc: { vai_tro: string; ma_day: string; kg_dv: number; hao_hut_pct?: number }[], sl: number, sp?: { kg_dv?: number | null; hao_hut_pct?: number | null } | null): { vai_tro: string; ma_day: string; kg: number }[]
+export function kgThanhPham(sl: number, sp?: { kg_dv?: number | null } | null, dinhMuc?: { kg_dv: number }[]): number
+export const THAM_SO_MAC_DINH: Record<string, any>
+export const HOA_DON_MAC_DINH: Record<string, string>

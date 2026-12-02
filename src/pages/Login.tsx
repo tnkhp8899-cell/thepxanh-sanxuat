@@ -26,7 +26,7 @@ export default function Login() {
     try { u = await login(phone, pass, kind === 'cong-ty' ? 'owner' : 'staff') } catch (x) { setBusy(false); return setErr(String((x as Error).message || x)) }
     setBusy(false)
     localStorage.setItem(KIND_KEY, u.role === 'driver' ? 'lai-xe' : 'cong-ty')
-    nav(u.role !== 'driver' ? '/owner' : '/driver', { replace: true, viewTransition: true })
+    nav(u.role !== 'driver' ? '/owner' : '/nv', { replace: true, viewTransition: true })
   }
   return (
     <AuthShell kind="login">

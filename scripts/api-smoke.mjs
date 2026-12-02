@@ -13,8 +13,8 @@ const call = async (m, p, b) => { const r = await fetch(BASE + p, { method: m, h
 const ok = (c, msg, extra) => { console.log((c ? 'ĐẠT ' : 'LỖI ') + msg + (!c && extra ? ' ' + JSON.stringify(extra) : '')); if (!c) process.exitCode = 1 }
 const bad = await call('POST', '/login', { phone: user, key: Buffer.from('x'.repeat(32)).toString('base64') }); ok(bad.s === 401, 'sai mật khẩu → 401')
 const lg = await call('POST', '/login', { phone: user, key, as: 'owner' }); ok(lg.s === 200, 'đăng nhập quản trị'); tok = lg.j.token
-const md = await call('POST', '/sx/ma-day', { ma: 'D2.7-MK-T-'+Date.now(), duong_kinh_mm: 2.7, loai_ma: 'MK' }); ok(md.s === 201, 'tạo mã dây', md)
-const md2 = await call('POST', '/sx/ma-day', { ma: 'D3.4-MK-T-'+Date.now(), duong_kinh_mm: 3.4, loai_ma: 'MK' })
+const md = await call('POST', '/sx/ma-day', { ma: 'D2.7-DP-T-'+Date.now(), duong_kinh_mm: 2.7, loai_ma: 'ĐP' }); ok(md.s === 201, 'tạo mã dây', md)
+const md2 = await call('POST', '/sx/ma-day', { ma: 'D3.4-DP-T-'+Date.now(), duong_kinh_mm: 3.4, loai_ma: 'ĐP' })
 await call('POST', '/sx/kho-day', { ngay: '2026-12-01', loai: 'nhap', ma_day_id: md.j.item.id, kg: 1000, don_gia: 20000 })
 const n2 = await call('POST', '/sx/kho-day', { ngay: '2026-12-02', loai: 'nhap', ma_day_id: md.j.item.id, kg: 1000, don_gia: 22000 }); ok(n2.j.item?.gia_bq_sau === 21000, 'giá BQ di động = 21.000')
 await call('POST', '/sx/kho-day', { ngay: '2026-12-02', loai: 'nhap', ma_day_id: md2.j.item.id, kg: 500, don_gia: 21000 })
@@ -24,7 +24,7 @@ await call('POST', '/sx/dinh-muc', { quy_cach_id: qc.j.item.id, vai_tro: 'vien',
 const le = await call('POST', '/sx/lenh', { so: 'LSX-T-' + Date.now(), quy_cach_id: qc.j.item.id, so_luong: 50 }); ok(le.s === 201, 'tạo lệnh SX')
 const sl = await call('POST', '/sx/san-luong', { lenh_id: le.j.item.id, ngay: '2026-12-02', ca: 'Ca 1', sl_dat: 5 }); ok(sl.s === 201 && sl.j.tieu_hao.length === 2, 'báo sản lượng tự tách tiêu hao 2 mã dây')
 const ton = await call('GET', '/sx/ton-day'); ok(ton.j.items.find((x) => x.ma === md.j.item.ma)?.ton_kg === 1950, 'tồn D2.7 còn 1.950 kg')
-const gop = await call('GET', '/sx/ton-day?gop=loai-ma'); ok(gop.j.items.some((x) => x.loai_ma === 'MK'), 'gộp tồn theo loại mạ')
+const gop = await call('GET', '/sx/ton-day?gop=loai-ma'); ok(gop.j.items.some((x) => x.loai_ma === 'ĐP'), 'gộp tồn theo loại mạ')
 const lh = await call('POST', '/sx/san-pham', { ma: 'LH-4.0-100x100-ĐP', ten: 'Lưới hàn 4.0 ô 100x100', nhom: 'Lưới hàn' }); ok(lh.s === 400, 'lưới hàn chưa gắn quy cách → bị chặn')
 const kh = await call('POST', '/sx/khach', { ma: 'KH-T-' + Date.now(), ten: 'Khách thử', sale_id: 'sale-A' })
 const dh = await call('POST', '/sx/don-hang', { so: 'DH-T-' + Date.now(), ngay: '2026-12-02', khach_id: kh.j.item.id, sale_id: 'gia-mao' }); ok(dh.j.item?.sale_id === 'sale-A', 'đơn tự lấy sale của khách (bỏ qua sale máy khách gửi)')
@@ -60,6 +60,21 @@ const cnK = await call('GET', '/sx/cong-no?loai=khach'); ok(cnK.j.items?.find((x
 const sq = await call('GET', '/sx/so-quy?tu=2026-12-01&den=2026-12-31'); ok(sq.j.items?.find((x) => x.id === quy.j.item.id)?.cuoi_ky === 10_400_000, 'sổ quỹ: 10tr − chi 600k + thu 1tr = 10,4tr')
 const bad1 = await call('POST', '/sx/thu-chi', { ngay: '2026-12-02', loai: 'thu', hang_muc: 'chi-ncc', quy_id: quy.j.item.id, so_tien: 1 }); ok(bad1.s === 400, 'phiếu thu sai hạng mục → chặn')
 const ngX = await call('GET', '/sx/lenh?nganh=khong-co'); ok(ngX.s === 400, 'ngành không có trong gói cấu hình → 400')
+// Excel xưởng: SP mạ NN dùng quy cách khai dây ĐP → trừ dây NN; kg TP = SL × kg/SP; tiêu hao = kg TP × 1,02; CP SX 2.200 đ/kg
+{
+  const dsSp = (await call('GET', '/sx/san-pham')).j.items, dsQc = (await call('GET', '/sx/quy-cach')).j.items, dsDay = (await call('GET', '/sx/ma-day')).j.items
+  const qc01 = dsQc.find((q) => q.ma === 'QC01'), spNN = qc01 && dsSp.find((x) => x.quy_cach_id === qc01.id && x.loai_ma === 'NN')
+  if (!spNN) ok(false, 'danh mục Excel đã nạp (QC01 + SP mạ NN)')
+  else {
+    for (const m of ['DV_27_NN', 'DV_34_NN', 'DV_22_NN']) await call('POST', '/sx/kho-day', { ngay: '2026-12-01', loai: 'nhap', ma_day_id: dsDay.find((d) => d.ma === m).id, kg: 500, don_gia: 19866 })
+    const lx = await call('POST', '/sx/lenh', { so: 'LX-T-' + stamp, san_pham_id: spNN.id, so_luong: 10 })
+    const bx = await call('POST', '/sx/san-luong', { lenh_id: lx.j.item.id, ngay: '2026-12-02', sl_dat: 10 })
+    const tong = bx.j.tieu_hao?.reduce((a, x) => a + x.kg, 0) ?? 0
+    ok(bx.s === 201 && bx.j.tieu_hao.every((x) => x.ma_day.endsWith('_NN')) && Math.abs(tong - 10 * spNN.kg_dv * 1.02) < 0.01, 'Excel: SP NN trừ dây NN, tiêu hao = kg TP × 1,02', bx.j)
+    ok(Math.abs(bx.j.item.kg_can - 10 * spNN.kg_dv) < 0.01, 'Excel: kg TP = SL × kg/SP (không gồm hao hụt)')
+    ok(Math.abs(bx.j.item.gia_von_dm - (bx.j.tieu_hao.reduce((a, x) => a + x.tri_gia, 0) + Math.round(bx.j.item.kg_can * 2200))) <= 1, 'Excel: giá vốn ĐM = dây + 2.200 đ/kg TP')
+  }
+}
 // Tài khoản công nhân: không đọc được API quản trị; hash mới 100.000 vòng
 const ph = '09' + String(stamp).slice(-8)
 const wkey = Buffer.from(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(DU_AN.muoiMatKhau + ph), iterations: 100_000 }, await crypto.subtle.importKey('raw', enc.encode('Thu-' + stamp), 'PBKDF2', false, ['deriveBits']), 256)).toString('base64')
@@ -68,10 +83,31 @@ const adminTok = tok; tok = ''
 const wl = await call('POST', '/login', { phone: ph, key: wkey, as: 'staff' }); tok = wl.j.token
 const wf = await call('GET', '/sx/ton-day'); ok(wf.s === 403, 'công nhân không đọc được API quản trị (403)')
 tok = adminTok
+// ===== Đợt 2: nhân sự (tầng chung) + app nhân viên =====
+const wtok = wl.j.token
+const nv = await call('POST', '/sx/nhan-vien', { ma: 'NV-T-' + stamp, ten: 'Công nhân thử', sdt: ph, bo_phan: 'san-xuat', mang: ['san-xuat'], kieu_luong: 'sx', luong_ngay: 300000 }); ok(nv.s === 201, 'tạo hồ sơ nhân viên (tầng chung)', nv)
+await call('POST', '/sx/xuong', { ten: 'Xưởng thử ' + stamp, lat: 10.8, lng: 106.6, ban_kinh_m: 300 })
+await call('POST', '/sx/don-gia-sl', { cong_doan_id: cdDan.j.item.id, don_vi: 'kg', don_gia: 500, tu_ngay: '2026-01-01' })
+const gv = await call('POST', '/sx/giao-viec', { ngay: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), nhan_vien_id: nv.j.item.id, lenh_id: le3.j.item.id, cong_doan_id: cdDan.j.item.id, sl_giao: 10 }); ok(gv.s === 201 && gv.j.item.nguoi_giao, 'giao việc cho nhân viên (ghi người giao)')
+const ch = await call('GET', '/sx/cau-hinh'); ok(ch.j.luong?.bhxh === false && ch.j.ca?.gio_vao === '07:00', 'cấu hình mặc định: BHXH tắt, ca 07:00–17:00')
+tok = wtok
+const hn = await call('GET', '/sx/toi/hom-nay'); ok(hn.s === 200 && hn.j.viec.some((x) => x.id === gv.j.item.id), 'app nhân viên: thấy việc được giao hôm nay')
+const v1 = await call('POST', '/sx/toi/cham-cong', { kieu: 'vao', lat: 10.8001, lng: 106.6001 }); ok(v1.s === 201 && !v1.j.co.includes('xa') && v1.j.item.vao_m < 50, 'vào ca có GPS trong bán kính xưởng')
+const v2 = await call('POST', '/sx/toi/cham-cong', { kieu: 'vao' }); ok(v2.s === 409, 'không vào ca 2 lần trong ngày')
+const sx2 = await call('POST', '/sx/toi/san-luong', { giao_viec_id: gv.j.item.id, sl_dat: 2, kg_can: 24 }); ok(sx2.s === 201 && sx2.j.item.nhan_vien_id === nv.j.item.id, 'nhân viên báo sản lượng theo việc được giao')
+const lgt = await call('GET', '/sx/toi/luong'); ok(lgt.s === 200 && lgt.j.tien_sl === 12000, 'lương tạm tính: 24 kg × 500 đ = 12.000 đ')
+const ug = await call('POST', '/sx/toi/ung', { so_tien: 500000, ly_do: 'thử' }); ok(ug.s === 201 && ug.j.item.trang_thai === 'cho', 'gửi yêu cầu ứng tiền (chờ duyệt)')
+const r2 = await call('POST', '/sx/toi/cham-cong', { kieu: 'ra' }); ok(r2.s === 201 && r2.j.co.includes('khong-gps'), 'tan ca không GPS → gắn cờ')
+const wnv = await call('GET', '/sx/nhan-vien'); ok(wnv.s === 403, 'công nhân không xem được danh sách nhân viên')
+tok = adminTok
+const nk = await call('GET', '/sx/nhat-ky'); ok(nk.s === 200 && nk.j.items.some((x) => x.bang === 'cham-cong' && x.hanh_dong === 'tan-ca') && nk.j.items.some((x) => x.bang === 'nhan-vien' && x.hanh_dong === 'tao'), 'nhật ký thao tác ghi lại tạo hồ sơ + chấm công')
 try {
   const { DatabaseSync } = await import('node:sqlite'), f = new URL('../server-node/data/db.sqlite', import.meta.url).pathname
   if (process.env.SMOKE_DB !== '0' && (await import('node:fs')).existsSync(f)) {
     const d = new DatabaseSync(f, { readOnly: true }), r = d.prepare('SELECT pw FROM users WHERE phone=?').get(user), r2 = d.prepare('SELECT pw FROM users WHERE phone=?').get(ph); d.close()
+    const w = new DatabaseSync(f), id1 = w.prepare('SELECT id FROM sx_nhat_ky LIMIT 1').get()?.id
+    let chan = ''; try { w.exec('BEGIN'); w.prepare('DELETE FROM sx_nhat_ky WHERE id=?').run(id1) } catch (e) { chan = String(e.message) } finally { try { w.exec('ROLLBACK') } catch {} w.close() }
+    ok(/chi ghi them/.test(chan), 'nhật ký không xoá được (chặn ở cơ sở dữ liệu)')
     ok(String(r.pw).startsWith('pbkdf2$100000$') && String(r2.pw).startsWith('pbkdf2$100000$'), 'mật khẩu máy chủ PBKDF2 100.000 vòng (hash cũ tự nâng cấp khi đăng nhập)')
   }
 } catch (e) { ok(false, 'đọc DB cục bộ để kiểm hash', String(e)) }

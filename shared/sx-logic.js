@@ -2,7 +2,32 @@
 // Thuần JS, không phụ thuộc thư viện. Đơn vị: khối lượng kg, tiền VND (số nguyên), đơn giá VND/kg.
 
 /** Mã dây = đường kính + loại mạ, vd D2.7-MK (mạ kẽm), D2.7-PVC. Mỗi mã dây có kho và giá bình quân riêng. */
-export const LOAI_MA = { MK: 'Mạ kẽm', 'MK-NN': 'Mạ kẽm nhúng nóng', 'ĐP': 'Đen / chưa mạ', PVC: 'Mạ kẽm bọc PVC' }
+/** Loại mạ theo Excel xưởng (THAM_SO B18:G21). heSo: kg SP theo loại mạ (bọc nhựa nặng hơn); giá dự phòng khi chưa có phiếu nhập. */
+export const LOAI_MA = { 'ĐP': 'Mạ điện phân', NN: 'Mạ nhúng nóng', BN: 'Bọc nhựa', 'Thép đen': 'Thép đen (khung phi 6/8)' }
+export const LOAI_MA_TS = { 'ĐP': { heSo: 1, giaDuPhong: 18657 }, NN: { heSo: 1, giaDuPhong: 19866 }, BN: { heSo: 1.06, giaDuPhong: 22470 }, 'Thép đen': { heSo: 1, giaDuPhong: 15700 } }
+const MA_HAU_TO = { 'ĐP': 'DP', NN: 'NN', BN: 'BN' }
+/**
+ * Excel trừ dây theo LOẠI MẠ CỦA SẢN PHẨM: quy cách khai bằng dây ĐP, sản phẩm NN/BN dùng dây cùng cỡ của loại mạ đó.
+ * Thép khung (thép đen) giữ nguyên. Ưu tiên mã cùng mẫu (DV_27_DP → DV_27_NN), sau đó cùng đường kính + loại mạ.
+ */
+export function dayTheoLoaiMa(day, loaiMaSp, dsDay) {
+  if (!day || !loaiMaSp || day.loai_ma === loaiMaSp || !MA_HAU_TO[day.loai_ma] || !MA_HAU_TO[loaiMaSp]) return day
+  const ma = String(day.ma).replace(new RegExp('_' + MA_HAU_TO[day.loai_ma] + '$'), '_' + MA_HAU_TO[loaiMaSp])
+  return dsDay.find((d) => d.ma === ma && d.loai_ma === loaiMaSp) || dsDay.find((d) => d.loai_ma === loaiMaSp && Number(d.duong_kinh_mm) === Number(day.duong_kinh_mm)) || day
+}
+/**
+ * Excel QT04/QT07: kg TP = SL × kg/SP; dây tiêu hao = kg TP × (1 + % hao hụt SP). Khi SP có kg/SP, co giãn các dòng định mức
+ * theo đúng tổng đó (giữ tỷ lệ lưới/viền/buộc/khung). Không có kg/SP → dùng thẳng định mức quy cách.
+ */
+export function tieuHaoTheoSp(dinhMuc, sl, sp) {
+  const th = tieuHao(dinhMuc, sl), kgDv = Number(sp && sp.kg_dv) || 0
+  if (!kgDv || !th.length) return th
+  const hh = sp.hao_hut_pct ?? dinhMuc[0]?.hao_hut_pct ?? 0   // SP chưa khai % hao hụt → lấy của định mức
+  const tong = th.reduce((a, x) => a + x.kg, 0), muc = kgDv * (Number(sl) || 0) * (1 + (Number(hh) || 0) / 100)
+  return tong > 0 ? th.map((x) => ({ ...x, kg: round3((x.kg * muc) / tong) })) : th
+}
+/** Kg thành phẩm khi không cân: SL × kg/SP (không gồm hao hụt). */
+export const kgThanhPham = (sl, sp, dinhMuc = []) => round3((Number(sl) || 0) * ((Number(sp && sp.kg_dv) || 0) || dinhMuc.reduce((a, d) => a + (Number(d.kg_dv) || 0), 0)))
 export const maDay = (dk, ma) => `D${Number(dk).toFixed(1)}-${ma}`
 
 /** Mã lưới hàn: LH-<đường kính>-<ô>-<loại mạ>, vd LH-4.0-100x100-ĐP. Chỉ tạo cho quy cách thực bán. */
@@ -144,20 +169,36 @@ export function donGiaCho(bang, { cong_doan_id, quy_cach_id, ngay }) {
   const diem = (d) => (d.cong_doan_id ? 2 : 0) + (d.quy_cach_id ? 1 : 0)
   return ok.sort((a, b) => diem(b) - diem(a) || (a.tu_ngay < b.tu_ngay ? 1 : -1))[0] || null
 }
-/** Lương tháng 1 người = công × đơn giá công + Σ sản lượng × đơn giá + phụ cấp + thưởng − phạt − ứng − BHXH (10,5%). */
-export function tinhLuong({ nv, cong, sanLuong, donGia, khoan, ung }) {
-  const tien_cong = Math.round(cong * (nv.luong_ngay || 0))
-  const dongSl = sanLuong.map((s) => {
+/** Cấu hình lương mặc định (sửa trong Cài đặt nhân sự; anh Phong chưa chốt nên đều cấu hình được). */
+export const CAU_HINH_LUONG = { bhxh: false, bhxhPct: 10.5, ngayCongChuan: 26, coDinhTheoCong: true }
+/** Tham số chung theo Excel xưởng (THAM_SO). Sửa trong Cài đặt › Tham số; giá trị dưới đây là mặc định. */
+export const THAM_SO_MAC_DINH = { tonLeKg: 100, thueGtgtGiaCong: 8, hanTtKhach: 5, hanTtNcc: 30, thueTndn: 20, lechKgGiao: 2, lechKgQuyCach: 5, congNoLe: 1000000, cskh: [30, 60, 90], bienLaiCao: 15, bienLaiThap: 5, nccGiaCao: 2, nccHutCan: 0.3, khGanDat: 90, khChiPhi: 110, loaiMa: LOAI_MA_TS }
+/** Hoá đơn điện tử: chưa chốt nhà cung cấp — để trống, anh chị điền sau. Không lưu mật khẩu ở đây. */
+export const HOA_DON_MAC_DINH = { nhaCungCap: '', mst: '', mauSo: '', kyHieu: '', email: '', ghiChu: '' }
+export const CA_MAC_DINH = { ma: 'CA1', ten: 'Ca hành chính', gio_vao: '07:00', gio_ra: '17:00', gio_cong: 8 }
+/**
+ * Lương tháng 1 người theo kiểu lương:
+ *  sx      = công × đơn giá công + Σ sản lượng × đơn giá (kg/cái, theo công đoạn/quy cách)
+ *  co-dinh = lương cố định (chia theo công / ngày công chuẩn nếu bật coDinhTheoCong)
+ *  sale    = lương cứng (như co-dinh) + hoa hồng % × doanh số giao hàng
+ * Rồi + phụ cấp + thưởng − phạt − ứng − BHXH (nếu bật).
+ */
+export function tinhLuong({ nv, cong, sanLuong = [], donGia = [], khoan = [], ung = [], doanhSo = 0, cfg = {} }) {
+  const c = { ...CAU_HINH_LUONG, ...cfg }, kieu = nv.kieu_luong || 'sx'
+  const tien_cong = kieu === 'sx' ? Math.round(cong * (nv.luong_ngay || 0)) : 0
+  const co_ban = kieu === 'sx' ? 0 : Math.round(c.coDinhTheoCong ? (nv.luong_co_ban || 0) * Math.min(cong, c.ngayCongChuan) / (c.ngayCongChuan || 26) : nv.luong_co_ban || 0)
+  const dongSl = kieu !== 'sx' ? [] : sanLuong.map((s) => {
     const g = donGiaCho(donGia, s)
     const qty = g ? (g.don_vi === 'cai' ? s.sl_dat : Number(s.kg_can) || 0) : 0
     return { ...s, don_vi: g ? g.don_vi : null, don_gia: g ? g.don_gia : 0, tien: g ? Math.round(qty * g.don_gia) : 0 }
   })
   const tien_sl = dongSl.reduce((a, x) => a + x.tien, 0)
+  const hoa_hong = kieu === 'sale' ? Math.round(doanhSo * (nv.hoa_hong_pct || 0) / 100) : 0
   const tong = (l) => khoan.filter((k) => k.loai === l).reduce((a, k) => a + k.so_tien, 0)
   const phu_cap = (nv.phu_cap_thang || 0) + tong('phu-cap'), thuong = tong('thuong'), phat = tong('phat')
-  const tienUng = ung.reduce((a, u) => a + u.so_tien, 0), bhxh = Math.round((nv.bhxh_luong || 0) * 0.105)
-  const thuc_linh = tien_cong + tien_sl + phu_cap + thuong - phat - tienUng - bhxh
-  return { cong, tien_cong, tien_sl, phu_cap, thuong, phat, ung: tienUng, bhxh, thuc_linh, dong_sl: dongSl, sl_chua_gia: dongSl.filter((x) => !x.don_vi).length }
+  const tienUng = ung.reduce((a, u) => a + u.so_tien, 0), bhxh = c.bhxh ? Math.round((nv.bhxh_luong || 0) * c.bhxhPct / 100) : 0
+  const tong_thu_nhap = tien_cong + co_ban + tien_sl + hoa_hong + phu_cap + thuong - phat
+  return { kieu_luong: kieu, cong, tien_cong, co_ban, tien_sl, hoa_hong, doanh_so: doanhSo, phu_cap, thuong, phat, ung: tienUng, bhxh, tong_thu_nhap, thuc_linh: tong_thu_nhap - tienUng - bhxh, dong_sl: dongSl, sl_chua_gia: dongSl.filter((x) => !x.don_vi).length }
 }
 /** Ứng tiền tính vào tháng: đã duyệt hoặc đã chi, thang_tru = tháng. */
 export const ungTruThang = (list, thang) => list.filter((u) => (u.trang_thai === 'duyet' || u.trang_thai === 'da-chi') && u.thang_tru === thang)

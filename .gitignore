@@ -37,3 +37,8 @@ server-node/backups
 !.vscode/extensions.json
 .idea
 .DS_Store
+
+# File Excel gốc của khách (lớn, không đưa lên git)
+docs/excel-goc/*.xlsx
+docs/excel-goc/*.xls
+.tmp-excel/

@@ -1,14 +1,26 @@
 // Kiểm thử nhanh logic dùng chung (không cần máy chủ). Chạy trong npm run check.
 import assert from 'node:assert/strict'
-import { tinhCong, coChamCong, gopTheoLoaiMa, soGiaCong, tieuHao } from '../shared/sx-logic.js'
+import { tinhCong, coChamCong, gopTheoLoaiMa, soGiaCong, tieuHao, tinhLuong, tieuHaoTheoSp, kgThanhPham, dayTheoLoaiMa, binhQuanDiDong } from '../shared/sx-logic.js'
 import { NGANH, nganhOf } from '../shared/nganh/index.js'
 let n = 0; const t = (ten, f) => { f(); n++; console.log('ĐẠT', ten) }
 t('công: 07:00–17:00 = 1 công', () => assert.equal(tinhCong('07:00', '17:00'), 1))
 t('công: 07:00–11:00 = 0,5 công', () => assert.equal(tinhCong('07:00', '11:00'), 0.5))
 t('chấm công không GPS bị gắn cờ', () => assert.ok(coChamCong('vao', '07:00', { bat_dau: '07:00', ket_thuc: '17:00' }, null, null).co.includes('khong-gps')))
-t('gộp tồn theo loại mạ', () => assert.equal(gopTheoLoaiMa([{ loai_ma: 'MK', ton_kg: 1, gia_tri: 2 }, { loai_ma: 'MK', ton_kg: 2, gia_tri: 3 }])[0].ton_kg, 3))
+t('gộp tồn theo loại mạ', () => assert.equal(gopTheoLoaiMa([{ loai_ma: 'ĐP', ton_kg: 1, gia_tri: 2 }, { loai_ma: 'ĐP', ton_kg: 2, gia_tri: 3 }])[0].ton_kg, 3))
 t('sổ gia công báo thiếu', () => assert.equal(soGiaCong([{ ma_day: 'A', loai: 'nhan', kg: 1 }, { ma_day: 'A', loai: 'dung', kg: 2 }])[0].canh_bao, 'thieu'))
 t('tiêu hao theo định mức', () => assert.equal(tieuHao([{ vai_tro: 'luoi', kg_dv: 10, hao_hut_pct: 0, ma_day: 'A' }], 5)[0].kg, 50))
 t('gói ngành rọ đá có quy tắc lưới hàn', () => assert.ok(nganhOf('ro-da')?.kiemTraSanPham({ ma: 'LH-4.0-100x100-ĐP', ten: 'x', nhom: 'Lưới hàn' })))
 t('mọi gói ngành có id + tên', () => Object.values(NGANH).forEach((g) => assert.ok(g.id && g.ten)))
+t('lương sx = công + sản lượng theo kg', () => { const r = tinhLuong({ nv: { kieu_luong: 'sx', luong_ngay: 300000 }, cong: 2, sanLuong: [{ ngay: '2026-12-02', cong_doan_id: 'c1', kg_can: 100, sl_dat: 4 }], donGia: [{ cong_doan_id: 'c1', don_vi: 'kg', don_gia: 500, tu_ngay: '2026-01-01' }] }); assert.equal(r.tien_cong, 600000); assert.equal(r.tien_sl, 50000) })
+t('lương cố định chia theo công / 26', () => assert.equal(tinhLuong({ nv: { kieu_luong: 'co-dinh', luong_co_ban: 7800000 }, cong: 13 }).co_ban, 3900000))
+t('sale = lương cứng + hoa hồng', () => assert.equal(tinhLuong({ nv: { kieu_luong: 'sale', luong_co_ban: 5200000, hoa_hong_pct: 2 }, cong: 26, doanhSo: 100000000 }).tong_thu_nhap, 7200000))
+t('BHXH chỉ trừ khi bật', () => { const nv = { kieu_luong: 'co-dinh', luong_co_ban: 1000, bhxh_luong: 1000000 }; assert.equal(tinhLuong({ nv, cong: 26 }).bhxh, 0); assert.equal(tinhLuong({ nv, cong: 26, cfg: { bhxh: true } }).bhxh, 105000) })
+t('ứng trừ vào thực lĩnh', () => assert.equal(tinhLuong({ nv: { kieu_luong: 'co-dinh', luong_co_ban: 2600000 }, cong: 26, ung: [{ so_tien: 600000 }] }).thuc_linh, 2000000))
+// Ví dụ tính của Excel xưởng (dac-ta 07_VI_DU_TINH)
+const QC02 = [{ vai_tro: 'luoi', ma_day: 'DV_27_DP', kg_dv: 9.9 * 1.1885, hao_hut_pct: 2 }, { vai_tro: 'vien', ma_day: 'DV_34_DP', kg_dv: 1.44 * 1.1885, hao_hut_pct: 2 }, { vai_tro: 'buoc', ma_day: 'DV_22_DP', kg_dv: 0.2 * 1.1885, hao_hut_pct: 2 }]
+t('Excel VD03: 200 rọ 2x1x1 → 2.743,0 kg TP', () => assert.equal(Math.round(kgThanhPham(200, { kg_dv: 13.715 }) * 10) / 10, 2743))
+t('Excel VD03: dây tiêu hao 2.797,9 kg (hao hụt 2%)', () => assert.equal(Math.round(tieuHaoTheoSp(QC02, 200, { kg_dv: 13.715, hao_hut_pct: 2 }).reduce((a, x) => a + x.kg, 0) * 10) / 10, 2797.9))
+t('Excel: SP mạ NN dùng dây NN cùng cỡ', () => assert.equal(dayTheoLoaiMa({ ma: 'DV_27_DP', loai_ma: 'ĐP', duong_kinh_mm: 2.7 }, 'NN', [{ ma: 'DV_27_NN', loai_ma: 'NN', duong_kinh_mm: 2.7 }]).ma, 'DV_27_NN'))
+t('Excel: thép khung không đổi theo loại mạ SP', () => assert.equal(dayTheoLoaiMa({ ma: 'DV_Phi6', loai_ma: 'Thép đen', duong_kinh_mm: 6 }, 'BN', []).ma, 'DV_Phi6'))
+t('Excel VD01: giá BQ di động 19.721,67', () => { const r = binhQuanDiDong([{ loai: 'nhap', kg: 5000, don_gia: 19866 }], { ton_kg: 1000, gia_bq: 19000 }); const g = r.gia_bq ?? r.at?.(-1)?.gia_bq_sau ?? r; assert.ok(Math.abs(Number(g.gia_bq ?? g) - 19721.67) < 1, JSON.stringify(r)) })
 console.log(`${n} kiểm thử logic đạt`)

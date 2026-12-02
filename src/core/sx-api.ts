@@ -6,7 +6,8 @@ export type SxItem<T> = { item: T }
 let nganh = 'ro-da'
 export const setNganh = (id: string) => { nganh = id }
 export const getNganh = () => nganh
-const q = (p: string) => p + (p.includes('?') ? '&' : '?') + 'nganh=' + encodeURIComponent(nganh)
+/** Gắn ?nganh= (trừ khi đường dẫn đã tự chỉ định, vd danh mục chung nganh=tat-ca). */
+const q = (p: string) => (/[?&]nganh=/.test(p) ? p : p + (p.includes('?') ? '&' : '?') + 'nganh=' + encodeURIComponent(nganh))
 export const sx = {
   list: <T>(table: string) => call<SxList<T>>('GET', q('/sx/' + table)),
   get: <T>(table: string, id: string) => call<SxItem<T>>('GET', q(`/sx/${table}/${id}`)),

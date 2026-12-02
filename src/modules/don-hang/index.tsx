@@ -1,11 +1,10 @@
 // Đơn hàng & khách — dữ liệu thật: đơn (sale cố định lúc lập), dòng hàng + giá, khách hàng, công nợ phải thu.
 import { useState } from 'react'
-import { Handshake, ReceiptText, Users, Wallet } from 'lucide-react'
+import { Handshake, ReceiptText } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { DataTable, Toolbar } from '../../ui/ops'
 import { num, viDate } from '../../core/format'
-import { CongNo } from '../_shared/cong-no'
-import { CrudTab, Fields, FormSheet, Loader, nameOf, refreshAll, soPhieu, today, useOpts, useSx, type Row } from '../_shared/crud'
+import { Fields, FormSheet, Loader, nameOf, refreshAll, soPhieu, today, useOpts, useSx, type Row } from '../_shared/crud'
 import { Sheet, explainError, toast } from '../../ui/kit'
 import { sx } from '../../core/sx-api'
 
@@ -13,8 +12,6 @@ const TTD = [{ v: 'moi', l: 'Mới' }, { v: 'dang-sx', l: 'Đang sản xuất' }
 export default function DonHangPage() {
   return <Hub base="/owner/don-hang" label="Đơn hàng & khách" sections={[
     { k: 'don', label: 'Đơn hàng', icon: Handshake, el: () => <Don /> },
-    { k: 'khach', label: 'Khách hàng', icon: Users, el: () => <Khach /> },
-    { k: 'cong-no', label: 'Công nợ phải thu', icon: Wallet, el: () => <CongNo loai="khach" /> },
   ]} />
 }
 function Don() {
@@ -38,9 +35,4 @@ function ChiTiet({ don, dong, onClose }: { don: Row; dong: Row[]; onClose: () =>
     <div className="mt-2"><Fields fields={[{ k: 'san_pham_id', label: 'Sản phẩm', type: 'select', opts: sp }, { k: 'so_luong', label: 'Số lượng', type: 'number' }, { k: 'don_gia', label: 'Đơn giá (đ)', type: 'number' }, { k: 'kg', label: 'Kg (nếu bán theo kg)', type: 'number' }]} f={l} set={(k, v) => setL((o) => ({ ...o, [k]: v }))} /></div>
     <div className="flex justify-end gap-2 mt-3"><button type="button" disabled={busy || !l.san_pham_id || !l.so_luong} className="btn-primary btn-md" onClick={() => void run(async () => { await sx.create('don-hang-dong', { ...l, don_id: don.id }); setL({ so_luong: 1 }) }, 'Đã thêm dòng')}>Thêm dòng</button></div>
   </Sheet>
-}
-function Khach() {
-  return <CrudTab table="khach" title="Khách hàng" addLabel="Thêm khách" cols={[
-    { h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Tên', r: (r) => r.ten }, { h: 'MST', r: (r) => r.mst ?? '' }, { h: 'Điện thoại', r: (r) => r.dien_thoai ?? '' }, { h: 'Sale phụ trách', r: (r) => r.sale_id ?? '—' }, { h: 'Địa chỉ', r: (r) => r.dia_chi ?? '' },
-  ]} fields={[{ k: 'ma', label: 'Mã khách', req: true }, { k: 'ten', label: 'Tên', req: true }, { k: 'mst', label: 'Mã số thuế' }, { k: 'dien_thoai', label: 'Điện thoại' }, { k: 'sale_id', label: 'Sale phụ trách', hint: 'Tên / mã nhân viên sale' }, { k: 'dia_chi', label: 'Địa chỉ', full: true }]} />
 }

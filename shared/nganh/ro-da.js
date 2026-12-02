@@ -1,13 +1,15 @@
 // Gói ngành "Rọ đá" (gabion, lưới thép mạ kẽm/bọc PVC, lưới hàn). Lõi sản xuất không gắn chữ rọ đá; mọi thứ riêng ngành nằm ở đây.
-import { maLuoiHan, LOAI_MA, VAI_TRO } from '../sx-logic.js'
+import { maLuoiHan, LOAI_MA, LOAI_MA_TS, VAI_TRO } from '../sx-logic.js'
 
 export default {
   id: 'ro-da',
   ten: 'Sản Xuất Rọ Đá',
   vatTu: { nhan: 'Dây / thép', dvt: 'kg', thuocTinh: [{ k: 'duong_kinh_mm', nhan: 'Đường kính (mm)', kieu: 'so' }, { k: 'loai_ma', nhan: 'Loại mạ', kieu: 'chon', chon: LOAI_MA }] },
-  quyCach: { thuocTinh: ['dai_m', 'rong_m', 'cao_m', 'mat_luoi', 'd_luoi_mm', 'd_vien_mm', 'd_buoc_mm', 'loai_ma'], nhom: ['ro-da', 'tham-da', 'luoi-thep', 'Lưới hàn'] },
+  quyCach: { thuocTinh: ['dai_m', 'rong_m', 'cao_m', 'mat_luoi', 'd_luoi_mm', 'd_vien_mm', 'd_buoc_mm', 'loai_ma'], nhom: ['Rọ đá cao', 'Rọ đá thấp', 'Rọ có vách', 'Rọ khung thép (không vách)', 'Rọ có vách + khung thép', 'Thảm đá', 'Lưới B40', 'Lưới hàn', 'Dây thép gai'] },
   vaiTroTieuHao: VAI_TRO,           // dây lưới / viền / buộc / khung / khác
-  gopTonTheo: 'loai_ma',            // báo cáo tồn gộp theo loại mạ
+  gopTonTheo: 'loai_ma',
+  loaiMa: LOAI_MA_TS,              // hệ số kg + giá dự phòng theo loại mạ (Excel THAM_SO)
+  nhomSanPham: ['Rọ đá cao', 'Rọ đá thấp', 'Rọ đá bọc nhựa', 'Thảm đá', 'Lưới B40', 'Lưới hàn', 'Dây thép gai', 'Phế liệu & hao hụt'],            // báo cáo tồn gộp theo loại mạ
   /** Quy tắc mã sản phẩm riêng ngành. Trả lỗi (chuỗi) hoặc null; có thể sửa out (vd ĐVT). */
   kiemTraSanPham(out) {
     if (out.nhom !== 'Lưới hàn') return null

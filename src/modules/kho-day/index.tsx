@@ -66,5 +66,5 @@ function SoChiTiet() {
 function DanhMuc() {
   return <CrudTab table="ma-day" title="Mã dây" addLabel="Thêm mã dây" note="Mỗi mã = 1 loại dây (đường kính + loại mạ). Tồn & giá BQ do phiếu kho tự tính." cols={[
     { h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Tên', r: (r) => r.ten ?? '' }, { h: 'Đường kính', num: true, r: (r) => r.duong_kinh_mm ? `Ø${num(r.duong_kinh_mm, 1)}` : '—' }, { h: 'Loại mạ', r: (r) => LOAI_MA[r.loai_ma] ?? r.loai_ma ?? '—' }, { h: 'Tồn', num: true, r: (r) => kg(r.ton_kg ?? 0) }, { h: 'Tối thiểu', num: true, r: (r) => kg(r.ton_toi_thieu_kg ?? 0) },
-  ]} fields={[{ k: 'ma', label: 'Mã dây', req: true, hint: 'vd D2.7-MK' }, { k: 'ten', label: 'Tên' }, { k: 'duong_kinh_mm', label: 'Đường kính (mm)', type: 'number', req: true }, { k: 'loai_ma', label: 'Loại mạ', type: 'select', opts: LM, req: true }, { k: 'nhom', label: 'Nhóm' }, { k: 'ton_toi_thieu_kg', label: 'Tồn tối thiểu (kg)', type: 'number' }]} />
+  ]} fields={[{ k: 'ma', label: 'Mã dây', req: true, hint: 'vd DV_27_DP' }, { k: 'ten', label: 'Tên' }, { k: 'duong_kinh_mm', label: 'Đường kính (mm)', type: 'number', req: true }, { k: 'loai_ma', label: 'Loại mạ', type: 'select', opts: LM, req: true }, { k: 'nhom', label: 'Nhóm' }, { k: 'ton_toi_thieu_kg', label: 'Tồn tối thiểu (kg)', type: 'number' }]} />
 }

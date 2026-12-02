@@ -70,8 +70,8 @@ export function Loader({ loading, err, reload, children }: { loading: boolean; e
   return <>{loading && <div className="text-[12.5px] text-muted mb-1" role="status">Đang tải…</div>}{children}</>
 }
 /** Bảng CRUD trên một bảng /api/sx/<table>: thêm, sửa (bấm dòng), xoá mềm. */
-export function CrudTab({ table, title, cols, fields, defaults = {}, addLabel = 'Thêm', note, editable = true, toolbar }: { table: string; title: string; cols: Col<Row>[]; fields: FieldSpec[]; defaults?: Record<string, any>; addLabel?: string; note?: ReactNode; editable?: boolean; toolbar?: ReactNode }) {
-  const { items, loading, err, reload } = useSx<Row>(table)
+export function CrudTab({ table, title, cols, fields, defaults = {}, addLabel = 'Thêm', note, editable = true, toolbar, filter }: { table: string; title: string; cols: Col<Row>[]; fields: FieldSpec[]; defaults?: Record<string, any>; addLabel?: string; note?: ReactNode; editable?: boolean; toolbar?: ReactNode; filter?: (r: Row) => boolean }) {
+  const all = useSx<Row>(table), { loading, err, reload } = all, items = filter ? all.items.filter(filter) : all.items
   const [cur, setCur] = useState<Row | Record<string, any> | null>(null)
   const isNew = cur && !('id' in cur && cur.id)
   return <>

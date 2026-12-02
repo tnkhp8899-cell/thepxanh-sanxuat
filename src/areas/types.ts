@@ -25,6 +25,8 @@ export interface Area {
   soon?: boolean
   end?: boolean
   modules?: AreaModule[]
+  /** 'chung' = tầng chung toàn công ty; 'mang' = mảng kinh doanh (mỗi mảng 1 gói ngành). */
+  tang?: 'chung' | 'mang'
   /** Gói ngành (shared/nganh/<id>.js) — dữ liệu của mục lớn tách theo nganh_id. */
   nganh?: string
 }

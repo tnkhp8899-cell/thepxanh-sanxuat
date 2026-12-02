@@ -7,7 +7,7 @@ import fs from 'node:fs'
 /** Cấu hình riêng dự án (tên, base path, cổng, khoá lưu trữ…) — project.config.json. */
 const DA = JSON.parse(fs.readFileSync(new URL('./project.config.json', import.meta.url), 'utf8'))
 /** Phần đưa vào trình duyệt (không có thông tin triển khai máy chủ). */
-const PUBLIC = { slug: DA.slug, tenCongTy: DA.tenCongTy, tenApp: DA.tenApp, tenNgan: DA.tenNgan, tenHoa: DA.tenHoa, khauHieu: DA.khauHieu, site: DA.site, maLuuTru: DA.maLuuTru, muoiMatKhau: DA.muoiMatKhau, tenIdb: DA.tenIdb, uaApp: DA.uaApp, nganhBat: DA.nganhBat, khuSanXuat: DA.khuSanXuat }
+const PUBLIC = { slug: DA.slug, tenCongTy: DA.tenCongTy, tenApp: DA.tenApp, tenNgan: DA.tenNgan, tenHoa: DA.tenHoa, khauHieu: DA.khauHieu, site: DA.site, maLuuTru: DA.maLuuTru, muoiMatKhau: DA.muoiMatKhau, tenIdb: DA.tenIdb, uaApp: DA.uaApp, nganhBat: DA.nganhBat, khuSanXuat: DA.khuSanXuat, boPhan: DA.boPhan }
 const API_DEV = `http://127.0.0.1:${DA.cong.apiDev}`
 
 /** Đường dẫn gốc: project.config.json › basePath. Đổi tạm bằng VITE_BASE nếu chạy chỗ khác. */

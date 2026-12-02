@@ -1,8 +1,8 @@
 import { LogoMark } from '../../ui/Logo'
 import { systemNotify } from '../../core/notify'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { Menu, House, ChevronLeft, ChevronRight, ArrowLeft, Bell, BellRing, ChevronDown, LogOut, Settings, type LucideIcon } from 'lucide-react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { Menu, ChevronLeft, ChevronRight, ArrowLeft, Bell, BellRing, ChevronDown, LogOut, Settings } from 'lucide-react'
 import { BRAND } from '../../config'
 import { useOwnerCtx } from './ctx'
 import { logout } from '../../core/store'
@@ -12,30 +12,38 @@ import { SyncPill } from '../../ui/SyncPill'
 import { can, ROLE_LABEL } from '../../core/perm'
 import { isDemo } from '../../core/store'
 import { autoRegisterPush, chime, installAudioUnlock, LEVEL, vibrate } from '../../core/notify'
-import { NAV_AREAS, areaOfPath, moduleOfPath, isAreaNavOn } from '../../areas'
+import { AREAS, NAV_AREAS, areaOfPath, moduleOfPath } from '../../areas'
 import { setNganh } from '../../core/sx-api'
+import SideNav from './SideNav'
 import AreaHub from '../../areas/Hub'
-import { SX_MODULES } from '../../areas/san-xuat'
 import { sk } from '../../project'
 
 const SxHome = lazy(() => import('../../modules/tong-quan'))
-const DonHangPage = lazy(() => import('../../modules/don-hang'))
-const LenhPage = lazy(() => import('../../modules/lenh-sx'))
-const KeHoachPage = lazy(() => import('../../modules/ke-hoach'))
-const CongDoanPage = lazy(() => import('../../modules/cong-doan'))
-const KhoDayPage = lazy(() => import('../../modules/kho-day'))
-const GiaCongPage = lazy(() => import('../../modules/gia-cong'))
-const ThanhPhamPage = lazy(() => import('../../modules/thanh-pham'))
-const MayMocPage = lazy(() => import('../../modules/may-moc'))
-const NhanCongPage = lazy(() => import('../../modules/nhan-cong'))
-const QcPage = lazy(() => import('../../modules/chat-luong'))
-const BaoCaoPage = lazy(() => import('../../modules/bao-cao'))
-const NccPage = lazy(() => import('../../modules/ncc'))
-const ThuChiPage = lazy(() => import('../../modules/thu-chi'))
+/** Trang module: đường dẫn /owner/<k> → modules/<k>; quyền lấy từ khai báo vùng (src/areas). */
+const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element>> = {
+  'don-hang': lazy(() => import('../../modules/don-hang')),
+  'lenh-sx': lazy(() => import('../../modules/lenh-sx')),
+  'ke-hoach': lazy(() => import('../../modules/ke-hoach')),
+  'cong-doan': lazy(() => import('../../modules/cong-doan')),
+  'kho-day': lazy(() => import('../../modules/kho-day')),
+  'gia-cong': lazy(() => import('../../modules/gia-cong')),
+  'thanh-pham': lazy(() => import('../../modules/thanh-pham')),
+  'may-moc': lazy(() => import('../../modules/may-moc')),
+  'chat-luong': lazy(() => import('../../modules/chat-luong')),
+  'bao-cao': lazy(() => import('../../modules/bao-cao')),
+  'ncc': lazy(() => import('../../modules/ncc')),
+  'thu-chi': lazy(() => import('../../modules/thu-chi')),
+  'nhan-vien': lazy(() => import('../../modules/nhan-vien')),
+  'giao-viec': lazy(() => import('../../modules/giao-viec')),
+  'cham-cong': lazy(() => import('../../modules/cham-cong')),
+  'cai-dat-ns': lazy(() => import('../../modules/cai-dat-ns')),
+  'khach-hang': lazy(() => import('../../modules/khach-hang')),
+  'danh-muc-hang': lazy(() => import('../../modules/danh-muc-hang')),
+  'tham-so': lazy(() => import('../../modules/tham-so')),
+}
 const SettingsHub = lazy(() => import('../../modules/cai-dat'))
 
 /** Menu chính lấy từ src/areas (mục lớn). Cài đặt ở menu tài khoản góc phải. */
-const FILLED = new Set<LucideIcon>([House])
 const PageLoading = () => <div className="py-16 text-center text-muted text-sm" role="status">Đang tải…</div>
 
 export default function OwnerApp() {
@@ -71,7 +79,7 @@ function OwnerShell() {
   const home = flat[0]?.to ?? '/owner/cai-dat'
   const allowed = (perm: string[], el: React.ReactNode) => (perm.some((p) => can(s.tenant, user, p)) ? el : <Navigate to={home} replace />)
   const P = (to: string) => NAV_AREAS.find((n) => n.to === to)?.perm ?? ['m:tong-quan']
-  const Pm = (to: string) => SX_MODULES.find((m) => m.to === to)!.perm
+  const Pm = (to: string) => AREAS.flatMap((a) => a.modules ?? []).find((m) => m.to === to)!.perm
 
   const side = (
     <aside className={`bg-navy text-white flex flex-col h-full transition-[width] duration-200 ${collapsed ? 'w-[60px]' : 'w-[212px] xl:w-[228px]'}`}>
@@ -81,14 +89,7 @@ function OwnerShell() {
         {collapsed && <button onClick={() => setCollapsed(false)} aria-label="Mở rộng menu" className="w-10 h-10 flex items-center justify-center rounded-full shrink-0"><Menu className="w-6 h-6" /></button>}
       </div>
       <nav className="flex-1 min-h-0 overflow-y-auto scroll-thin px-[5px] pb-2" aria-label="Menu chính">
-        <div className="space-y-[3px]">
-          {items.map((n) => (
-            <NavLink viewTransition key={n.to} to={n.to} end={n.end} title={n.label} className={({ isActive }) => { const on = isAreaNavOn(n, loc.pathname) || isActive; return `flex items-center gap-2.5 min-h-11 lg:min-h-[34px] xl:min-h-[38px] rounded-lg text-[13.5px] xl:text-[14px] leading-tight ${collapsed ? 'justify-center' : 'px-3 py-1'} ${on ? 'nav-on font-semibold' : 'text-white/90 hover:bg-white/8'}` }}>
-              <span className="relative shrink-0"><n.icon className="w-[18px] h-[18px]" fill={FILLED.has(n.icon) ? 'currentColor' : 'none'} fillOpacity={0.95} strokeWidth={FILLED.has(n.icon) ? 1.5 : 2} /></span>
-              {!collapsed && <span className="min-w-0 flex-1">{n.label}</span>}
-            </NavLink>
-          ))}
-        </div>
+        <SideNav items={items} path={loc.pathname} collapsed={collapsed} canSee={(perm) => perm.some((p) => can(s.tenant, user, p))} />
       </nav>
       <button onClick={() => setCollapsed(!collapsed)} className={`hidden lg:flex items-center gap-3 h-12 mb-2 text-[14px] text-white/90 ${collapsed ? 'justify-center' : 'px-4'}`}>{collapsed ? <ChevronRight className="w-5 h-5" /> : <><ChevronLeft className="w-5 h-5" />Thu gọn</>}</button>
     </aside>
@@ -126,19 +127,10 @@ function OwnerShell() {
           <ErrorBoundary resetKey={loc.pathname}><Suspense fallback={<PageLoading />}><Routes>
             <Route index element={allowed(P('/owner'), <SxHome />)} />
             <Route path="san-xuat" element={allowed(P('/owner/san-xuat'), <AreaHub id="san-xuat" />)} />
-            <Route path="don-hang/*" element={allowed(Pm('/owner/don-hang'), <DonHangPage />)} />
-            <Route path="ncc/*" element={allowed(Pm('/owner/ncc'), <NccPage />)} />
-            <Route path="thu-chi/*" element={allowed(Pm('/owner/thu-chi'), <ThuChiPage />)} />
-            <Route path="lenh-sx/*" element={allowed(Pm('/owner/lenh-sx'), <LenhPage />)} />
-            <Route path="ke-hoach/*" element={allowed(Pm('/owner/ke-hoach'), <KeHoachPage />)} />
-            <Route path="cong-doan/*" element={allowed(Pm('/owner/cong-doan'), <CongDoanPage />)} />
-            <Route path="kho-day/*" element={allowed(Pm('/owner/kho-day'), <KhoDayPage />)} />
-            <Route path="gia-cong/*" element={allowed(Pm('/owner/gia-cong'), <GiaCongPage />)} />
-            <Route path="thanh-pham/*" element={allowed(Pm('/owner/thanh-pham'), <ThanhPhamPage />)} />
-            <Route path="may-moc/*" element={allowed(Pm('/owner/may-moc'), <MayMocPage />)} />
-            <Route path="nhan-cong/*" element={allowed(Pm('/owner/nhan-cong'), <NhanCongPage />)} />
-            <Route path="chat-luong/*" element={allowed(Pm('/owner/chat-luong'), <QcPage />)} />
-            <Route path="bao-cao/*" element={allowed(Pm('/owner/bao-cao'), <BaoCaoPage />)} />
+            {Object.entries(PAGES).map(([k, Pg]) => <Route key={k} path={k + '/*'} element={allowed(Pm('/owner/' + k), <Pg />)} />)}
+            <Route path="nhan-su" element={allowed(P('/owner/nhan-su'), <AreaHub id="nhan-su" />)} />
+            <Route path="tai-chinh" element={allowed(P('/owner/tai-chinh'), <AreaHub id="tai-chinh" />)} />
+            <Route path="nhan-cong/*" element={<Navigate to="/owner/nhan-vien" replace />} />
             <Route path="cai-dat/*" element={allowed(['m:cai-dat', 'm:nhap-du-lieu', 'm:tong-quan'], <SettingsHub />)} />
             <Route path="*" element={<Navigate to={home} replace />} />
           </Routes></Suspense></ErrorBoundary>

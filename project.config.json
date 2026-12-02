@@ -18,12 +18,31 @@
   "tenantMacDinh": "dn-thepxanh",
   "uaApp": "ThepXanhApp",
   "nganhBat": [
-    "ro-da"
+    "ro-da",
+    "nhap-khau"
   ],
   "khuSanXuat": {
     "ten": "Sản Xuất Rọ Đá",
     "nganh": "ro-da"
   },
+  "boPhan": [
+    {
+      "id": "van-phong",
+      "ten": "Văn phòng"
+    },
+    {
+      "id": "san-xuat",
+      "ten": "Sản xuất"
+    },
+    {
+      "id": "nhap-khau",
+      "ten": "Nhập khẩu"
+    },
+    {
+      "id": "ban-le",
+      "ten": "Bán lẻ / Sale"
+    }
+  ],
   "cong": {
     "vite": 5190,
     "apiDev": 3820,

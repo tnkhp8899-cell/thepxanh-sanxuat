@@ -12,4 +12,4 @@ interface ImportMeta { readonly env: ImportMetaEnv }
 
 declare const __DEMO__: boolean
 
-declare const __PROJECT__: { slug: string; tenCongTy: string; tenApp: string; tenNgan: string; tenHoa: string; khauHieu: string; site: string; maLuuTru: string; muoiMatKhau: string; tenIdb: string; uaApp: string; nganhBat: string[]; khuSanXuat: { ten: string; nganh: string } }
+declare const __PROJECT__: { slug: string; tenCongTy: string; tenApp: string; tenNgan: string; tenHoa: string; khauHieu: string; site: string; maLuuTru: string; muoiMatKhau: string; tenIdb: string; uaApp: string; nganhBat: string[]; khuSanXuat: { ten: string; nganh: string }; boPhan: { id: string; ten: string }[] }
