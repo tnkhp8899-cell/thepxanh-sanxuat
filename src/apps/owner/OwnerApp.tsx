@@ -2,7 +2,7 @@ import { LogoMark } from '../../ui/Logo'
 import { systemNotify } from '../../core/notify'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { Menu, House, FileText, Settings, ChevronLeft, ChevronRight, Bell, BellRing, ChevronDown, LogOut, ClipboardList, CalendarRange, Workflow, Warehouse, Package, Cog, UsersRound, ShieldCheck, Handshake, Recycle, type LucideIcon } from 'lucide-react'
+import { Menu, House, ChevronLeft, ChevronRight, ArrowLeft, Bell, BellRing, ChevronDown, LogOut, Settings, type LucideIcon } from 'lucide-react'
 import { BRAND } from '../../config'
 import { useOwnerCtx } from './ctx'
 import { logout } from '../../core/store'
@@ -12,7 +12,9 @@ import { SyncPill } from '../../ui/SyncPill'
 import { can, ROLE_LABEL } from '../../core/perm'
 import { isDemo } from '../../core/store'
 import { autoRegisterPush, chime, installAudioUnlock, LEVEL, vibrate } from '../../core/notify'
-import type { Scoped } from '../../core/store'
+import { NAV_AREAS, areaOfPath, moduleOfPath, isAreaNavOn } from '../../areas'
+import AreaHub from '../../areas/Hub'
+import { SX_MODULES } from '../../areas/san-xuat'
 
 const SxHome = lazy(() => import('../../modules/tong-quan'))
 const DonHangPage = lazy(() => import('../../modules/don-hang'))
@@ -28,33 +30,7 @@ const QcPage = lazy(() => import('../../modules/chat-luong'))
 const BaoCaoPage = lazy(() => import('../../modules/bao-cao'))
 const SettingsHub = lazy(() => import('../../modules/cai-dat'))
 
-interface NavItem { to: string; label: string; title: string; icon: LucideIcon; end?: boolean; perm: string[]; badge?: (s: Scoped) => number }
-/** Menu sản xuất (khung giữ nguyên từ app gốc: mỗi mục là một "trung tâm" có tab con). Module riêng của xe đã gỡ khỏi menu. */
-export const NAV_GROUPS: { h: string; items: NavItem[] }[] = [
-  { h: '', items: [
-    { to: '/owner', label: 'Tổng quan', title: 'Tổng quan sản xuất', icon: House, end: true, perm: ['m:tong-quan'] },
-  ] },
-  { h: 'Kinh doanh & sản xuất', items: [
-    { to: '/owner/don-hang', label: 'Đơn hàng & khách', title: 'Đơn hàng, khách hàng & sale phụ trách', icon: Handshake, perm: ['m:lenh-sx', 'm:thanh-pham'] },
-    { to: '/owner/lenh-sx', label: 'Lệnh sản xuất', title: 'Lệnh sản xuất & báo sản lượng ca', icon: ClipboardList, perm: ['m:lenh-sx'] },
-    { to: '/owner/ke-hoach', label: 'Kế hoạch sản xuất', title: 'Kế hoạch sản xuất', icon: CalendarRange, perm: ['m:ke-hoach'] },
-    { to: '/owner/cong-doan', label: 'Quy cách & định mức', title: 'Công đoạn, quy cách sản phẩm & định mức', icon: Workflow, perm: ['m:cong-doan'] },
-  ] },
-  { h: 'Kho', items: [
-    { to: '/owner/kho-day', label: 'Kho dây & NVL', title: 'Kho dây theo mã dây (giá bình quân) & nguyên vật liệu', icon: Warehouse, perm: ['m:kho-nvl'] },
-    { to: '/owner/gia-cong', label: 'Dây gia công', title: 'Sổ dây gia công theo từng khách', icon: Recycle, perm: ['m:kho-nvl'] },
-    { to: '/owner/thanh-pham', label: 'Thành phẩm', title: 'Kho thành phẩm & giao hàng', icon: Package, perm: ['m:thanh-pham'] },
-  ] },
-  { h: 'Nguồn lực & chất lượng', items: [
-    { to: '/owner/may-moc', label: 'Máy móc & bảo trì', title: 'Máy móc & bảo trì', icon: Cog, perm: ['m:may-moc'] },
-    { to: '/owner/nhan-cong', label: 'Nhân công & ca', title: 'Nhân công & ca làm', icon: UsersRound, perm: ['m:nhan-cong'] },
-    { to: '/owner/chat-luong', label: 'Chất lượng (QC)', title: 'Kiểm tra chất lượng (QC)', icon: ShieldCheck, perm: ['m:chat-luong'] },
-  ] },
-  { h: 'Quản trị', items: [
-    { to: '/owner/bao-cao', label: 'Giá vốn & báo cáo', title: 'Giá vốn, chênh lệch cuối tháng & báo cáo', icon: FileText, perm: ['m:bao-cao'] },
-    { to: '/owner/cai-dat', label: 'Cài đặt (quản trị)', title: 'Cài đặt: công ty, người dùng & phân quyền', icon: Settings, perm: ['m:cai-dat', 'm:nhap-du-lieu', 'm:tong-quan'] },
-  ] },
-]
+/** Menu chính lấy từ src/areas (mục lớn). Cài đặt ở menu tài khoản góc phải. */
 const FILLED = new Set<LucideIcon>([House])
 const PageLoading = () => <div className="py-16 text-center text-muted text-sm" role="status">Đang tải…</div>
 
@@ -72,9 +48,13 @@ function OwnerShell() {
   useEffect(() => { setMobileOpen(false); setMenu(false) }, [loc.pathname])
   useEffect(() => { localStorage.setItem('txsx-collapsed', collapsed ? '1' : '0') }, [collapsed])
   useEffect(() => { installAudioUnlock(); autoRegisterPush() }, [])
-  const groups = useMemo(() => NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => n.perm.some((p) => can(s.tenant, user, p))) })).filter((g) => g.items.length), [s.tenant, user])
-  const flat = groups.flatMap((g) => g.items)
-  const cur = [...flat].reverse().find((n) => (n.end ? loc.pathname === n.to || loc.pathname === n.to + '/' : loc.pathname.startsWith(n.to))) ?? flat[0]
+  const items = useMemo(() => NAV_AREAS.filter((n) => n.perm.some((p) => can(s.tenant, user, p))), [s.tenant, user])
+  const flat = items
+  const hit = moduleOfPath(loc.pathname)
+  const area = areaOfPath(loc.pathname)
+  const cur = loc.pathname.startsWith('/owner/cai-dat') ? { label: 'Cài đặt', title: 'Cài đặt: công ty, người dùng & phân quyền' }
+    : hit ? { label: hit.module.label, title: hit.module.title }
+    : (area ?? flat[0])
   // Thông báo mới gửi tới tôi → chuông + rung theo mức độ
   const mine = noticeNotes(s, user)
   const seen = useRef(Date.now())
@@ -85,7 +65,8 @@ function OwnerShell() {
   const alertCount = mine.filter((n) => !n.read).length
   const home = flat[0]?.to ?? '/owner/cai-dat'
   const allowed = (perm: string[], el: React.ReactNode) => (perm.some((p) => can(s.tenant, user, p)) ? el : <Navigate to={home} replace />)
-  const P = (to: string) => NAV_GROUPS.flatMap((g) => g.items).find((n) => n.to === to)!.perm
+  const P = (to: string) => NAV_AREAS.find((n) => n.to === to)?.perm ?? ['m:tong-quan']
+  const Pm = (to: string) => SX_MODULES.find((m) => m.to === to)!.perm
 
   const side = (
     <aside className={`bg-navy text-white flex flex-col h-full transition-[width] duration-200 ${collapsed ? 'w-[60px]' : 'w-[212px] xl:w-[228px]'}`}>
@@ -95,18 +76,14 @@ function OwnerShell() {
         {collapsed && <button onClick={() => setCollapsed(false)} aria-label="Mở rộng menu" className="w-10 h-10 flex items-center justify-center rounded-full shrink-0"><Menu className="w-6 h-6" /></button>}
       </div>
       <nav className="flex-1 min-h-0 overflow-y-auto scroll-thin px-[5px] pb-2" aria-label="Menu chính">
-        {groups.map((g) => (
-          <div key={g.h} className="mb-1">
-            {g.h && (collapsed ? <div className="mx-3 my-2 border-t border-white/15" aria-hidden /> : <div className="nav-h">{g.h}</div>)}
-            <div className="space-y-[3px]">
-              {g.items.map((n) => { const b = n.badge?.(s) ?? 0; return (
-                <NavLink viewTransition key={n.to} to={n.to} end={n.end} title={n.label} className={({ isActive }) => `flex items-center gap-2.5 min-h-11 lg:min-h-[34px] xl:min-h-[38px] rounded-lg text-[13.5px] xl:text-[14px] leading-tight ${collapsed ? 'justify-center' : 'px-3 py-1'} ${isActive ? 'nav-on font-semibold' : 'text-white/90 hover:bg-white/8'}`}>
-                  <span className="relative shrink-0"><n.icon className="w-[18px] h-[18px]" fill={FILLED.has(n.icon) ? 'currentColor' : 'none'} fillOpacity={0.95} strokeWidth={FILLED.has(n.icon) ? 1.5 : 2} />{collapsed && b > 0 && <span className="absolute -top-1.5 -right-1.5 w-2.5 h-2.5 rounded-full bg-[#e0262d]" />}</span>
-                  {!collapsed && <span className="min-w-0 flex-1">{n.label}</span>}{!collapsed && b > 0 && <span className="nav-badge">{b > 99 ? '99+' : b}</span>}
-                </NavLink>) })}
-            </div>
-          </div>
-        ))}
+        <div className="space-y-[3px]">
+          {items.map((n) => (
+            <NavLink viewTransition key={n.to} to={n.to} end={n.end} title={n.label} className={({ isActive }) => { const on = isAreaNavOn(n, loc.pathname) || isActive; return `flex items-center gap-2.5 min-h-11 lg:min-h-[34px] xl:min-h-[38px] rounded-lg text-[13.5px] xl:text-[14px] leading-tight ${collapsed ? 'justify-center' : 'px-3 py-1'} ${on ? 'nav-on font-semibold' : 'text-white/90 hover:bg-white/8'}` }}>
+              <span className="relative shrink-0"><n.icon className="w-[18px] h-[18px]" fill={FILLED.has(n.icon) ? 'currentColor' : 'none'} fillOpacity={0.95} strokeWidth={FILLED.has(n.icon) ? 1.5 : 2} /></span>
+              {!collapsed && <span className="min-w-0 flex-1">{n.label}</span>}
+            </NavLink>
+          ))}
+        </div>
       </nav>
       <button onClick={() => setCollapsed(!collapsed)} className={`hidden lg:flex items-center gap-3 h-12 mb-2 text-[14px] text-white/90 ${collapsed ? 'justify-center' : 'px-4'}`}>{collapsed ? <ChevronRight className="w-5 h-5" /> : <><ChevronLeft className="w-5 h-5" />Thu gọn</>}</button>
     </aside>
@@ -132,7 +109,7 @@ function OwnerShell() {
               </button>
               {menu && <div className="glass pop absolute right-0 mt-2 w-60 rounded-2xl p-1.5 z-50 text-sm">
                 <div className="px-3 py-2 text-muted border-b border-line">{s.tenant.name}</div>
-                {can(s.tenant, user, 'm:cai-dat') && <button onClick={() => nav('/owner/cai-dat', { viewTransition: true })} className="w-full text-left px-3 min-h-11 rounded-xl hover:bg-bg">Cài đặt</button>}
+                {can(s.tenant, user, 'm:cai-dat') && <button onClick={() => nav('/owner/cai-dat', { viewTransition: true })} className="w-full text-left px-3 min-h-11 rounded-xl hover:bg-bg flex items-center gap-2"><Settings className="w-4 h-4" />Cài đặt (quản trị)</button>}
                 <button onClick={async () => { await logout(); nav('/login', { replace: true, viewTransition: true }) }} className="w-full text-left px-3 min-h-11 rounded-xl hover:bg-bg text-[#d9262c] flex items-center gap-2"><LogOut className="w-4 h-4" />Đăng xuất</button>
               </div>}
             </div>
@@ -140,20 +117,22 @@ function OwnerShell() {
         </div></header>
         {isDemo() && <div className="shrink-0 px-3 lg:px-[17px] py-1.5 text-[12.5px] bg-[color-mix(in_srgb,var(--warn)_14%,transparent)] text-ink" role="status">Bản demo: toàn bộ số liệu là <b>DỮ LIỆU MẪU</b>, chỉ nằm trên máy này, không gửi lên máy chủ.</div>}
         <main className="flex-1 min-h-0 overflow-auto scroll-thin px-3 lg:px-[17px] pb-24">
+          {hit && <div className="pt-2"><button type="button" onClick={() => nav(hit.area.to, { viewTransition: true })} className="inline-flex items-center gap-1.5 min-h-11 text-[13.5px] text-primary font-semibold"><ArrowLeft className="w-4 h-4" />{hit.area.label}</button></div>}
           <ErrorBoundary resetKey={loc.pathname}><Suspense fallback={<PageLoading />}><Routes>
             <Route index element={allowed(P('/owner'), <SxHome />)} />
-            <Route path="don-hang/*" element={allowed(P('/owner/don-hang'), <DonHangPage />)} />
-            <Route path="lenh-sx/*" element={allowed(P('/owner/lenh-sx'), <LenhPage />)} />
-            <Route path="ke-hoach/*" element={allowed(P('/owner/ke-hoach'), <KeHoachPage />)} />
-            <Route path="cong-doan/*" element={allowed(P('/owner/cong-doan'), <CongDoanPage />)} />
-            <Route path="kho-day/*" element={allowed(P('/owner/kho-day'), <KhoDayPage />)} />
-            <Route path="gia-cong/*" element={allowed(P('/owner/gia-cong'), <GiaCongPage />)} />
-            <Route path="thanh-pham/*" element={allowed(P('/owner/thanh-pham'), <ThanhPhamPage />)} />
-            <Route path="may-moc/*" element={allowed(P('/owner/may-moc'), <MayMocPage />)} />
-            <Route path="nhan-cong/*" element={allowed(P('/owner/nhan-cong'), <NhanCongPage />)} />
-            <Route path="chat-luong/*" element={allowed(P('/owner/chat-luong'), <QcPage />)} />
-            <Route path="bao-cao/*" element={allowed(P('/owner/bao-cao'), <BaoCaoPage />)} />
-            <Route path="cai-dat/*" element={allowed(P('/owner/cai-dat'), <SettingsHub />)} />
+            <Route path="san-xuat" element={allowed(P('/owner/san-xuat'), <AreaHub id="san-xuat" />)} />
+            <Route path="don-hang/*" element={allowed(Pm('/owner/don-hang'), <DonHangPage />)} />
+            <Route path="lenh-sx/*" element={allowed(Pm('/owner/lenh-sx'), <LenhPage />)} />
+            <Route path="ke-hoach/*" element={allowed(Pm('/owner/ke-hoach'), <KeHoachPage />)} />
+            <Route path="cong-doan/*" element={allowed(Pm('/owner/cong-doan'), <CongDoanPage />)} />
+            <Route path="kho-day/*" element={allowed(Pm('/owner/kho-day'), <KhoDayPage />)} />
+            <Route path="gia-cong/*" element={allowed(Pm('/owner/gia-cong'), <GiaCongPage />)} />
+            <Route path="thanh-pham/*" element={allowed(Pm('/owner/thanh-pham'), <ThanhPhamPage />)} />
+            <Route path="may-moc/*" element={allowed(Pm('/owner/may-moc'), <MayMocPage />)} />
+            <Route path="nhan-cong/*" element={allowed(Pm('/owner/nhan-cong'), <NhanCongPage />)} />
+            <Route path="chat-luong/*" element={allowed(Pm('/owner/chat-luong'), <QcPage />)} />
+            <Route path="bao-cao/*" element={allowed(Pm('/owner/bao-cao'), <BaoCaoPage />)} />
+            <Route path="cai-dat/*" element={allowed(['m:cai-dat', 'm:nhap-du-lieu', 'm:tong-quan'], <SettingsHub />)} />
             <Route path="*" element={<Navigate to={home} replace />} />
           </Routes></Suspense></ErrorBoundary>
         </main>

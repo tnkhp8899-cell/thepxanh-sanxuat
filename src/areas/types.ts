@@ -1,0 +1,28 @@
+import type { LucideIcon } from 'lucide-react'
+
+/** Một ô / trang con trong mục lớn (khu vực). */
+export interface AreaModule {
+  to: string
+  label: string
+  title: string
+  desc: string
+  icon: LucideIcon
+  perm: string[]
+  group: string
+}
+
+/** Mục lớn trên menu (khu vực). Thêm mục mới: khai báo trong areas/index.ts + file danh sách con. */
+export interface Area {
+  id: string
+  to: string
+  label: string
+  title: string
+  icon: LucideIcon
+  /** Quyền để thấy mục trên menu. Hub: gộp quyền các module con. */
+  perm: string[]
+  /** false = chưa hiện trên menu (giữ chỗ cho mục sắp có). */
+  enabled: boolean
+  soon?: boolean
+  end?: boolean
+  modules?: AreaModule[]
+}

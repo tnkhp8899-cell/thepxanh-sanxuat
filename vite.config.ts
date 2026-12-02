@@ -32,7 +32,7 @@ export default defineConfig({
       // auto-call updateServiceWorker(true) once the gate is clear (no button).
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['robots.txt', 'theme-init.js', 'brand-mark.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon.png', 'icon.svg'],
+      includeAssets: ['robots.txt', 'theme-init.js', 'brand-mark.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon.png'],
       manifest: {
         name: 'Thép Xanh – Quản lý sản xuất',
         short_name: 'Thép Xanh SX',
@@ -44,10 +44,10 @@ export default defineConfig({
         background_color: '#ffffff',
         theme_color: '#0b2a5b',
         icons: [
-          { src: 'icon-192.png?v=4', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png?v=4', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-maskable-192.png?v=4', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-          { src: 'icon-maskable-512.png?v=4', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-192.png?v=5', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png?v=5', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-maskable-192.png?v=5', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-maskable-512.png?v=5', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

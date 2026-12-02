@@ -7,15 +7,15 @@ bỏ các module xe khỏi menu, thay bằng module sản xuất. Stack: React 1
 > Mọi số liệu trên giao diện hiện là **DỮ LIỆU MẪU** (có băng ghi rõ trên từng trang). Đăng nhập + API sản xuất ở máy chủ là thật.
 
 ## Module (menu)
-Tổng quan · Đơn hàng & khách (sale cố định lúc bán) · Lệnh sản xuất (+ báo sản lượng ca, tự tách tiêu hao) · Kế hoạch sản xuất ·
-Quy cách & định mức (công đoạn cấu hình được, mã lưới hàn) · Kho dây & NVL (theo mã dây, giá BQ di động, gộp theo loại mạ) ·
-Dây gia công (sổ riêng từng khách) · Thành phẩm (giao hàng, xuất file hoá đơn) · Máy móc & bảo trì · Nhân công & ca · Chất lượng (QC) ·
-Giá vốn & báo cáo (chênh lệch lương/điện cuối tháng) · Cài đặt (quản trị: công ty, người dùng & phân quyền).
+Menu chính hai mục lớn: **Tổng quan** và **Sản Xuất Rọ Đá** (hub lưới ô; mọi việc rọ đá nằm trong mục này). Cài đặt/quản trị ở menu tài khoản. Sau này thêm mục lớn ngang hàng (đã khai báo, chưa hiện): Nhập khẩu, Sale bán hàng — cách thêm: `docs/MAP.md`.
+
+Trong Sản Xuất Rọ Đá: Đơn hàng & khách · Lệnh sản xuất · Kế hoạch · Quy cách & định mức · Kho dây & NVL ·
+Dây gia công · Thành phẩm · Máy móc & bảo trì · Nhân công & ca · Chất lượng (QC) · Giá vốn & báo cáo.
 Mẫu in: phiếu xuất kho kiêm biên bản giao hàng, phiếu nhập kho, phiếu trả hàng gia công (`/in/<loại>/<số>`).
 Danh sách chức năng đề xuất + ưu tiên: `docs/DE-XUAT-CHUC-NANG.md`.
 
 ## Cấu trúc
-- `src/modules/<ten>/` – mỗi module: trang (`index.tsx`), khách API (`api.ts`), kiểu (`types.ts`). Dùng chung: `src/modules/_shared/`. Khuôn thêm module: `src/modules/_khuon/`. Bản đồ mã: `docs/MAP.md`, quy ước: `AGENTS.md`.
+- `src/areas/` – mục lớn (khu vực) trên menu: `index.ts` + `src/areas/<ten>.ts`. `src/modules/<ten>/` – ô con: trang, khách API, kiểu. Khuôn: `src/modules/_khuon/`. Bản đồ mã: `docs/MAP.md`, quy ước: `AGENTS.md`.
 - `shared/sx-logic.js` – quy tắc nghiệp vụ dùng chung máy chủ + giao diện (BQ di động, tách tiêu hao, sổ gia công, chênh lệch cuối tháng, mã lưới hàn, sale của đơn).
 - `server/api.js` – đăng nhập, phiên, người dùng, đồng bộ (từ khung gốc; đăng nhập nhận SĐT **hoặc tên đăng nhập**). `server/sx.js` – API `/api/sx/*`.
 - `server/migrations/` – `0001_base.sql` (bảng nền), `0002_sanxuat.sql` (bảng sản xuất), `0003_seed_admin.sql` (tài khoản quản trị, mật khẩu chỉ ở dạng băm).
@@ -46,10 +46,11 @@ npm run build              # tsc + vite build + assert-clean → dist/ (base /th
 Yêu cầu Node ≥ 24 (dùng `node:sqlite`). Ví dụ:
 ```bash
 cd server-node
-APP_MODE=app WORKER_MODULE=/opt/thepxanh-sx/server/api.js PREFIX=/thepxanh PORT=3820 HOST=127.0.0.1 \
+APP_MODE=app WORKER_MODULE=/opt/thepxanh-sx/server/api.js PREFIX=/thepxanh PORT=3821 HOST=127.0.0.1 \
 DATA_DIR=/var/lib/thepxanh-sx BACKUP_DIR=/var/backups/thepxanh-sx node server.mjs
 ```
-Lần đầu: áp `server/migrations/*.sql` theo thứ tự vào `$DATA_DIR/db.sqlite` (xem `scripts/api-local.mjs`). Nginx: `location /thepxanh/api/ { proxy_pass http://127.0.0.1:3820; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-Proto $scheme; }`, phần tĩnh trỏ vào `dist/` với `try_files $uri $uri/ /thepxanh/index.html;` và cùng bộ header bảo mật như `.htaccess`.
+Lần đầu: áp `server/migrations/*.sql` theo thứ tự vào `$DATA_DIR/db.sqlite` (xem `scripts/api-local.mjs`). Nginx: `location /thepxanh/api/ { proxy_pass http://127.0.0.1:3821; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-Proto $scheme; }`, phần tĩnh trỏ vào `dist/` với `try_files $uri $uri/ /thepxanh/index.html;` và cùng bộ header bảo mật như `.htaccess`.
+Máy dev vẫn dùng cổng **3820** (`npm run api:local`). Trên VPS cổng **3821** vì 3820 đã dùng cho dịch vụ khác. Deploy: `bash /workspace/vps-deploy-thepxanh/deploy.sh`.
 
 ## Bảo mật đã áp
 Không bí mật ở client (chỉ biến `VITE_API`, `VITE_DEMO`, `VITE_BASE`); không source map; tên file build trung tính; không còn script inline (CSP `script-src 'self'`);
@@ -60,8 +61,7 @@ Không có id D1/R2/KV hay URL máy chủ của app xe trong thư mục này (kh
 - Phân tích 2 file Excel quy trình (chưa nhận được file trên máy) → khớp lược đồ, định mức, công thức giá vốn (`docs/PHAN-TICH-EXCEL.md`).
 - Nối giao diện các trang sản xuất vào API `/api/sx/*` (hiện giao diện dùng dữ liệu mẫu cục bộ; API đã chạy và có kiểm thử).
 - Nạp từ Excel; màn hình công nhân; mẫu in hoàn chỉnh theo mẫu công ty; định dạng file xuất hoá đơn theo phần mềm đang dùng.
-- Logo: đang dùng biểu tượng của khung gốc; có sẵn `brand-src/thepxanh-mark-full.png` để thay.
-- Mã xe cũ vẫn nằm trong `src/modules/*` (không hiện trên menu) để typecheck; dọn dần khi không cần tái dùng.
+- Logo Thép Xanh (từ `brand-src/thepxanh-mark-full.png`) dùng cho header, đăng nhập, favicon và icon PWA. Sinh lại: `python3 brand-src/make_icons.py`.
 
 ## Cần anh Phong quyết định
 1. Máy chủ chạy ở đâu: VPS (server-node, nginx) hay Cloudflare (Worker + D1 + R2 **riêng**, cần tạo mới)?

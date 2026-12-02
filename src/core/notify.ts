@@ -57,7 +57,7 @@ export async function systemNotify(n: Pick<Notice, 'title' | 'body' | 'level' | 
   if (!getPrefs().push || typeof Notification === 'undefined' || Notification.permission !== 'granted') return
   if (document.visibilityState === 'visible' && n.level === 'thuong') return
   const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined)
-  const opt: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = { body: n.body, tag: n.title, icon: import.meta.env.BASE_URL + 'icon-192.png?v=4', badge: import.meta.env.BASE_URL + 'icon-192.png?v=4', vibrate: LEVEL[n.level].vib, requireInteraction: n.level === 'khan', data: { to: n.to }, silent: inQuiet() && n.level !== 'khan' }
+  const opt: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = { body: n.body, tag: n.title, icon: import.meta.env.BASE_URL + 'icon-192.png?v=5', badge: import.meta.env.BASE_URL + 'icon-192.png?v=5', vibrate: LEVEL[n.level].vib, requireInteraction: n.level === 'khan', data: { to: n.to }, silent: inQuiet() && n.level !== 'khan' }
   if (reg) await reg.showNotification(`${LEVEL[n.level].label}: ${n.title}`, opt).catch(() => {})
   else new Notification(n.title, opt)
 }
