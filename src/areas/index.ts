@@ -1,11 +1,12 @@
 // Một file cấu hình mọi "mục lớn" (khu vực) trên menu. Tổng quan là trang; các mục còn lại là hub + ô con.
-import { Factory, FileBadge, House, Landmark, Receipt, Settings, Ship, Store, UsersRound, Warehouse } from 'lucide-react'
+import { Factory, FileBadge, House, Radar, Landmark, Receipt, Settings, Ship, Store, UsersRound, Warehouse } from 'lucide-react'
 import { SX_MODULES } from './san-xuat'
 import { NK_MODULES } from './nhap-khau'
 import { SALE_MODULES } from './sale'
 import { NS_MODULES } from './nhan-su'
 import { TC_MODULES } from './tai-chinh'
 import { KHO_MODULES, CD_MODULES } from './he-thong'
+import { GS_MODULES } from './giam-sat'
 import type { Area, AreaModule } from './types'
 import { MODULES_CAM } from '../modules/registry'
 import { NGANH } from '../../shared/nganh/index.js'
@@ -15,10 +16,11 @@ export type { Area, AreaModule }
 
 const perms = (mods: AreaModule[]) => [...new Set(mods.flatMap((m) => m.perm))]
 
-// Thứ tự menu (anh Phong): Tổng quan, Nhân sự, Tài chính, Thuế & hoá đơn, Sale, Nhập khẩu, Kho chung, Hồ sơ pháp lý, Sản xuất Rọ đá, Cài đặt chung.
+// Thứ tự menu (anh Phong): Tổng quan, (Giám sát – màn chỉ huy, đợt giám sát), Nhân sự, Tài chính, Thuế & hoá đơn, Sale, Nhập khẩu, Kho chung, Hồ sơ pháp lý, Sản xuất Rọ đá, Cài đặt chung.
 // tang 'mang' + nganh = hạng mục kinh doanh (business unit): người chỉ thuộc hạng mục khác không thấy mục đó.
 const AREAS_GOC: Area[] = [
   { id: 'tong-quan', to: '/owner', label: 'Tổng quan', title: 'Tổng quan', icon: House, end: true, enabled: true, perm: ['m:tong-quan'] },
+  { id: 'giam-sat', to: '/owner/giam-sat', label: 'Giám sát', title: 'Giám sát: màn chỉ huy, duyệt nhiều cấp, cảnh báo, nhật ký', icon: Radar, enabled: true, tang: 'chung', modules: GS_MODULES, perm: perms(GS_MODULES) },
   { id: 'nhan-su', to: '/owner/nhan-su', label: 'Nhân sự', title: 'Nhân sự toàn công ty', icon: UsersRound, enabled: true, tang: 'chung', modules: NS_MODULES, perm: perms(NS_MODULES) },
   { id: 'tai-chinh', to: '/owner/tai-chinh', label: 'Tài chính', title: 'Tài chính: lãi lỗ, đầu tư, thu chi, khách & NCC', icon: Landmark, enabled: true, tang: 'chung', modules: TC_MODULES, perm: perms(TC_MODULES) },
   { id: 'thue', to: '/owner/thue', label: 'Thuế & hoá đơn', title: 'Thuế & hoá đơn', icon: Receipt, enabled: false, soon: true, tang: 'chung', perm: ['m:thu-chi'] },   // đợt Thuế (sau giám sát)

@@ -47,6 +47,7 @@ const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element>> 
   'luong': lazy(() => import('../../modules/luong')),
   'ung-tien': lazy(() => import('../../modules/ung-tien')),
   'ket-qua': lazy(() => import('../../modules/ket-qua')),
+  'kiem-soat': lazy(() => import('../../modules/kiem-soat')),
   'dau-tu': lazy(() => import('../../modules/dau-tu')),
   'nk-lo': lazy(() => import('../../modules/nk-lo')),
   'phan-quyen': lazy(() => import('../../modules/phan-quyen')),

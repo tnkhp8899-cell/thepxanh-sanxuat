@@ -9,6 +9,7 @@ import { sqlQuaNv, sqlCot } from './pham-vi.js'
 import { sqlNvMang } from './quyen.js'
 import { vnd, kgT } from './dinh-dang.js'
 import { giaThanh, aiLamGi } from './gia-thanh.js'
+import { theTrangGiamSat } from './giam-sat.js'
 export const TRANG_TAB = new Set(['bao-cao/gia-thanh', 'bao-cao/ai-lam-gi'])
 
 /** trang → [mục quyền, nhóm chi-so, khoá thẻ lấy từ chi-so] */
@@ -19,7 +20,7 @@ const TRANG = {
   'khach-hang': ['khach-hang', 'tai-chinh', ['cong-no']], ncc: ['ncc', 'tai-chinh', ['phai-tra']], 'nk-lo': ['nhap-khau', 'nhap-khau', ['nk-lo']],
   'kho-day': ['kho-day', 'san-xuat', ['ton-day']], 'gia-cong': ['gia-cong', 'san-xuat', ['gia-cong']], 'lenh-sx': ['lenh-sx', 'san-xuat', ['lenh', 'san-luong']],
   'ke-hoach': ['lenh-sx', 'san-xuat', ['lenh', 'san-luong']], 'don-hang': ['don-hang', 'san-xuat', ['don']], 'thanh-pham': ['thanh-pham', 'san-xuat', ['ton-tp']],
-  'may-moc': ['may-moc', 'san-xuat', ['may']], 'chat-luong': ['chat-luong', 'san-xuat', ['qc']], 'danh-muc-hang': ['danh-muc-hang', null, []], 'cong-doan': ['cong-doan', null, []],
+  'may-moc': ['may-moc', 'san-xuat', ['may']], 'chat-luong': ['chat-luong', 'san-xuat', ['qc']], 'danh-muc-hang': ['danh-muc-hang', null, []], 'cong-doan': ['cong-doan', null, []], 'giam-sat': ['giam-sat', null, []], 'kiem-soat': ['giam-sat', null, []],
 }
 export const TRANG_SO = Object.keys(TRANG)
 const MAU_ICON = { xanh: 'xanh', vang: 'cam', do: 'do', xam: 'xam' }
@@ -31,6 +32,7 @@ export async function trangSo(env, ctx, q, trang, ng) {
   if (d[1]) for (const t of await chiSo(env, ctx, q, d[1], ng)) if (d[2].includes(t.k)) add({ ...t, icon: t.icon || MAU_ICON[t.mau] || 'lam' })
   const ngOk = !pv || pv.includes(ng), [fn, an] = pv ? sqlNvMang(pv, 'sx_nhan_vien') : ['1=1', []], [fc, ac] = sqlQuaNv(pv, 'nhan_vien_id')
   const th1 = `${th.slice(5)}/${th.slice(0, 4)}`
+  if (trang === 'giam-sat' || trang === 'kiem-soat') return theTrangGiamSat(env, ctx, q, hom)
   switch (trang) {
     case 'nhan-vien': {
       const r = await one(env, `SELECT SUM(active=1) AS lam, SUM(active=0) AS nghi, SUM(active=1 AND user_id IS NOT NULL) AS app, SUM(active=1 AND (sdt IS NULL OR sdt='')) AS thieu, SUM(active=1 AND substr(ngay_vao,1,7)=?) AS moi FROM sx_nhan_vien WHERE tenant_id=? AND deleted=0 AND ${fn}`, th, tid, ...an)

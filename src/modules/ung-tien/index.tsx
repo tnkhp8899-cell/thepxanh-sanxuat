@@ -12,7 +12,7 @@ const TT: Record<string, [string, string]> = { cho: ['Chờ duyệt', 'pill-warn
 export default function UngTienPage() {
   const { items, loading, err, reload } = useSx<Row>('ung-tien'), nv = useOpts('nhan-vien'), quy = useOpts('quy')
   const [moi, setMoi] = useState(false), [chi, setChi] = useState<Row | null>(null), [qid, setQ] = useState(''), [ngay, setNgay] = useState(today())
-  const act = async (r: Row, a: 'duyet' | 'tu-choi') => { try { await sx.postPath(`ung-tien/${r.id}/${a}`, {}); toast(a === 'duyet' ? 'Đã duyệt' : 'Đã từ chối'); refreshAll() } catch (e) { toast(explainError(e), 'err') } }
+  const act = async (r: Row, a: 'duyet' | 'tu-choi') => { try { const x = await sx.postPath<Row>(`ung-tien/${r.id}/${a}`, {}); toast(a === 'tu-choi' ? 'Đã từ chối' : x.xong === false ? 'Đã duyệt cấp này – chờ cấp sau (Giám sát › Duyệt)' : 'Đã duyệt'); refreshAll() } catch (e) { toast(explainError(e), 'err') } }
   const doChi = async () => { if (!chi || !qid) return toast('Chọn quỹ chi', 'err'); try { await sx.postPath(`ung-tien/${chi.id}/chi`, { quy_id: qid, ngay }); toast('Đã chi – đã sinh phiếu chi, sẽ trừ vào lương'); setChi(null); refreshAll() } catch (e) { toast(explainError(e), 'err') } }
   return <><div className="pt-2"><StatRow trang="ung-tien" /></div><Live text="Đã chi → trừ vào lương của tháng trừ (tháng đã chốt lương thì sang tháng sau)." />
     <Toolbar><button type="button" className="btn-primary btn-md" onClick={() => setMoi(true)}><Plus className="w-4 h-4" />Lập phiếu ứng hộ</button></Toolbar>

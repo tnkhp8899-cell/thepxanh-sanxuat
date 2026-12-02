@@ -7,6 +7,8 @@ import { chuanHoaThongBao } from '../shared/thong-bao.js'
 import { CAU_HINH_MANG } from '../shared/kqkd.js'
 import { sqlQuaNv } from './pham-vi.js'
 import { rid, one, all, str } from './db.js'
+import { coDacBiet } from '../shared/quyen.js'
+import { LUONG_NV } from './quyen.js'
 import { baoSanLuong } from './kho.js'
 import { taoDuyet } from './luong.js'
 import { toiHoSo } from './nv-ho-so.js'
@@ -73,9 +75,20 @@ export async function nsRoute(req, env, ctx, m, name, id, body, url, J, E) {
     const items = []; for (const nv of nvs) items.push({ nhan_vien_id: nv.id, ma: nv.ma, ten: nv.ten, bo_phan: nv.bo_phan, ...(await luongThang(env, tid, nv, th, cfg)), dong_sl: undefined })
     return J(req, { thang: th, items, ky: await one(env, 'SELECT * FROM sx_ky_luong WHERE tenant_id=? AND thang=?', tid, th) })
   }
-  if (name === 'nhat-ky' && m === 'GET') {   // xem nhật ký (chỉ đọc) — màn xem đầy đủ làm ở đợt giám sát
-    const bang = url.searchParams.get('bang')
-    return J(req, { items: await all(env, `SELECT * FROM sx_nhat_ky WHERE tenant_id=?${bang ? ' AND bang=?' : ''} ORDER BY at DESC LIMIT 200`, tid, ...(bang ? [bang] : [])) })
+  if (name === 'nhat-ky' && m === 'GET') {   // xem nhật ký (chỉ đọc – trigger chặn sửa/xoá): lọc bảng, người, hành động, đối tượng, khoảng ngày (giờ VN)
+    const p = url.searchParams, w = [], a = [tid]
+    const ngayMs = (d, cuoi) => Date.parse(d + (cuoi ? 'T23:59:59.999+07:00' : 'T00:00:00+07:00'))
+    if (p.get('bang')) { w.push('k.bang=?'); a.push(p.get('bang')) }
+    if (p.get('user_id')) { w.push('k.user_id=?'); a.push(p.get('user_id')) }
+    if (p.get('hanh_dong')) { w.push('k.hanh_dong=?'); a.push(p.get('hanh_dong')) }
+    if (p.get('doi_tuong_id')) { w.push('k.doi_tuong_id=?'); a.push(p.get('doi_tuong_id')) }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.get('tu') || '')) { w.push('k.at>=?'); a.push(ngayMs(p.get('tu'))) }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.get('den') || '')) { w.push('k.at<=?'); a.push(ngayMs(p.get('den'), true)) }
+    if (p.get('q')) { w.push('(k.truoc LIKE ? OR k.sau LIKE ?)'); a.push('%' + p.get('q').slice(0, 60) + '%', '%' + p.get('q').slice(0, 60) + '%') }
+    const items = await all(env, `SELECT k.*, u.name AS ten_nguoi FROM sx_nhat_ky k LEFT JOIN users u ON u.id=k.user_id WHERE k.tenant_id=?${w.map((x) => ' AND ' + x).join('')} ORDER BY k.at DESC LIMIT 500`, ...a)
+    const bo = coDacBiet(ctx.q, 'xem-luong') ? [] : LUONG_NV   // ẩn cột lương trong nhật ký khi không có quyền
+    const an = (j) => { if (!j || !bo.length) return j; try { const o = JSON.parse(j); for (const k of bo) if (k in o) o[k] = '•••'; return JSON.stringify(o) } catch { return j } }
+    return J(req, { items: items.map((r) => ({ ...r, truoc: an(r.truoc), sau: an(r.sau) })) })
   }
   if (name !== 'toi') return null
   // ===== App nhân viên: chỉ dữ liệu của chính mình =====

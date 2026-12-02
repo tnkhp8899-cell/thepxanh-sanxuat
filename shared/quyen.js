@@ -13,7 +13,7 @@ export const MUC = [
   ['luong', 'Lương, thưởng / phạt', 'Nhân sự', 'xtso'], ['ung-tien', 'Ứng tiền', 'Nhân sự', 'xtsod'], ['cai-dat-ns', 'Ca, xưởng, đơn giá, cấu hình lương', 'Nhân sự', 'xts'],
   ['khach-hang', 'Khách hàng', 'Khách, NCC & tài chính', 'xtso'], ['ncc', 'Nhà cung cấp', 'Khách, NCC & tài chính', 'xtso'], ['thu-chi', 'Thu chi, sổ quỹ, công nợ', 'Khách, NCC & tài chính', 'xtsod'],
   ['danh-muc-hang', 'Danh mục mã hàng', 'Khách, NCC & tài chính', 'xtso'], ['tham-so', 'Tham số, định mức chi phí, hoá đơn', 'Khách, NCC & tài chính', 'xs'],
-  ['nhat-ky', 'Nhật ký thao tác', 'Giám sát', 'x'],
+  ['giam-sat', 'Màn chỉ huy, cảnh báo nhập liệu, danh sách duyệt', 'Giám sát', 'x'], ['nhat-ky', 'Nhật ký thao tác', 'Giám sát', 'x'],
   ...MUC_THEM,   // module cắm thêm (shared/mo-dun.js)
 ]
 export const DAC_BIET = [['xem-luong', 'Xem lương (số tiền)'], ['xem-gia-von', 'Xem giá vốn, giá mua, lãi lỗ'], ['sua-sale-don', 'Sửa NV bán (sale) trên đơn'], ['khoa-so', 'Khoá sổ tháng / chốt lương']]
@@ -22,8 +22,8 @@ const pick = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v =
 /** Vai trò mẫu (tạo sẵn cho mỗi công ty; chủ sửa được). co_so: kiểu đăng nhập (driver = app công nhân /nv). */
 export const VAI_TRO_MAU = [
   { ma: 'giam-doc', ten: 'Giám đốc', co_so: 'manager', quyen: { m: { ...ALL }, d: DAC_BIET.map((x) => x[0]) } },   // mang không khai = mọi hạng mục
-  { ma: 'ke-toan', ten: 'Kế toán', co_so: 'accountant', quyen: { m: pick({ 'tong-quan': 'x', 'dau-tu': '*', 'don-hang': 'xts', 'lenh-sx': 'x', 'cong-doan': 'x', 'kho-day': 'x', 'gia-cong': 'x', 'thanh-pham': 'xts', 'bao-cao': '*', 'nhap-khau': '*', 'nhan-vien': 'xts', 'cham-cong': 'xts', luong: '*', 'ung-tien': '*', 'khach-hang': '*', ncc: '*', 'thu-chi': '*', 'danh-muc-hang': 'x', 'tham-so': '*' }), d: ['xem-luong', 'xem-gia-von', 'sua-sale-don', 'khoa-so'] } },
-  { ma: 'quan-doc', ten: 'Quản đốc', co_so: 'dispatcher', quyen: { m: pick({ 'tong-quan': 'x', 'don-hang': 'x', 'lenh-sx': '*', 'ke-hoach': 'x', 'cong-doan': 'xts', 'kho-day': 'x', 'gia-cong': 'x', 'thanh-pham': 'xt', 'may-moc': '*', 'chat-luong': '*', 'nhan-vien': 'x', 'giao-viec': '*', 'cham-cong': 'x', 'danh-muc-hang': 'x' }), d: [] } },
+  { ma: 'ke-toan', ten: 'Kế toán', co_so: 'accountant', quyen: { m: pick({ 'tong-quan': 'x', 'giam-sat': 'x', 'dau-tu': '*', 'don-hang': 'xts', 'lenh-sx': 'x', 'cong-doan': 'x', 'kho-day': 'x', 'gia-cong': 'x', 'thanh-pham': 'xts', 'bao-cao': '*', 'nhap-khau': '*', 'nhan-vien': 'xts', 'cham-cong': 'xts', luong: '*', 'ung-tien': '*', 'khach-hang': '*', ncc: '*', 'thu-chi': '*', 'danh-muc-hang': 'x', 'tham-so': '*' }), d: ['xem-luong', 'xem-gia-von', 'sua-sale-don', 'khoa-so'] } },
+  { ma: 'quan-doc', ten: 'Quản đốc', co_so: 'dispatcher', quyen: { m: pick({ 'tong-quan': 'x', 'giam-sat': 'x', 'don-hang': 'x', 'lenh-sx': '*', 'ke-hoach': 'x', 'cong-doan': 'xts', 'kho-day': 'x', 'gia-cong': 'x', 'thanh-pham': 'xt', 'may-moc': '*', 'chat-luong': '*', 'nhan-vien': 'x', 'giao-viec': '*', 'cham-cong': 'x', 'danh-muc-hang': 'x' }), d: [] } },
   { ma: 'thu-kho', ten: 'Thủ kho', co_so: 'accountant', quyen: { m: pick({ 'tong-quan': 'x', 'don-hang': 'x', 'lenh-sx': 'x', 'kho-day': 'xts', 'gia-cong': 'xts', 'thanh-pham': 'xts', 'khach-hang': 'x', ncc: 'x', 'danh-muc-hang': 'xts' }), d: [] } },
   { ma: 'sale', ten: 'Sale', co_so: 'dispatcher', quyen: { m: pick({ 'tong-quan': 'x', 'don-hang': 'xts', 'lenh-sx': 'x', 'thanh-pham': 'x', 'khach-hang': 'xts', 'danh-muc-hang': 'x' }), d: [] } },
   { ma: 'cong-nhan', ten: 'Công nhân', co_so: 'driver', quyen: { m: {}, d: [] } },

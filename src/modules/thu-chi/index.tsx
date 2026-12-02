@@ -6,6 +6,7 @@ import { DataTable, Field, Toolbar } from '../../ui/ops'
 import { num, viDate, todayISO } from '../../core/format'
 import { CrudTab, FormSheet, Live, Loader, nameOf, today, useOpts, useSx, type Row, maTuCap } from '../_shared/crud'
 import { sx, getNganh } from '../../core/sx-api'
+import { toast } from '../../ui/kit'
 import { HANG_MUC } from '../../../shared/kqkd.js'
 import { MANG_CHUNG, MANG_OPTS, tenMang } from '../../core/mang'
 
@@ -42,6 +43,6 @@ function Phieu() {
     <FormSheet open={!!loai} title={loai === 'thu' ? 'Phiếu thu' : 'Phiếu chi'} init={{ ngay: today(), hang_muc: loai === 'thu' ? 'thu-khach' : 'chi-ncc', quy_id: q[0]?.v, mang: getNganh() }} onClose={() => setLoai(null)} submitLabel="Ghi phiếu"
       fields={[{ k: 'ngay', label: 'Ngày', type: 'date', req: true }, { k: 'hang_muc', label: 'Khoản mục', type: 'select', opts: hm, req: true }, { k: 'quy_id', label: 'Quỹ', type: 'select', opts: q, req: true }, { k: 'mang', label: 'Thuộc hạng mục', type: 'select', opts: mangTc(), req: true, hint: 'Chung = chi phí văn phòng, điện, xe… chia cho các hạng mục theo %' }, { k: 'so_tien', label: 'Số tiền (đ)', type: 'number', req: true },
         ...(loai === 'thu' ? [{ k: 'khach_id', label: 'Khách', type: 'select' as const, opts: kh }, { k: 'don_id', label: 'Đơn hàng', type: 'select' as const, opts: dh }] : [{ k: 'ncc_id', label: 'Nhà cung cấp', type: 'select' as const, opts: ncc }]), { k: 'thang', label: 'Thuộc tháng', type: 'month' }, { k: 'noi_dung', label: 'Nội dung', full: true }]}
-      onSubmit={(b) => sx.postPath('thu-chi', { ...b, loai })} />
+      onSubmit={async (b) => { const r = await sx.postPath<Row>('thu-chi', { ...b, loai }); if (r?.cho_duyet) setTimeout(() => toast(r.thong_bao), 60) }} />   {/* chi từ ngưỡng → đề nghị chi chờ duyệt (Giám sát › Duyệt) */}
   </>
 }

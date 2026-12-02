@@ -1,5 +1,6 @@
 // Lương & ứng tiền (tầng chung): chốt lương tháng → bảng lương (bản chụp) + phiếu chi lương tự sinh; duyệt / chi ứng tiền.
 // Quyền: xem cần mục "luong"/"ung-tien" + đặc biệt "xem-luong"; chốt / mở kỳ lương cần "khoa-so"; duyệt/chi ứng cần quyền Duyệt.
+import { taoYeuCau, buocDuyet } from './duyet.js'
 import { rid, one, all, str } from './db.js'
 import { nhatKy } from './audit.js'
 import { ghiThuChi } from './thu-chi.js'
@@ -11,11 +12,8 @@ const thangSau = (th) => { const [y, m] = th.split('-').map(Number); return m ==
 const kyChot = async (env, tid, th) => (await one(env, 'SELECT trang_thai FROM sx_ky_luong WHERE tenant_id=? AND thang=?', tid, th))?.trang_thai === 'chot'
 /** Yêu cầu duyệt dùng chung (sx_duyet) — đợt giám sát sẽ thêm nhiều cấp. */
 export async function taoDuyet(env, ctx, loai, bang, id, soTien, lyDo) {
-  await env.DB.prepare('INSERT INTO sx_duyet(id,tenant_id,loai,bang,doi_tuong_id,so_tien,ly_do,cap,cap_can,trang_thai,nguoi_tao,lich_su,updated_at) VALUES(?,?,?,?,?,?,?,0,1,\'cho\',?,\'[]\',?)')
-    .bind(rid(), ctx.tid, loai, bang, id, soTien, lyDo || null, ctx.me.id, ctx.now).run()
+  return taoYeuCau(env, ctx, { loai, bang, doi_tuong_id: id, so_tien: soTien, ly_do: lyDo })   // số cấp theo số tiền (server/duyet.js)
 }
-const ketDuyet = (env, ctx, bang, id, kq, ghiChu) => env.DB.prepare("UPDATE sx_duyet SET trang_thai=?, cap=1, lich_su=json_insert(COALESCE(lich_su,'[]'),'$[#]',json_object('cap',1,'user_id',?,'ket_qua',?,'at',?,'ghi_chu',?)), updated_at=? WHERE tenant_id=? AND bang=? AND doi_tuong_id=? AND trang_thai='cho'")
-  .bind(kq, ctx.me.id, kq, ctx.now, ghiChu || null, ctx.now, ctx.tid, bang, id).run()
 
 export async function luongRoute(req, env, ctx, m, name, id, act, body, J, E) {
   const { tid, now, me } = ctx
@@ -33,14 +31,12 @@ export async function luongRoute(req, env, ctx, m, name, id, act, body, J, E) {
     }
     const [fu, au] = sqlQuaNv(ctx.pv, 'nhan_vien_id')
     const u = await one(env, `SELECT * FROM sx_ung_tien WHERE tenant_id=? AND id=? AND deleted=0${fu}`, tid, id, ...au); if (!u) return E(req, 'Không tìm thấy phiếu ứng', 404)
-    if (act === 'duyet' || act === 'tu-choi') {
+    if (act === 'duyet' || act === 'tu-choi') {   // một bước duyệt; đủ cấp mới chuyển 'duyet' (server/duyet.js)
       if (u.trang_thai !== 'cho') return E(req, 'Phiếu không ở trạng thái chờ duyệt', 409)
-      let th = /^\d{4}-\d{2}$/.test(String(body.thang_tru || '')) ? body.thang_tru : u.thang_tru || u.ngay.slice(0, 7)
-      while (act === 'duyet' && (await kyChot(env, tid, th))) th = thangSau(th)   // tháng đã chốt lương → trừ tháng sau
-      await env.DB.prepare('UPDATE sx_ung_tien SET trang_thai=?, thang_tru=?, nguoi_duyet=?, duyet_at=?, ghi_chu_duyet=?, updated_at=? WHERE id=?').bind(act === 'duyet' ? 'duyet' : 'tu-choi', th, me.id, now, str(body.ghi_chu, 200) || null, now, id).run()
-      await ketDuyet(env, ctx, 'ung-tien', id, act === 'duyet' ? 'duyet' : 'tu-choi', str(body.ghi_chu, 200))
-      const item = await one(env, 'SELECT * FROM sx_ung_tien WHERE id=?', id); await nhatKy(env, ctx, 'ung-tien', id, act, u, item)
-      return J(req, { item })
+      let d = await one(env, "SELECT id FROM sx_duyet WHERE tenant_id=? AND bang='ung-tien' AND doi_tuong_id=? AND trang_thai='cho' AND deleted=0", tid, id)
+      if (!d) d = await taoYeuCau(env, { ...ctx, me: { id: u.nguoi_tao || 'he-thong' } }, { loai: 'ung-luong', bang: 'ung-tien', doi_tuong_id: id, so_tien: u.so_tien, ly_do: u.ly_do })
+      const r = await buocDuyet(env, ctx, ctx.q, d.id, act, str(body.ghi_chu, 200)); if (r.err) return E(req, r.err, r.status || 400)
+      return J(req, { item: await one(env, 'SELECT * FROM sx_ung_tien WHERE id=?', id), duyet: r.item, xong: r.xong })
     }
     if (act === 'chi') {
       if (u.trang_thai !== 'duyet') return E(req, 'Chỉ chi được phiếu đã duyệt', 409)

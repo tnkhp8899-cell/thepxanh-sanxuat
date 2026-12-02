@@ -114,3 +114,8 @@ Dev: API `cong.apiDev` (3820), Vite `cong.vite` (5190). VPS: API `cong.apiVps` (
 - `server/ma-so.js` — `capSo` (UPSERT nguyên tử `sx_ma_dem`), `dienMa` gọi trong POST chung `server/sx.js`; tiền tố `cfg['tham-so'].maSo` (UI Tham số › Mã tự sinh); `MA_KHOA` chỉ chủ sửa mã. Client `maTuCap()` (`_shared/crud.tsx`).
 - `server/doi-tac.js` — `sx_doi_tac_hm`, `ganTheoChungTu`, `datHangMuc`, `sqlDoiTac` (phạm vi kiểu 'dt' ở `pham-vi.js`), `GET /sx/doi-tac-hm?loai=khach|ncc&tu&den&hang_muc` → `_shared/doi-tac-hm.tsx`. `GET /sx/khach|ncc?hang_muc=` kèm `hang_muc[]`. Lãi gộp `theo=khach`.
 
+### Giám sát (3/12)
+- Mục lớn `giam-sat` (`src/areas/giam-sat.ts`): trang mục = ChiSoGrid `nhom=giam-sat` → `server/giam-sat.js › chiHuy`. Trang `/owner/kiem-soat/<duyet|canh-bao|nhat-ky|cai-dat>` (`src/modules/kiem-soat/`), StatRow `trang=kiem-soat`.
+- `server/duyet.js` — `taoYeuCau`, `buocDuyet`, `dsDuyet`, `kiemGiamGia`; cấu hình `cfg['tham-so'].duyet`. API `GET /sx/duyet`, `POST /sx/duyet/:id/duyet|tu-choi`. Phiếu chi từ ngưỡng: `POST /sx/thu-chi` trả 202 `cho_duyet`.
+- `server/canh-bao.js` — `GET /sx/canh-bao`. Nhật ký: `GET /sx/nhat-ky?tu&den&bang&hanh_dong&user_id&q` (`server/nhan-su.js`).
+
