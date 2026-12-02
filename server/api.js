@@ -493,7 +493,7 @@ export async function backup(env) {
     for (;;) { const r = (await env.DB.prepare(`SELECT * FROM ${t} LIMIT 2000 OFFSET ${off}`).all()).results; out[t].push(...r); if (r.length < 2000) break; off += 2000; }
   }
   const gz = new Response(new Blob([JSON.stringify({ at: Date.now(), ...out })]).stream().pipeThrough(new CompressionStream('gzip')));
-  await env.MEDIA.put(`_backup/fleetpro-db-${day}.json.gz`, await gz.arrayBuffer(), { httpMetadata: { contentType: 'application/gzip' } });
+  await env.MEDIA.put(`_backup/thepxanh-sx-db-${day}.json.gz`, await gz.arrayBuffer(), { httpMetadata: { contentType: 'application/gzip' } });
   const list = await env.MEDIA.list({ prefix: '_backup/' });
   const old = list.objects.map((o) => o.key).sort().slice(0, -30);
   if (old.length) await env.MEDIA.delete(old);
