@@ -8,6 +8,7 @@ import { addDays, todayISO, viDate } from '../../core/format'
 import { Field } from '../../ui/ops'
 import { toast } from '../../ui/kit'
 import { congTyPdf, taiPdf, taoPdf, tienPdf, soPdf, type PdfKhoi } from '../../core/pdf'
+import { Note } from '../../ui/Note'
 
 type Tk = { tu: string; den: string; muc: Record<string, any> }
 export default function TongKet() {
@@ -23,7 +24,7 @@ export default function TongKet() {
   }
   const nhanh = (n: number) => { setDen(todayISO()); setTu(n === 0 ? dau : addDays(todayISO(), -n)) }
   return <div className="space-y-3">
-    <p className="text-[12.5px] text-muted">Số thật của công ty đang chọn trong kỳ: bán hàng, thu chi theo khoản mục, sản xuất, kho dây, nhân sự{' '}và lãi lỗ từng tháng (nếu bạn có quyền xem giá vốn). PDF có logo công ty, dấu chìm, số trang và ô ký.</p>
+    <Note>Số thật của công ty đang chọn trong kỳ: bán hàng, thu chi theo khoản mục, sản xuất, kho dây, nhân sự{' '}và lãi lỗ từng tháng (nếu bạn có quyền xem giá vốn). PDF có logo công ty, dấu chìm, số trang và ô ký.</Note>
     <div className="card p-3 flex flex-wrap items-end gap-3">
       <Field label="Từ ngày"><input className="input" type="date" value={tu} max={den} onChange={(e) => setTu(e.target.value)} /></Field>
       <Field label="Đến ngày"><input className="input" type="date" value={den} min={tu} onChange={(e) => setDen(e.target.value)} /></Field>

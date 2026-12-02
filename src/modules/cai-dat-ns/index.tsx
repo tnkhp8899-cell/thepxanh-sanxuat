@@ -7,6 +7,7 @@ import { num, viDate } from '../../core/format'
 import { sx } from '../../core/sx-api'
 import { explainError, toast } from '../../ui/kit'
 import { CrudTab, Live, nameOf, refreshAll, today, useOpts } from '../_shared/crud'
+import { Note } from '../../ui/Note'
 
 type Cfg = { luong: { bhxh: boolean; bhxhPct: number; ngayCongChuan: number; coDinhTheoCong: boolean }; ca: { ma: string; ten: string; gio_vao: string; gio_ra: string; gio_cong: number } }
 export default function CaiDatNsPage() {
@@ -59,7 +60,7 @@ function Luong() {
     <Field label="Tỷ lệ BHXH trừ lương (%)"><input className="input" type="number" step="0.1" disabled={!l.bhxh} value={l.bhxhPct} onChange={(e) => set({ bhxhPct: +e.target.value })} /></Field>
     <Field label="Ngày công chuẩn / tháng"><input className="input" type="number" value={l.ngayCongChuan} onChange={(e) => set({ ngayCongChuan: +e.target.value })} /></Field>
     <label className="flex items-center gap-2 text-[14px]"><input type="checkbox" checked={l.coDinhTheoCong} onChange={(e) => set({ coDinhTheoCong: e.target.checked })} /> Lương cố định / lương cứng chia theo số công thực tế</label>
-    <p className="text-[12.5px] text-muted">Mặc định: không trừ BHXH (bật thì 10,5% trên “Mức lương đóng BHXH” của từng người), 26 công chuẩn, lương cố định tính theo công.</p>
+    <Note>Mặc định: không trừ BHXH (bật thì 10,5% trên “Mức lương đóng BHXH” của từng người), 26 công chuẩn, lương cố định tính theo công.</Note>
     <div className="flex justify-end"><button type="button" className="btn-primary btn-md" disabled={busy} onClick={() => void save()}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button></div>
   </div>
 }

@@ -10,6 +10,7 @@ import { sx } from '../../core/sx-api'
 import { napQuyen } from '../../core/quyen'
 import { Loader, refreshAll, useSx, type Row } from '../_shared/crud'
 import NhapTaiKhoan from './NhapTaiKhoan'
+import { Note } from '../../ui/Note'
 
 type Vt = Row & { ma: string; ten: string; co_so: string; mau: number; mang?: string | null; quyen: { m: Record<string, string>; d: string[] } }
 const CO_SO: Record<string, string> = { manager: 'Quản lý (web)', accountant: 'Văn phòng (web)', dispatcher: 'Điều hành (web)', driver: 'Công nhân (app /nv)' }
@@ -47,7 +48,7 @@ function VaiTro() {
       <tbody>{nhom.map((g) => [<tr key={g} className="hl"><td className="sc strong" colSpan={hd.length + 1}>{g}</td></tr>,
         ...muc.filter((x) => x[2] === g).map(([k, ten, , co]) => <tr key={k}><td className="sc">{ten}</td>{hd.map(([a, l]) => <td key={a} className="text-center !py-0">{co.includes(a) ? <label className="inline-grid place-items-center w-11 h-11 cursor-pointer"><input type="checkbox" className="w-5 h-5" aria-label={`${ten} – ${l}`} checked={(m[k] || '').includes(a)} onChange={() => tick(k, a)} /></label> : <span className="text-muted">–</span>}</td>)}</tr>)])}</tbody></table></div>
     <div className="card p-3 mt-3"><b className="block mb-1 text-[13.5px]">Quyền đặc biệt</b><div className="flex flex-wrap gap-x-5">{dac.map(([k, l]) => <label key={k} className="flex items-center gap-2 min-h-11"><input type="checkbox" className="w-5 h-5" checked={d.includes(k)} onChange={(e) => setD(e.target.checked ? [...d, k] : d.filter((x) => x !== k))} />{l}</label>)}</div></div>
-    <p className="text-[12.5px] text-muted mt-2">Chủ công ty luôn đủ quyền và thấy mọi hạng mục. Menu tự ẩn mục không có quyền; máy chủ chặn ở mọi API.</p>
+    <Note>Chủ công ty luôn đủ quyền và thấy mọi hạng mục. Menu tự ẩn mục không có quyền; máy chủ chặn ở mọi API.</Note>
   </Loader>
 }
 function Gan() {

@@ -131,3 +131,29 @@
 .dark .ai-kpi { background: rgba(255,255,255,.04); }
 @media (prefers-reduced-motion: no-preference) { .ai-bar-in { animation: aiGrow .5s ease-out both; transform-origin: bottom left; } }
 @keyframes aiGrow { from { opacity: 0; transform: scaleY(.2) } to { opacity: 1; transform: none } }
+
+/* ===== GỌN (anh Phong 3/12 "làm gọn đi"): nút, ô nhập, tab, bảng, thanh công cụ nhỏ lại; vùng chạm vẫn ≥ 40px qua ::after.
+   Chế độ Người cao tuổi (.elder) giữ cỡ lớn. ===== */
+:root:not(.elder) .btn-md { min-height: 36px; padding: 0 12px; font-size: 13.5px; gap: 6px; border-radius: 9px; position: relative; }
+:root:not(.elder) .btn-sm { min-height: 30px; padding: 0 9px; font-size: 12.5px; gap: 5px; border-radius: 8px; position: relative; }
+:root:not(.elder) :is(.btn-md, .btn-sm)::after { content: ''; position: absolute; inset: -5px 0; }
+:root:not(.elder) :is(.btn-md, .btn-sm) svg { width: 15px; height: 15px; }
+:root:not(.elder) .input { min-height: 36px; padding: 6px 10px; border-radius: 9px; }
+:root:not(.elder) .field { font-size: 12.5px; }
+:root:not(.elder) .field > .input { margin-top: 3px; }
+:root:not(.elder) .tabs { padding: 3px; gap: 2px; border-radius: 10px; }
+:root:not(.elder) .tabs button { min-height: 30px; padding: 0 10px; font-size: 13px; border-radius: 8px; gap: 5px; }
+:root:not(.elder) .tabs button svg { width: 15px; height: 15px; }
+:root:not(.elder) .tbl { font-size: 12.5px; }
+:root:not(.elder) .tbl th { padding: 6px 8px; font-size: 12px; }
+:root:not(.elder) .tbl td { padding: 4px 8px; }
+:root:not(.elder) .tbl td .btn-sm { min-height: 26px; padding: 0 7px; font-size: 12px; }
+:root:not(.elder) .tbl td .pill { padding: 1px 7px; font-size: 11.5px; }
+:root:not(.elder) .tb { margin: 8px 0; gap: 6px; }
+:root:not(.elder) .kpi-ic { width: 32px; height: 32px; border-radius: 10px; }
+:root:not(.elder) .kpi-ic svg { width: 16px; height: 16px; }
+/* Ghi chú hướng dẫn: 1 dòng, bấm mở (Note.tsx) */
+.note { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; color: var(--color-muted); margin: 0 0 6px; text-align: left; max-width: 100%; }
+.note > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note[aria-expanded=true] > span { white-space: normal; }
+.note svg { width: 14px; height: 14px; flex: none; margin-top: 1px; opacity: .7; }

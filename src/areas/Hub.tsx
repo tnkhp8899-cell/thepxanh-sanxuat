@@ -15,9 +15,9 @@ export default function AreaHub({ id }: { id: string }) {
   const { s, user } = useOwnerCtx(), q = useQuyen(), area = areaById(id)
   const items = useMemo(() => (area?.modules ?? []).filter((m) => hienModule(m, { tenant: s.tenant, user, q })), [area, s.tenant, user, q])
   if (!area) return <p className="py-10 text-center text-muted text-sm">Không tìm thấy khu vực.</p>
-  return <div className="py-2 pb-6">
+  return <div className="py-1.5 pb-6">
     {CO_CHI_SO.has(id) && <ChiSoGrid nhom={id} />}
-    <h2 className="text-[14px] font-semibold text-ink mb-2">Các mục</h2>
+    <h2 className="text-[12.5px] font-semibold text-muted mb-1.5">Các mục</h2>
     <ModuleList items={items} />
   </div>
 }
@@ -27,9 +27,9 @@ export function ModuleList({ items }: { items: AreaModule[] }) {
   if (!items.length) return <p className="text-muted text-sm">Khu vực này sắp có.</p>
   return <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-1.5">
     {items.map((m) => <button key={m.to} type="button" onClick={() => nav(m.to, { viewTransition: true })}
-      className="card flex items-center gap-2.5 px-3 py-2 min-h-[52px] text-left hover:border-primary/40 active:scale-[0.99] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-      <span className="w-8 h-8 rounded-lg grid place-items-center text-white shrink-0" style={{ background: 'linear-gradient(135deg, #3b82f6, #1d5fe0 60%, #0b2a5b)' }}><m.icon className="w-[18px] h-[18px]" /></span>
-      <span className="min-w-0 flex-1"><span className="block font-semibold text-[14px] text-ink leading-tight truncate">{m.label}</span><span className="block text-[12px] text-muted leading-snug truncate">{m.desc}</span></span>
+      className="card flex items-center gap-2 px-2.5 py-1.5 min-h-[42px] text-left hover:border-primary/40 active:scale-[0.99] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+      <span className="w-7 h-7 rounded-lg grid place-items-center text-white shrink-0" style={{ background: 'linear-gradient(135deg, #3b82f6, #1d5fe0 60%, #0b2a5b)' }}><m.icon className="w-4 h-4" /></span>
+      <span className="min-w-0 flex-1"><span className="block font-semibold text-[13.5px] text-ink leading-tight truncate">{m.label}</span><span className="hidden sm:block text-[11.5px] text-muted leading-snug truncate">{m.desc}</span></span>
       <ChevronRight className="w-4 h-4 text-muted shrink-0" />
     </button>)}
   </div>

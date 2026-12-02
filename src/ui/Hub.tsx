@@ -18,9 +18,9 @@ export default function Hub({ base: goc, label, sections, detail }: { base: stri
   if (seg[0] === 'chi-tiet' && seg[1] && detail) return <div className="py-2 hub-pane" key={seg[1]}><ErrorBoundary><Suspense fallback={<Loading />}>{detail(decodeURIComponent(seg[1]))}</Suspense></ErrorBoundary></div>
   const cur = vis.find((s) => s.k === seg[0]) ?? vis[0]
   return (
-    <div className="py-2">
+    <div className="py-1">
       <div className="hub-tabs"><Tabs v={cur.k} on={(k) => nav(`${base}/${k}`, { viewTransition: true })} label={label} tabs={vis.map((s) => ({ k: s.k, label: s.label, icon: s.icon, cnt: s.cnt }))} /></div>
-      <div className="mt-3"><StatRow trang={goc.split('/').filter(Boolean).pop() || ''} tab={cur.k} /></div>
+      <div className="mt-2"><StatRow trang={goc.split('/').filter(Boolean).pop() || ''} tab={cur.k} /></div>
       <div className="hub-pane" key={cur.k}><ErrorBoundary key={cur.k}><Suspense fallback={<Loading />}>{cur.el()}</Suspense></ErrorBoundary></div>
     </div>
   )

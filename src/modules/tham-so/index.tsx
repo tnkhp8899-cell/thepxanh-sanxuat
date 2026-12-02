@@ -8,6 +8,7 @@ import { sx } from '../../core/sx-api'
 import { explainError, toast } from '../../ui/kit'
 import { CrudTab, Live, monthNow } from '../_shared/crud'
 import { LOAI_MA } from '../../../shared/sx-logic.js'
+import { Note } from '../../ui/Note'
 
 type Cfg = Record<string, any>
 export default function ThamSoPage() {
@@ -30,7 +31,7 @@ function ThamSo() {
   const { v, setV, save, busy } = useK('tham-so')
   if (!v) return <Live text="Đang tải…" />
   return <div className="card p-4 max-w-3xl">
-    <p className="text-[12.5px] text-muted mb-3">Giá trị mặc định lấy theo file Excel quản trị của xưởng (sheet THAM_SO). Sửa khi chính sách thay đổi.</p>
+    <Note>Giá trị mặc định lấy theo file Excel quản trị của xưởng (sheet THAM_SO). Sửa khi chính sách thay đổi.</Note>
     <div className="grid sm:grid-cols-2 gap-3">{TS.map(([k, l]) => <Field key={k} label={l}><input className="input" type="number" step="any" value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value === '' ? null : +e.target.value })} /></Field>)}
       <Field label="CSKH: cần chăm sóc / nguy cơ / ngừng mua (ngày)"><input className="input" value={(v.cskh ?? []).join(' / ')} onChange={(e) => setV({ ...v, cskh: e.target.value.split('/').map((x) => +x.trim() || 0) })} /></Field></div>
     <div className="flex justify-end mt-3"><button type="button" className="btn-primary btn-md" disabled={busy} onClick={() => void save(v)}>Lưu tham số</button></div>
@@ -43,9 +44,9 @@ function MaSo() {
   if (!v) return <Live text="Đang tải…" />
   const ms = v.maSo ?? {}
   return <div className="card p-4 max-w-3xl">
-    <p className="text-[12.5px] text-muted mb-3">Mã do hệ thống tự cấp theo thứ tự trong công ty (vd NV0001, NV0002…), không cần gõ tay; nhập Excel cũng tự cấp. Chỉ quản trị sửa được mã đã cấp, mọi lần sửa ghi nhật ký. Đổi tiền tố chỉ áp cho mã cấp sau.</p>
+    <Note>Mã do hệ thống tự cấp theo thứ tự trong công ty (vd NV0001, NV0002…), không cần gõ tay; nhập Excel cũng tự cấp. Chỉ quản trị sửa được mã đã cấp, mọi lần sửa ghi nhật ký. Đổi tiền tố chỉ áp cho mã cấp sau.</Note>
     <div className="grid sm:grid-cols-3 gap-3">{MS.map(([k, l]) => <Field key={k} label={l}><input className="input" maxLength={8} value={ms[k] ?? ''} onChange={(e) => setV({ ...v, maSo: { ...ms, [k]: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '') } })} /></Field>)}</div>
-    <p className="text-[12px] text-muted mt-3">Số chứng từ: đơn DH, lệnh LSX, nhập/xuất thành phẩm NTP/PX, kho dây PND/PXD/PDC, thu/chi PT/PC, lô nhập khẩu LO – kèm năm tháng (vd DH2612-0001).</p>
+    <Note>Số chứng từ: đơn DH, lệnh LSX, nhập/xuất thành phẩm NTP/PX, kho dây PND/PXD/PDC, thu/chi PT/PC, lô nhập khẩu LO – kèm năm tháng (vd DH2612-0001).</Note>
     <div className="flex justify-end mt-3"><button type="button" className="btn-primary btn-md" disabled={busy} onClick={() => void save(v)}>Lưu tiền tố</button></div>
   </div>
 }
@@ -54,7 +55,7 @@ function LoaiMa() {
   if (!v) return <Live text="Đang tải…" />
   const lm = v.loaiMa ?? {}, set = (m: string, k: string, x: number) => setV({ ...v, loaiMa: { ...lm, [m]: { ...lm[m], [k]: x } } })
   return <div className="card p-4 max-w-3xl">
-    <p className="text-[12.5px] text-muted mb-3">Kho dây tính giá theo loại mạ. Giá dự phòng chỉ dùng khi chưa có phiếu nhập; hệ số kg: bọc nhựa nặng hơn (kg SP = kg quy cách × hệ số).</p>
+    <Note>Kho dây tính giá theo loại mạ. Giá dự phòng chỉ dùng khi chưa có phiếu nhập; hệ số kg: bọc nhựa nặng hơn (kg SP = kg quy cách × hệ số).</Note>
     <table className="w-full text-[13.5px]"><thead><tr className="text-left text-muted"><th className="py-1">Mã</th><th>Loại mạ</th><th>Giá dự phòng (đ/kg)</th><th>Hệ số kg</th></tr></thead>
       <tbody>{Object.keys(LOAI_MA).map((m) => <tr key={m} className="border-t border-line"><td className="py-1.5 font-semibold">{m}</td><td>{LOAI_MA[m]}</td>
         <td><input className="input !w-36" type="number" value={lm[m]?.giaDuPhong ?? ''} onChange={(e) => set(m, 'giaDuPhong', +e.target.value)} /></td>
@@ -73,7 +74,7 @@ function HoaDon() {
   const { v, setV, save, busy } = useK('hoa-don')
   if (!v) return <Live text="Đang tải…" />
   return <div className="card p-4 max-w-xl space-y-3">
-    <p className="text-[12.5px] text-muted">Chưa chốt phần mềm hoá đơn — điền khi có. Tài khoản/mật khẩu kết nối KHÔNG nhập ở đây (sẽ lưu riêng trên máy chủ khi kết nối).</p>
+    <Note>Chưa chốt phần mềm hoá đơn — điền khi có. Tài khoản/mật khẩu kết nối KHÔNG nhập ở đây (sẽ lưu riêng trên máy chủ khi kết nối).</Note>
     {HD.map(([k, l]) => <Field key={k} label={l}><input className="input" value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></Field>)}
     <Field label="Ghi chú"><textarea className="input" rows={3} value={v.ghiChu ?? ''} onChange={(e) => setV({ ...v, ghiChu: e.target.value })} /></Field>
     <div className="flex justify-end"><button type="button" className="btn-primary btn-md" disabled={busy} onClick={() => void save(v)}>Lưu</button></div>

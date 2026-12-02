@@ -9,6 +9,7 @@ import { todayISO } from '../../core/format'
 import { MANG_OPTS } from '../../core/mang'
 import { tyLeMang } from '../../../shared/quyen.js'
 import { laChu } from '../../core/quyen'
+import { Note } from '../../ui/Note'
 
 // Phiên bản dữ liệu chung: ghi xong ở đâu thì mọi danh sách tải lại.
 let ver = 0; const subs = new Set<() => void>()
@@ -80,7 +81,7 @@ export function CrudTab({ table, title, cols, fields, defaults = {}, addLabel = 
   const [cur, setCur] = useState<Row | Record<string, any> | null>(null)
   const isNew = cur && !('id' in cur && cur.id)
   return <>
-    {note && <p className="text-[13px] text-muted mb-2">{note}</p>}
+    {note && <Note>{note}</Note>}
     <Toolbar>
       {editable && <button type="button" className="btn-primary btn-md" onClick={() => setCur({ ...defaults })}><Plus className="w-4 h-4" />{addLabel}</button>}
       <button type="button" className="btn-ghost btn-md" onClick={reload}><RotateCw className="w-4 h-4" />Tải lại</button>
@@ -99,7 +100,7 @@ export const monthNow = () => todayISO().slice(0, 7)
 export const maTuCap = (label: string): FieldSpec[] => (laChu() ? [{ k: 'ma', label: `${label} (tự cấp – chỉ quản trị sửa)`, hint: 'Để trống khi thêm mới: hệ thống tự cấp mã kế tiếp' }] : [])
 /** Số phiếu gợi ý: TIENTO-yymmdd-xxxx (máy chủ vẫn kiểm trùng). */
 export const soPhieu = (p: string) => `${p}-${todayISO().slice(2).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
-export const Live = ({ text }: { text?: ReactNode }) => <p className="text-[12.5px] text-muted mb-2" role="note">Dữ liệu thật trên máy chủ.{text && <> {text}</>}</p>
+export const Live = ({ text }: { text?: ReactNode }) => (text ? <Note>{text}</Note> : null)
 /** Hạng mục của nhân viên + tỷ lệ chia công/lương: tick hạng mục, nhập % (trống = chia đều). Lưu JSON ["a"] hoặc {"a":60,"b":40}. */
 function MangTyLe({ v, on }: { v: unknown; on: (v: string) => void }) {
   let o: unknown = v; try { if (typeof v === 'string') o = JSON.parse(v || '[]') } catch { o = [] }

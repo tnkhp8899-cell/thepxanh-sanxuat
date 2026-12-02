@@ -121,10 +121,10 @@ function OwnerMain() {
       <div className="hidden lg:block h-full shrink-0">{side}</div>
       {mobileOpen && <div className="lg:hidden fixed inset-0 z-50 flex"><div className="h-full max-w-[82vw]">{side}</div><div className="flex-1 bg-black/40" onClick={() => setMobileOpen(false)} /></div>}
       <div className="flex-1 min-w-0 flex flex-col h-full">
-        <header className="safe-top glass-bar shrink-0 relative z-30"><div className="h-[52px] xl:h-[58px] flex items-center gap-2 px-3 lg:px-[17px]">
+        <header className="safe-top glass-bar shrink-0 relative z-30"><div className="h-[50px] xl:h-[54px] flex items-center gap-2 px-3 lg:px-[17px]">
           <button className="lg:hidden -ml-1 icon-btn" onClick={() => setMobileOpen(true)} aria-label="Mở menu"><Menu className="w-6 h-6" /></button>
           <CongTyChon chu={!!q?.chu} tenHienTai={s.tenant.name} />
-          <h1 className="min-w-0 text-[17px] min-[400px]:text-[19px] xl:text-[22px] font-semibold text-ink truncate" title={cur?.title}><span className="lg:hidden">{cur?.label ?? BRAND.name}</span><span className="hidden lg:inline">{cur?.title ?? BRAND.name}</span></h1>
+          <h1 className="min-w-0 text-[16px] min-[400px]:text-[17px] xl:text-[19px] font-semibold text-ink truncate" title={cur?.title}>{cur?.label ?? BRAND.name}</h1>
           <div className="ml-auto flex items-center gap-0.5 sm:gap-2 lg:gap-3 shrink-0">
             <SyncPill compact />
             <ThemeButton />
@@ -146,7 +146,7 @@ function OwnerMain() {
         </div></header>
         {isDemo() && <div className="shrink-0 px-3 lg:px-[17px] py-1.5 text-[12.5px] bg-[color-mix(in_srgb,var(--warn)_14%,transparent)] text-ink" role="status">Bản demo: toàn bộ số liệu là <b>DỮ LIỆU MẪU</b>, chỉ nằm trên máy này, không gửi lên máy chủ.</div>}
         <main className="flex-1 min-h-0 overflow-auto scroll-thin px-3 lg:px-[17px] pb-24">
-          {hit && <div className="pt-2"><button type="button" onClick={() => nav(hit.area.to, { viewTransition: true })} className="inline-flex items-center gap-1.5 min-h-11 text-[13.5px] text-primary font-semibold"><ArrowLeft className="w-4 h-4" />{hit.area.label}</button></div>}
+          {hit && <div className="pt-1"><button type="button" onClick={() => nav(hit.area.to, { viewTransition: true })} className="inline-flex items-center gap-1.5 min-h-8 text-[12.5px] text-primary font-semibold"><ArrowLeft className="w-4 h-4" />{hit.area.label}</button></div>}
           <ErrorBoundary resetKey={loc.pathname}><Suspense fallback={<PageLoading />}><Routes>
             <Route index element={allowed(P('/owner'), <SxHome />)} />
             {NAV_AREAS.filter((a) => a.modules).map((a) => <Route key={a.id} path={a.to.replace('/owner/', '')} element={allowed(P(a.to), <AreaHub id={a.id} />)} />)}

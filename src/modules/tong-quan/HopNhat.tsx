@@ -7,6 +7,7 @@ import { chonCongTy } from '../../core/cong-ty'
 import { num } from '../../core/format'
 import { toast, explainError } from '../../ui/kit'
 import { monthNow } from '../_shared/crud'
+import { Note } from '../../ui/Note'
 
 type HM = { id: string; ten: string; dt: number; lai_gop: number; lnst: number }
 type CT = { id: string; ten: string; mst?: string; dt: number; lai_gop: number; lnst: number; quy: number; phai_thu: number; nhan_vien: number; hang_muc: HM[] }
@@ -28,6 +29,6 @@ export default function HopNhat({ hienTai }: { hienTai?: string }) {
         {mo === c.id && c.hang_muc.map((h) => <tr key={c.id + h.id} className="text-muted"><td className="pl-4 py-1">↳ {h.ten}</td><td className="text-right pr-2">{num(h.dt)}</td><td className={`text-right pr-2 ${mau(h.lai_gop)}`}>{num(h.lai_gop)}</td><td className={`text-right pr-2 ${mau(h.lnst)}`}>{num(h.lnst)}</td><td colSpan={4} /></tr>)}</Fragment>)}
         <tr className="border-t-2 border-line font-bold"><td className="py-1.5">Tổng hợp nhất</td><td className="text-right pr-2">{num(d.tong.dt)}</td><td className={`text-right pr-2 ${mau(d.tong.lai_gop)}`}>{num(d.tong.lai_gop)}</td><td className={`text-right pr-2 ${mau(d.tong.lnst)}`}>{num(d.tong.lnst)}</td><td className="text-right pr-2">{num(d.tong.quy)}</td><td className="text-right pr-2">{num(d.tong.phai_thu)}</td><td className="text-right pr-2">{d.tong.nhan_vien}</td><td /></tr>
       </tbody></table></div>
-    <p className="text-[12px] text-muted mt-1">Số thật từ sổ của từng công ty (tháng {d.thang}); bấm tên công ty để xem từng hạng mục, “Mở” để vào công ty đó. Chưa trừ giao dịch nội bộ giữa các công ty.</p>
+    <Note>Số thật từ sổ của từng công ty (tháng {d.thang}); bấm tên công ty để xem từng hạng mục, “Mở” để vào công ty đó. Chưa trừ giao dịch nội bộ giữa các công ty.</Note>
   </section>
 }
