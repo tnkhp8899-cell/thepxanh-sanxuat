@@ -1,21 +1,39 @@
+# dependencies & build
 node_modules
 dist
 dist-ssr
+ban-build-*
+
+# env & secrets
 *.local
 .env
 .env.*
-*.log
-.wrangler
+!.env.example
 .dev.vars
-server-node/data
-server-node/backups
-*.sqlite
+*.pem
+*.key
+*.p12
+*.pfx
 *.jks
 *.keystore
 *.pass
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+
+# data & logs
+*.log
+*.db
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+server-node/data
+server-node/backups
+.wrangler
+
+# editors
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
-# bản build giữ lại (thư mục dist/ có thể mất khi máy được thay)
-!ban-build-thepxanh/

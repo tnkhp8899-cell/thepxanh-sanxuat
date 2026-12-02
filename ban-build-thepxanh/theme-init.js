@@ -1,1 +1,0 @@
-try{var p=JSON.parse(localStorage.getItem('txsx-prefs')||'{}'),t=p.theme||'auto',d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches),r=document.documentElement;if(d){r.classList.add('dark');r.style.colorScheme='dark'}if(p.elder)r.classList.add('elder')}catch(e){}
