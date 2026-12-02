@@ -1,4 +1,5 @@
 // Cài đặt nhân sự: ca làm (mặc định 07:00–17:00, sửa được), xưởng chấm công (đặt bằng vị trí hiện tại), đơn giá sản lượng, cấu hình lương.
+import { HanPill } from '../_shared/han'
 import { useEffect, useState } from 'react'
 import { Clock, Coins, LocateFixed, MapPin, SlidersHorizontal } from 'lucide-react'
 import Hub from '../../ui/Hub'
@@ -40,8 +41,8 @@ function Xuong() {
   return <CrudTab table="xuong" title="Xưởng" addLabel="Thêm xưởng (nhập tay)" defaults={{ ban_kinh_m: 300 }}
     toolbar={<button type="button" className="btn-primary btn-md" disabled={busy} onClick={() => void datViTri()}><LocateFixed className="w-4 h-4" />{busy ? 'Đang lấy vị trí…' : 'Đặt vị trí hiện tại làm xưởng'}</button>}
     note="Đứng tại xưởng, bấm nút xanh để lưu toạ độ. Chấm công cách xưởng xa hơn bán kính → gắn cờ “Xa xưởng” (vẫn ghi nhận, quản lý xem lại)."
-    cols={[{ h: 'Xưởng', r: (r) => <b>{r.ten}</b> }, { h: 'Toạ độ', r: (r) => <a className="link" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${r.lat},${r.lng}`}>{r.lat}, {r.lng}</a> }, { h: 'Bán kính', num: true, r: (r) => `${num(r.ban_kinh_m)} m` }]}
-    fields={[{ k: 'ten', label: 'Tên xưởng', req: true }, { k: 'lat', label: 'Vĩ độ (lat)', type: 'number', req: true }, { k: 'lng', label: 'Kinh độ (lng)', type: 'number', req: true }, { k: 'ban_kinh_m', label: 'Bán kính cho phép (m)', type: 'number' }]} />
+    cols={[{ h: 'Xưởng', r: (r) => <b>{r.ten}</b> }, { h: 'Toạ độ', r: (r) => <a className="link" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${r.lat},${r.lng}`}>{r.lat}, {r.lng}</a> }, { h: 'Bán kính', num: true, r: (r) => `${num(r.ban_kinh_m)} m` }, { h: 'Nối đất', r: (r) => (r.noi_dat_han ? <HanPill han={r.noi_dat_han} /> : '—') }]}
+    fields={[{ k: 'ten', label: 'Tên xưởng', req: true }, { k: 'lat', label: 'Vĩ độ (lat)', type: 'number', req: true }, { k: 'lng', label: 'Kinh độ (lng)', type: 'number', req: true }, { k: 'ban_kinh_m', label: 'Bán kính cho phép (m)', type: 'number' }, { k: 'noi_dat_ngay', label: 'Ngày đo nối đất / chống sét', type: 'date' }, { k: 'noi_dat_ohm', label: 'Điện trở đo được (Ω)', type: 'number' }, { k: 'noi_dat_han', label: 'Hạn đo lại', type: 'date' }]} />
 }
 function DonGia() {
   const cd = useOpts('cong-doan', (r) => r.ten), qc = useOpts('quy-cach', (r) => r.ma || r.ten)

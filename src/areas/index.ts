@@ -7,6 +7,7 @@ import { NS_MODULES } from './nhan-su'
 import { TC_MODULES } from './tai-chinh'
 import { KHO_MODULES, CD_MODULES } from './he-thong'
 import { GS_MODULES } from './giam-sat'
+import { HS_MODULES } from './ho-so'
 import type { Area, AreaModule } from './types'
 import { MODULES_CAM } from '../modules/registry'
 import { NGANH } from '../../shared/nganh/index.js'
@@ -27,7 +28,7 @@ const AREAS_GOC: Area[] = [
   { id: 'sale', to: '/owner/sale', label: 'Sale bán hàng', title: 'Sale bán hàng: mọi loại hàng', icon: Store, enabled: true, tang: 'mang', nganh: 'sale', modules: SALE_MODULES, perm: perms(SALE_MODULES) },
   { id: 'nhap-khau', to: '/owner/nhap-khau', label: 'Nhập khẩu', title: 'Nhập khẩu', icon: Ship, enabled: true, tang: 'mang', nganh: 'nhap-khau', modules: NK_MODULES, perm: perms(NK_MODULES) },
   { id: 'kho-chung', to: '/owner/kho-chung', label: 'Kho chung', title: 'Kho chung & danh mục mã hàng', icon: Warehouse, enabled: true, tang: 'chung', modules: KHO_MODULES, perm: perms(KHO_MODULES) },
-  { id: 'ho-so', to: '/owner/ho-so', label: 'Hồ sơ pháp lý', title: 'Hồ sơ pháp lý & an toàn', icon: FileBadge, enabled: false, soon: true, tang: 'chung', perm: ['m:tong-quan'] },   // sau giám sát
+  { id: 'ho-so', to: '/owner/ho-so', label: 'Hồ sơ pháp lý', title: 'Hồ sơ pháp lý & an toàn', icon: FileBadge, enabled: true, tang: 'chung', modules: HS_MODULES, perm: perms(HS_MODULES) },
   // Tên + ngành của mục lớn sản xuất lấy từ project.config.json › khuSanXuat (dự án khác = ngành khác).
   { id: 'san-xuat', to: '/owner/san-xuat', label: KSX.ten, title: KSX.ten, icon: Factory, enabled: true, tang: 'mang', nganh: KSX.nganh, modules: SX_MODULES, perm: perms(SX_MODULES) },
   { id: 'cai-dat-chung', to: '/owner/cai-dat-chung', label: 'Cài đặt chung', title: 'Cài đặt chung', icon: Settings, enabled: true, tang: 'chung', modules: CD_MODULES, perm: perms(CD_MODULES) },

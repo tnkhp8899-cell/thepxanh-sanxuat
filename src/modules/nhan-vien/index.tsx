@@ -45,7 +45,7 @@ function HoSo() {
         { k: 'ca_id', label: 'Ca làm', type: 'select', opts: ca, empty: '— ca mặc định —' }, { k: 'xuong_id', label: 'Xưởng chấm công', type: 'select', opts: xg, empty: '— xưởng đầu tiên —' },
         { k: 'cong_doan_id', label: 'Công đoạn chính', type: 'select', opts: cd }, { k: 'to_doi', label: 'Tổ / đội' },
         { k: 'ngay_vao', label: 'Ngày vào làm', type: 'date' }, { k: 'ngay_sinh', label: 'Ngày sinh', type: 'date' }, { k: 'cccd', label: 'Số CCCD' }, { k: 'dia_chi', label: 'Địa chỉ', full: true },
-        { k: 'active', label: 'Đang làm việc', type: 'check', hint: 'Bỏ chọn khi nghỉ việc' }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' },
+        { k: 'active', label: 'Đang làm việc', type: 'check', hint: 'Bỏ chọn khi nghỉ việc' }, { k: 'ngay_nghi', label: 'Ngày nghỉ việc', type: 'date', hint: 'HĐLĐ, BHXH, khám SK: Nhân sự › An toàn lao động' }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' },
       ]} />
     {tk && <TaoTaiKhoan nv={tk} onClose={() => setTk(null)} />}
     {ct && <Suspense fallback={null}><ChiTietNv nv={ct} onClose={() => setCt(null)} /></Suspense>}

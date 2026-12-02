@@ -8,7 +8,7 @@ import { sqlDoiTac } from './doi-tac.js'
 /** Kiểu lọc theo bảng: 'ng' cột nganh_id · 'mang' cột mang · 'nv' bản thân bảng nhân viên · 'qua-nv' theo nhan_vien_id · 'qua-dt' theo dau_tu_id. */
 /** Bảng con theo bản ghi cha có nganh_id: [bảng cha, cột khoá]. */
 const CHA = { 'nk-dong': ['sx_nk_lo', 'lo_id'], 'nk-chi-phi': ['sx_nk_lo', 'lo_id'], 'don-hang-dong': ['sx_don_hang', 'don_id'] }
-const KIEU = { 'thu-chi': 'ng', quy: 'ng', 'dau-tu': 'mang', 'nhan-vien': 'nv', 'cham-cong': 'qua-nv', 'giao-viec': 'qua-nv', 'khoan-luong': 'qua-nv', 'ung-tien': 'qua-nv', 'bang-luong': 'qua-nv', 'dau-tu-thang': 'qua-dt', khach: 'dt', ncc: 'dt' }
+const KIEU = { 'thu-chi': 'ng', quy: 'ng', 'dau-tu': 'mang', 'nhan-vien': 'nv', 'cham-cong': 'qua-nv', 'giao-viec': 'qua-nv', 'khoan-luong': 'qua-nv', 'ung-tien': 'qua-nv', 'bang-luong': 'qua-nv', 'dau-tu-thang': 'qua-dt', khach: 'dt', ncc: 'dt', bhld: 'qua-nv', 'tai-nan': 'qua-nv' }
 /** Nhánh đọc theo hạng mục đang chọn (?nganh=) ngoài bảng ng:1. */
 const NG_EP = new Set(['ton-day', 'so-gc', 'chenh-lech', 'kho-day', 'san-luong', 'xuat-hoa-don', 'ton-tp', 'tien-do', 'nk-gia-von'])
 const dsQ = (a) => a.map(() => '?').join(',')

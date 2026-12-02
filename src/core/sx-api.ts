@@ -10,10 +10,10 @@ export const getNganh = () => nganh
 const q = (p: string) => (/[?&]nganh=/.test(p) ? p : p + (p.includes('?') ? '&' : '?') + 'nganh=' + encodeURIComponent(nganh))
 export const sx = {
   list: <T>(table: string) => call<SxList<T>>('GET', q('/sx/' + table)),
-  get: <T>(table: string, id: string) => call<SxItem<T>>('GET', q(`/sx/${table}/${id}`)),
+  get: <T>(table: string, id: string) => call<SxItem<T>>('GET', q(`/sx/${table}/${encodeURIComponent(id)}`)),
   create: <T>(table: string, body: unknown) => call<SxItem<T>>('POST', q('/sx/' + table), body),
-  patch: <T>(table: string, id: string, body: unknown) => call<SxItem<T>>('PATCH', q(`/sx/${table}/${id}`), body),
-  remove: (table: string, id: string) => call<{ ok: boolean }>('DELETE', q(`/sx/${table}/${id}`)),
+  patch: <T>(table: string, id: string, body: unknown) => call<SxItem<T>>('PATCH', q(`/sx/${table}/${encodeURIComponent(id)}`), body),
+  remove: (table: string, id: string) => call<{ ok: boolean }>('DELETE', q(`/sx/${table}/${encodeURIComponent(id)}`)),
   getPath: <T>(path: string) => call<T>('GET', q('/sx/' + path)),
   postPath: <T>(path: string, body?: unknown) => call<T>('POST', q('/sx/' + path), body),
 }

@@ -13,6 +13,7 @@ import { congNoDong } from './thu-chi.js'
 import { sqlQuaNv, sqlCot } from './pham-vi.js'
 import { sqlNvMang } from './quyen.js'
 import { moDunChiSo } from './mo-dun/index.js'
+import { hetHan } from './ho-so.js'
 
 import { vnd as tr, kgT } from './dinh-dang.js'
 const cong = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10)
@@ -131,5 +132,6 @@ export async function thongBao(env, ctx, q) {
   const MAP = { 'ton-day': 'ton-day', 'cong-no': 'cong-no', lenh: 'lenh-tre', may: 'may', 'gia-cong': 'gia-cong', ung: 'ung-luong' }
   const items = the.filter((t) => t.canh && MAP[t.k] && nhan(MAP[t.k])).map((t) => ({ k: MAP[t.k], muc: t.mau === 'do' ? 'cao' : 'thuong', tieu_de: SU_KIEN.find((s) => s[0] === MAP[t.k])[1], noi_dung: t.canh, to: t.to }))
   if (nhan('cho-duyet')) { const d = await one(env, "SELECT COUNT(*) AS n FROM sx_duyet WHERE tenant_id=? AND deleted=0 AND trang_thai='cho' AND loai<>'ung-luong'", ctx.tid); if (d?.n) items.push({ k: 'cho-duyet', muc: 'thuong', tieu_de: 'Phiếu chờ duyệt', noi_dung: `${d.n} phiếu chờ duyệt`, to: '/owner/ung-tien' }) }
+  if (nhan('het-han')) { const h = await hetHan(env, ctx, q), qua = h.filter((x) => x.muc === 'qua-han').length; if (h.length) items.push({ k: 'het-han', muc: qua ? 'cao' : 'thuong', tieu_de: 'Hồ sơ / giấy tờ sắp hết hạn', noi_dung: `${qua ? qua + ' đã quá hạn · ' : ''}${h.length - qua} sắp đến hạn (đầu tiên: ${h[0].nhom} – ${h[0].ten})`, to: '/owner/ho-so-pl/het-han' }) }
   return items
 }

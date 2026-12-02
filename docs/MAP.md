@@ -119,3 +119,8 @@ Dev: API `cong.apiDev` (3820), Vite `cong.vite` (5190). VPS: API `cong.apiVps` (
 - `server/duyet.js` — `taoYeuCau`, `buocDuyet`, `dsDuyet`, `kiemGiamGia`; cấu hình `cfg['tham-so'].duyet`. API `GET /sx/duyet`, `POST /sx/duyet/:id/duyet|tu-choi`. Phiếu chi từ ngưỡng: `POST /sx/thu-chi` trả 202 `cho_duyet`.
 - `server/canh-bao.js` — `GET /sx/canh-bao`. Nhật ký: `GET /sx/nhat-ky?tu&den&bang&hanh_dong&user_id&q` (`server/nhan-su.js`).
 
+
+### Hồ sơ pháp lý & an toàn (3/12)
+- Mục lớn `ho-so` (`src/areas/ho-so.ts`), trang `src/modules/ho-so-pl/` + Nhân sự › `src/modules/an-toan/`. Máy chủ `server/ho-so.js`: bảng `ho-so-nhom`, `ho-so`, `bhld`, `tai-nan`; `GET /sx/het-han[?tat_ca=1]` (gom hạn mọi module + BHXH báo tăng/giảm), `chi-so?nhom=ho-so`, `trang-so?trang=ho-so-pl|an-toan`, chuông `het-han`.
+- File đính kèm DÙNG CHUNG: `sx_tep` + `GET/POST /sx/tep?bang=&id=`, `DELETE /sx/tep/:id`; quyền theo `TEP_MUC`; `/api/media` nhận ảnh + PDF (kiểm `%PDF-`, CSP sandbox). Giao diện `_shared/tep.tsx`, `CrudTab extra={(r) => <TepDinhKem …/>}`.
+- Cột gắn module sẵn có (0015): `sx_may.kiem_dinh_*`, `sx_xuong.noi_dat_*`, `sx_nhan_vien.so_bhxh/bhxh_tu/ngay_nghi/hd_*/kham_sk_*/at_*`, `sx_chi_phi_thang.dien_kwh/dien_chi_so_*`.

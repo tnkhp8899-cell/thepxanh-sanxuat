@@ -16,10 +16,11 @@ const BANG = {
   'khoan-luong': ['luong'], 'bang-luong': ['luong'], 'luong-tam-tinh': ['luong'], 'ky-luong': ['luong'], 'ung-tien': ['ung-tien'],
   'dau-tu': ['dau-tu'], 'dau-tu-thang': ['dau-tu'], 'dau-tu-tong-hop': ['dau-tu'], kqkd: ['tong-quan'], 'chi-so': ['tong-quan'], 'nhat-ky': ['nhat-ky'],
   'doi-tac-hm': ['khach-hang', 'ncc', 'thu-chi'], duyet: ['giam-sat', 'thu-chi', 'ung-tien', 'don-hang'], 'canh-bao': ['giam-sat'], 'nhom-hang': ['danh-muc-hang'], dvt: ['danh-muc-hang'], 'lai-gop': ['tong-quan', 'ket-qua'], 'gia-thanh': ['bao-cao'], 'ai-lam-gi': ['bao-cao', 'giao-viec'], 'bao-cao-nv': ['luong'], anh: ['nhan-vien'], 'lich-su-nv': ['nhan-vien'],
+  'ho-so-nhom': ['ho-so'], 'ho-so': ['ho-so'], bhld: ['nhan-vien'], 'tai-nan': ['nhan-vien'], 'het-han': ['ho-so', 'nhan-vien', 'may-moc', 'cai-dat-ns'],
   'nk-lo': ['nhap-khau'], 'nk-dong': ['nhap-khau'], 'nk-chi-phi': ['nhap-khau'], 'nk-gia-von': ['nhap-khau'], 'khoa-so': ['tong-quan', 'thu-chi', 'luong'],
 }
 /** Danh mục tham chiếu (ô chọn trong nhiều trang): ai có ít nhất 1 quyền xem đều ĐỌC được; ghi vẫn theo mục. */
-const DM_DOC = new Set(['ma-day', 'quy-cach', 'san-pham', 'dinh-muc', 'cong-doan', 'khach', 'ncc', 'lenh', 'may', 'ca', 'xuong', 'nhan-vien', 'don-hang', 'don-hang-dong', 'quy', 'khoa-so', 'tien-do', 'nhom-hang', 'dvt'])
+const DM_DOC = new Set(['ma-day', 'quy-cach', 'san-pham', 'dinh-muc', 'cong-doan', 'khach', 'ncc', 'lenh', 'may', 'ca', 'xuong', 'nhan-vien', 'don-hang', 'don-hang-dong', 'quy', 'khoa-so', 'tien-do', 'nhom-hang', 'dvt', 'ho-so-nhom'])
 const CAN_LUONG = new Set(['bang-luong', 'luong-tam-tinh', 'khoan-luong', 'ky-luong'])
 const CAN_GIA_VON = new Set(['kqkd', 'chenh-lech', 'nk-gia-von', 'dau-tu-tong-hop', 'lai-gop', 'gia-thanh'])
 const DUYET = new Set(['duyet', 'tu-choi', 'chi', 've-kho'])
@@ -47,7 +48,7 @@ export { phamVi }
 export const sqlNvMang = (pv, a = 'n') => [`EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(${a}.mang) THEN ${a}.mang ELSE '[]' END) j WHERE (CASE json_type(${a}.mang) WHEN 'object' THEN j.key ELSE j.value END) IN (${pv.map(() => '?').join(',')}))`, pv]
 /** null = được phép; chuỗi = lý do chặn (403). */
 export function kiemQuyen(q, m, name, id, act, body) {
-  if (q.chu || ['quyen-cua-toi', 'toi', 'chi-so', 'trang-so', 'tong-ket', 'thong-bao'].includes(name)) return null   // chi-so/trang-so/thong-bao tự lọc theo quyền
+  if (q.chu || ['quyen-cua-toi', 'toi', 'chi-so', 'trang-so', 'tong-ket', 'thong-bao', 'tep'].includes(name)) return null   // chi-so/trang-so/thong-bao tự lọc theo quyền
   if (name === 'phan-quyen') return 'Chỉ chủ công ty được phân quyền'
   if (name === 'cau-hinh' && m !== 'GET' && ['thong-bao', 'mang'].includes(body?.k)) return 'Chỉ chủ công ty sửa cấu hình này'
   if (name === 'cau-hinh') return m === 'GET' ? null : coQuyen(q, ['luong', 'ca'].includes(body?.k) ? 'cai-dat-ns' : 'tham-so', 's') ? null : 'Bạn không có quyền sửa cấu hình'

@@ -2,10 +2,10 @@
 // Kênh 'app' (chuông trên đầu trang) chạy ngay; 'zalo' chỉ lưu cấu hình, làm sau. Chủ công ty luôn nhận mọi loại đang bật.
 export const SU_KIEN = [
   ['ton-day', 'Tồn dây dưới mức tối thiểu', '/owner/kho-day'], ['cong-no', 'Công nợ khách quá hạn', '/owner/khach-hang'], ['lenh-tre', 'Lệnh sản xuất sắp trễ / trễ hạn', '/owner/lenh-sx'],
-  ['cho-duyet', 'Phiếu chờ duyệt', '/owner/ung-tien'], ['ung-luong', 'Ứng lương chờ duyệt', '/owner/ung-tien'], ['may', 'Máy cần bảo trì / hỏng', '/owner/may-moc'], ['gia-cong', 'Dây gia công thiếu / dư', '/owner/gia-cong'],
+  ['cho-duyet', 'Phiếu chờ duyệt', '/owner/ung-tien'], ['ung-luong', 'Ứng lương chờ duyệt', '/owner/ung-tien'], ['may', 'Máy cần bảo trì / hỏng', '/owner/may-moc'], ['gia-cong', 'Dây gia công thiếu / dư', '/owner/gia-cong'], ['het-han', 'Hồ sơ / giấy tờ / kiểm định sắp hết hạn', '/owner/ho-so-pl/het-han'],
 ]
 export const KENH = [['app', 'Trong app (chuông)'], ['zalo', 'Zalo (làm sau)']]
-const VT = { 'ton-day': ['giam-doc', 'thu-kho', 'ke-toan'], 'cong-no': ['giam-doc', 'ke-toan', 'sale'], 'lenh-tre': ['giam-doc', 'quan-doc'], 'cho-duyet': ['giam-doc', 'ke-toan'], 'ung-luong': ['giam-doc', 'ke-toan'], may: ['giam-doc', 'quan-doc'], 'gia-cong': ['giam-doc', 'thu-kho', 'quan-doc'] }
+const VT = { 'ton-day': ['giam-doc', 'thu-kho', 'ke-toan'], 'cong-no': ['giam-doc', 'ke-toan', 'sale'], 'lenh-tre': ['giam-doc', 'quan-doc'], 'cho-duyet': ['giam-doc', 'ke-toan'], 'ung-luong': ['giam-doc', 'ke-toan'], may: ['giam-doc', 'quan-doc'], 'gia-cong': ['giam-doc', 'thu-kho', 'quan-doc'], 'het-han': ['giam-doc', 'ke-toan', 'quan-doc'] }
 export const THONG_BAO_MAC_DINH = { su_kien: Object.fromEntries(SU_KIEN.map(([k]) => [k, { bat: true, vai_tro: VT[k], kenh: ['app'] }])), zalo: { oa_id: '', ghi_chu: '' }, sapTreNgay: 2, baoTriTruocNgay: 7 }
 export function chuanHoaThongBao(v) {
   const o = { ...THONG_BAO_MAC_DINH, ...(v || {}) }, sk = {}

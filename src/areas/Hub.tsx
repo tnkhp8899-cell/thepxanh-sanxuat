@@ -10,7 +10,7 @@ import { areaById } from './index'
 import type { AreaModule } from './types'
 
 /** Nhóm có thẻ chỉ số phía máy chủ (server/chi-so.js). */
-const CO_CHI_SO = new Set(['giam-sat', 'san-xuat', 'nhan-su', 'tai-chinh', 'nhap-khau', 'sale'])
+const CO_CHI_SO = new Set(['giam-sat', 'ho-so', 'san-xuat', 'nhan-su', 'tai-chinh', 'nhap-khau', 'sale'])
 export default function AreaHub({ id }: { id: string }) {
   const { s, user } = useOwnerCtx(), q = useQuyen(), area = areaById(id)
   const items = useMemo(() => (area?.modules ?? []).filter((m) => hienModule(m, { tenant: s.tenant, user, q })), [area, s.tenant, user, q])

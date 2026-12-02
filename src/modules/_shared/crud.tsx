@@ -76,7 +76,7 @@ export function Loader({ loading, err, reload, children }: { loading: boolean; e
   return <>{loading && <div className="text-[12.5px] text-muted mb-1" role="status">Đang tải…</div>}{children}</>
 }
 /** Bảng CRUD trên một bảng /api/sx/<table>: thêm, sửa (bấm dòng), xoá mềm. */
-export function CrudTab({ table, title, cols, fields, defaults = {}, addLabel = 'Thêm', note, editable = true, toolbar, filter }: { table: string; title: string; cols: Col<Row>[]; fields: FieldSpec[]; defaults?: Record<string, any>; addLabel?: string; note?: ReactNode; editable?: boolean; toolbar?: ReactNode; filter?: (r: Row) => boolean }) {
+export function CrudTab({ table, title, cols, fields, defaults = {}, addLabel = 'Thêm', note, editable = true, toolbar, filter, extra }: { table: string; title: string; cols: Col<Row>[]; fields: FieldSpec[]; defaults?: Record<string, any>; addLabel?: string; note?: ReactNode; editable?: boolean; toolbar?: ReactNode; filter?: (r: Row) => boolean; extra?: (r: Row) => ReactNode }) {
   const all = useSx<Row>(table), { loading, err, reload } = all, items = filter ? all.items.filter(filter) : all.items
   const [cur, setCur] = useState<Row | Record<string, any> | null>(null)
   const isNew = cur && !('id' in cur && cur.id)
@@ -91,7 +91,7 @@ export function CrudTab({ table, title, cols, fields, defaults = {}, addLabel = 
     <Loader loading={loading} err={err} reload={reload}><DataTable rows={items} cols={cols} onRow={editable ? (r) => setCur(r) : undefined} empty={`Chưa có ${title.toLowerCase()} – bấm “${addLabel}”.`} /></Loader>
     {editable && <FormSheet open={!!cur} title={isNew ? `${addLabel}: ${title}` : `Sửa: ${title}`} fields={fields} init={cur ?? {}} onClose={() => setCur(null)}
       onSubmit={(b) => (isNew ? sx.create(table, b) : sx.patch(table, (cur as Row).id, b))}
-      onDelete={!isNew ? () => sx.remove(table, (cur as Row).id) : undefined} />}
+      onDelete={!isNew ? () => sx.remove(table, (cur as Row).id) : undefined} extra={!isNew && cur && extra ? extra(cur as Row) : undefined} />}
   </>
 }
 export const today = todayISO

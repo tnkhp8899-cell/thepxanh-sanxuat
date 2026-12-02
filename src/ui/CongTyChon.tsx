@@ -11,9 +11,9 @@ export default function CongTyChon({ chu, tenHienTai }: { chu: boolean; tenHienT
   if (ds.length < 2 && !chu) return null
   const ten = ds.find((c) => c.id === cur)?.ten ?? tenHienTai
   const chon = async (id: string) => { if (id === cur) return setMo(false); setBusy(true); try { await chonCongTy(id) } catch (e) { toast(explainError(e), 'err'); setBusy(false) } }
-  return <div className="relative min-w-0">
-    <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} aria-label="Chọn công ty" disabled={busy} className="flex items-center gap-1.5 min-h-11 px-2 rounded-xl hover:bg-bg max-w-[38vw] sm:max-w-[260px]">
-      <Building2 className="w-[18px] h-[18px] text-primary shrink-0" /><span className="truncate text-[13px] font-semibold">{ten}</span><ChevronDown className="w-4 h-4 shrink-0" />
+  return <div className="relative min-w-0 shrink-0">
+    <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} aria-label="Chọn công ty" disabled={busy} className="flex items-center gap-1.5 min-h-11 px-2 rounded-xl hover:bg-bg max-w-[30vw] sm:max-w-[260px]">
+      <Building2 className="w-[18px] h-[18px] text-primary shrink-0" /><span className="truncate text-[12.5px] font-semibold">{ten}</span><ChevronDown className="w-4 h-4 shrink-0" />
     </button>
     {mo && <div className="glass pop absolute left-0 mt-2 w-72 max-w-[90vw] rounded-2xl p-1.5 z-50 text-sm" role="menu">
       <div className="px-3 py-1.5 text-[12px] text-muted">Công ty đang xem – mỗi công ty sổ sách riêng</div>

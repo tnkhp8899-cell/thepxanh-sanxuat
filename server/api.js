@@ -300,16 +300,19 @@ async function media(req, env, me, method, id) {
   const key = `${me.tenant_id}/${id}`;
   if (method === 'PUT') {
     const len = Number(req.headers.get('content-length') || 0), type = req.headers.get('content-type') || 'application/octet-stream';
-    if (!/^image\//.test(type)) return E(req, 'Chỉ nhận ảnh');
-    if (len > 6 * 1024 * 1024) return E(req, 'Ảnh quá lớn (tối đa 6 MB)', 413);
-    const buf = await req.arrayBuffer(); if (buf.byteLength > 6 * 1024 * 1024) return E(req, 'Ảnh quá lớn', 413);
+    const pdf = type === 'application/pdf', MAX = (pdf ? 10 : 6) * 1024 * 1024;   // ảnh hoặc PDF (hồ sơ, hợp đồng, hoá đơn)
+    if (!/^image\/(jpeg|jpg|png|webp|gif|heic|heif)$/.test(type) && !pdf) return E(req, 'Chỉ nhận ảnh hoặc PDF');
+    if (len > MAX) return E(req, `File quá lớn (tối đa ${pdf ? 10 : 6} MB)`, 413);
+    const buf = await req.arrayBuffer(); if (buf.byteLength > MAX) return E(req, 'File quá lớn', 413);
+    if (pdf && new TextDecoder().decode(new Uint8Array(buf.slice(0, 5))) !== '%PDF-') return E(req, 'File PDF không hợp lệ');
     await env.MEDIA.put(key, buf, { httpMetadata: { contentType: type } });
     await env.DB.prepare('INSERT INTO media(id,tenant_id,mime,size,created_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(key, me.tenant_id, type, buf.byteLength, Date.now()).run();
     return J(req, { ok: true, id }, 201);
   }
   if (method === 'GET') {
     const o = await env.MEDIA.get(key); if (!o) return E(req, 'Không có ảnh', 404);
-    return new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/webp', 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', ...cors(req) } });
+    const ct = o.httpMetadata?.contentType || 'image/webp';
+    return new Response(o.body, { headers: { 'content-type': ct, 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', ...(ct === 'application/pdf' ? { 'content-security-policy': 'sandbox', 'content-disposition': 'inline' } : {}), ...cors(req) } });
   }
   return E(req, 'Không hỗ trợ', 405);
 }
@@ -345,7 +348,7 @@ export async function api(req, env, url) {
     if (r0 === 'push') return await pushRoute(req, env, me, r1, body);
     if (r0 === 'gps') return await gpsRoute(req, env, me, r1, body, url);
     if (r0 === 'cong-ty') return await congTyRoute(req, env, me, m, parts.slice(1), body, { J, E, newSession, pubUser, tenantRow, nextSeq });
-    if (r0 === 'sx') return await sxRoute(req, env, me, m, parts.slice(1), body, J, E);
+    if (r0 === 'sx') { let ps; try { ps = parts.slice(1).map(decodeURIComponent) } catch { return E(req, 'Đường dẫn không hợp lệ') } return await sxRoute(req, env, me, m, ps, body, J, E); }   // id có dấu / khoảng trắng (dữ liệu mẫu Excel)
     if (r0 === 'media') return await media(req, env, me, m, r1);
     // Quyết định 03/12/2026: toàn bộ app KHÔNG dùng AI (không tốn token) — tắt trợ lý giọng nói / AI của khung gốc.
     if (r0 === 'stt' || r0 === 'ai' || r0 === 'tts') return E(req, 'Chức năng AI đã tắt', 404);
