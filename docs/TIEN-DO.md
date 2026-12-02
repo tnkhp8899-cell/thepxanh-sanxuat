@@ -25,7 +25,7 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
   - `npm run check` (tsc + 8 test logic + 31 bước api-smoke + build). `.cursorignore`/`.aiignore`. README mỗi module.
 
 ## Đang làm
-- Đợt 1: commit, push 2 remote, deploy, kiểm live, báo cáo.
+- Đợt 1 **đã deploy** 3/12/2026 00:05 (Asia/Saigon): live 200, API health 200, migration 0004 áp trên VPS, đăng nhập admin 200, các API mới trả 200 (dữ liệu thật đang trống). Commit `7701e35` trên GitHub + Gitea. Chờ anh Phong xem rồi làm đợt 2.
 
 ## Việc tiếp theo
 - **Đợt 2 — nhân sự & app nhân viên:** chuyển `server/migrations-nhap/0005_nhan_su.sql` vào migrations; hồ sơ nhân viên; giao việc/nhiệm vụ; app nhân viên `/nv` (đăng nhập SĐT, việc hôm nay, báo sản lượng, vào ca/tan ca GPS, xem công/lương tạm tính, xin ứng tiền) qua `/sx/toi/*`.
