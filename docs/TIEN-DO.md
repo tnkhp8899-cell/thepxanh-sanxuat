@@ -25,7 +25,7 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
   - Server tách file: `db.js`, `kho.js`, `thu-chi.js`, `nhan-su.js`, `audit.js` (mỗi file < 200 dòng).
   - `npm run check`: tsc + 18 test logic (có ví dụ Excel VD01/VD03) + 47 bước api-smoke + build.
 
-- **Đợt 3** (3/12, chưa deploy):
+- **Đợt 3 đã deploy** 3/12 01:25 (Asia/Saigon), `vk-deploy thepxanh` commit `0413846`: health 200, migration 0008 áp trên VPS, API chặn khi chưa đăng nhập (401). Sao lưu DB trước: `/var/backups/thepxanh-sx/db-20261202-1825-truoc-dot3.sqlite`; bản live cũ: `/var/backups/vk-deploy/thepxanh/20261203-012550-3764dfe.tar.gz`. Hoàn tác: `vk-deploy rollback thepxanh`.
   - **MẢNG (business unit)**: Rọ đá (làm chung đối tác) / Nhập khẩu (riêng) / Sale; NV (tỷ lệ chia công/lương), thu chi, quỹ, kho, đơn, công nợ, đầu tư gắn mảng; dữ liệu cũ gán Rọ đá (migration 0008). Máy chủ lọc theo mảng ở mọi API (`server/pham-vi.js`); chi phí chung phân bổ theo % (Cài đặt chung › Mảng & chia lãi); vai trò **Đối tác** chỉ xem báo cáo Rọ đá + chia lãi theo tỷ lệ góp vốn (tỷ lệ để trống chờ anh nhập).
   - **Phân quyền chi tiết**: trang Phân quyền (chỉ chủ), 7 vai trò mẫu + tự tạo, ma trận mục × Xem/Thêm/Sửa/Xoá/Duyệt, quyền đặc biệt (xem lương, xem giá vốn, sửa NV bán trên đơn, khoá sổ, xem chia lãi), phạm vi mảng theo vai trò/người; menu ẩn mục không quyền, máy chủ chặn mọi API, ẩn cột lương/giá vốn.
   - **Tài khoản**: nhập hàng loạt (dán từ Excel; mật khẩu ban đầu ngẫu nhiên sinh ngay trên máy của chủ, chỉ hiện 1 lần, không lưu), bắt đổi mật khẩu lần đầu, chủ đặt lại mật khẩu.
@@ -35,7 +35,7 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
   - Kiểm thử: 23 test logic + 114 bước API (api-smoke, api-smoke-3, api-smoke-mang). Ảnh: `docs/screens/30-…44-*.png`.
 
 ## Đang làm
-- Đợt 2 đã deploy 3/12 00:34 (`3764dfe`). Đợt 3: commit → push 2 remote → sao lưu DB → `vk-deploy thepxanh --dry-run` → deploy → kiểm live.
+- Chờ anh Phong xem đợt 3 + nhập tỷ lệ góp vốn / % phân bổ; tiếp theo: đợt giám sát.
 
 ## Việc tiếp theo
 - **Đợt giám sát:** màn chỉ huy 6–8 chỉ số; cảnh báo trong app (Zalo sau); duyệt NHIỀU CẤP (chi tiền, ứng, giảm giá, xuất kho vượt) trên `sx_duyet` (cột `cap`, `cap_can`, `lich_su` JSON, `trang_thai`) + cột `duyet` của chứng từ; màn xem nhật ký `sx_nhat_ky` (không xoá/sửa được — trigger); dây thực tế vs định mức theo lệnh (lệch → đỏ); 113 cảnh báo nhập liệu Excel.
