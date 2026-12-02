@@ -43,6 +43,9 @@ export async function baoSanLuong(env, ctx, body) {
   const cdId = str(body.cong_doan_id, 60) || null
   const cd = cdId ? await one(env, 'SELECT * FROM sx_cong_doan WHERE tenant_id=? AND id=? AND deleted=0', tid, cdId) : null
   if (cdId && !cd) return { err: 'Không tìm thấy công đoạn', status: 404 }
+  const mayId = str(body.may_id, 60) || null, gio = body.gio_lam == null || body.gio_lam === '' ? null : Number(body.gio_lam)
+  if (mayId && !(await one(env, 'SELECT 1 FROM sx_may WHERE tenant_id=? AND id=? AND deleted=0', tid, mayId))) return { err: 'Không tìm thấy máy', status: 404 }
+  if (gio != null && !(gio > 0 && gio <= 24)) return { err: 'Giờ làm phải từ 0 đến 24' }
   const tinh = !cd || !!cd.tru_kho   // chỉ công đoạn "trừ kho" (hoặc báo tổng) mới tách tiêu hao + nhập thành phẩm
   const { th, dmRows, idOf, sp, spK } = tinh ? await tieuHaoDuKien(env, tid, lenh, sl) : { th: [], dmRows: [], idOf: {}, sp: null, spK: null }
   const slId = rid(); let giaVon = 0; const tieu = []
@@ -60,8 +63,8 @@ export async function baoSanLuong(env, ctx, body) {
   // Định mức chi phí SX (đ/kg TP) theo NHÓM sản phẩm (Excel QT08); không có dòng của nhóm → dòng chung. Gia công cũng tính (QT12).
   const dm = await one(env, 'SELECT luong_dkg, dien_dkg, khac_dkg FROM sx_dinh_muc_cp WHERE tenant_id=? AND tu_thang<=? AND deleted=0 AND (nhom_sp=? OR nhom_sp IS NULL OR nhom_sp=\'\') ORDER BY (nhom_sp=?) DESC, tu_thang DESC LIMIT 1', tid, ngay.slice(0, 7), sp?.nhom ?? '', sp?.nhom ?? '')
   if (tinh && dm) giaVon += Math.round((kgTp || 0) * (dm.luong_dkg + dm.dien_dkg + (dm.khac_dkg || 0)))
-  await env.DB.prepare('INSERT INTO sx_san_luong(id,tenant_id,lenh_id,ngay,ca,cong_doan_id,sl_dat,sl_loi,kg_can,truong_ca,gia_von_dm,ghi_chu,nganh_id,nhan_vien_id,giao_viec_id,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(slId, tid, lenh.id, ngay, str(body.ca, 20), cdId, sl, Number(body.sl_loi) || 0, kgTp, me.id, tinh ? giaVon : 0, str(body.ghi_chu, 300), lenh.nganh_id, body.nhan_vien_id || null, body.giao_viec_id || null, now).run()
+  await env.DB.prepare('INSERT INTO sx_san_luong(id,tenant_id,lenh_id,ngay,ca,cong_doan_id,sl_dat,sl_loi,kg_can,truong_ca,gia_von_dm,ghi_chu,nganh_id,nhan_vien_id,giao_viec_id,may_id,gio_lam,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(slId, tid, lenh.id, ngay, str(body.ca, 20), cdId, sl, Number(body.sl_loi) || 0, kgTp, me.id, tinh ? giaVon : 0, str(body.ghi_chu, 300), lenh.nganh_id, body.nhan_vien_id || null, body.giao_viec_id || null, mayId, gio, now).run()
   // Thành phẩm: tự lập phiếu nhập kho TP khi lệnh có sản phẩm (lệnh gia công cũng nhập để trả khách).
   let tp = null
   if (tinh && lenh.san_pham_id && sl > 0) {

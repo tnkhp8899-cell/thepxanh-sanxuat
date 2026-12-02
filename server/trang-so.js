@@ -8,12 +8,14 @@ import { kqkdThang, dauTuTongHop } from './kqkd.js'
 import { sqlQuaNv, sqlCot } from './pham-vi.js'
 import { sqlNvMang } from './quyen.js'
 import { vnd, kgT } from './dinh-dang.js'
+import { giaThanh, aiLamGi } from './gia-thanh.js'
+export const TRANG_TAB = new Set(['bao-cao/gia-thanh', 'bao-cao/ai-lam-gi'])
 
 /** trang → [mục quyền, nhóm chi-so, khoá thẻ lấy từ chi-so] */
 const TRANG = {
   'nhan-vien': ['nhan-vien', 'nhan-su', ['di-lam']], 'cham-cong': ['cham-cong', 'nhan-su', ['di-lam']], 'giao-viec': ['giao-viec', 'nhan-su', ['giao-viec']],
   luong: ['luong', 'nhan-su', ['luong']], 'ung-tien': ['ung-tien', 'nhan-su', ['ung']],
-  'thu-chi': ['thu-chi', 'tai-chinh', ['quy']], 'ket-qua': ['tong-quan', null, []], 'bao-cao': ['bao-cao', null, []], 'dau-tu': ['dau-tu', null, []],
+  'thu-chi': ['thu-chi', 'tai-chinh', ['quy']], 'ket-qua': ['tong-quan', null, []], 'bao-cao': ['bao-cao', null, []], 'bao-cao/gia-thanh': ['bao-cao', null, []], 'bao-cao/ai-lam-gi': ['bao-cao', null, []], 'dau-tu': ['dau-tu', null, []],
   'khach-hang': ['khach-hang', 'tai-chinh', ['cong-no']], ncc: ['ncc', 'tai-chinh', ['phai-tra']], 'nk-lo': ['nhap-khau', 'nhap-khau', ['nk-lo']],
   'kho-day': ['kho-day', 'san-xuat', ['ton-day']], 'gia-cong': ['gia-cong', 'san-xuat', ['gia-cong']], 'lenh-sx': ['lenh-sx', 'san-xuat', ['lenh', 'san-luong']],
   'ke-hoach': ['lenh-sx', 'san-xuat', ['lenh', 'san-luong']], 'don-hang': ['don-hang', 'san-xuat', ['don']], 'thanh-pham': ['thanh-pham', 'san-xuat', ['ton-tp']],
@@ -82,6 +84,24 @@ export async function trangSo(env, ctx, q, trang, ng) {
       add({ k: 'dt', nhan: `Doanh thu ${th1}`, so: vnd(x.dt), phu: `Bán ${vnd(x.dt_ban)} · gia công ${vnd(x.dt_gc)}`, icon: 'xanh' })
       add({ k: 'gv', nhan: 'Giá vốn hàng bán', so: vnd(x.gia_von), phu: `Lãi gộp ${vnd(x.lai_gop)} (${String(x.bien_lai_gop).replace('.', ',')}%)`, icon: 'cam', mau: x.lai_gop < 0 ? 'do' : undefined })
       add({ k: 'ln', nhan: 'Lợi nhuận sau thuế', so: vnd(x.lnst), phu: trang === 'ket-qua' ? `${k.mang.length} hạng mục · chi phí chung phân bổ theo %` : `Chênh lệch lương + điện ${vnd(x.cl_luong_dien)}`, icon: x.lnst < 0 ? 'do' : 'xanh', mau: x.lnst < 0 ? 'do' : 'xanh' })
+      break
+    }
+    case 'bao-cao/gia-thanh': {   // giá thành thật so với định mức (tháng này)
+      if (!giaVon) break
+      const g = await giaThanh(env, ctx, th, 'lenh'), t = g.tong
+      add({ k: 'tt', nhan: `Giá thành thực tế ${th1}`, so: vnd(t.tt), phu: `Định mức ${vnd(t.dm)}`, icon: 'cam' })
+      add({ k: 'lech', nhan: 'Lệch so với định mức', so: t.lech_pct == null ? '—' : `${t.lech_pct > 0 ? '+' : ''}${String(t.lech_pct).replace('.', ',')}%`, phu: '≤ 3% xanh · ≤ 10% vàng · > 10% đỏ', icon: t.mau === 'do' ? 'do' : t.mau === 'vang' ? 'cam' : 'xanh', mau: t.mau === 'xam' ? undefined : t.mau })
+      add({ k: 'do', nhan: 'Lệnh vượt định mức > 10%', so: t.do, phu: `${t.vang} lệnh vượt 3–10%`, icon: t.do ? 'do' : 'ok', mau: t.do ? 'do' : t.vang ? 'vang' : 'xanh' })
+      add({ k: 'dvkg', nhan: 'Giá thành bình quân / kg', so: t.kg ? vnd(t.tt / t.kg) : '—', phu: `${kgT(t.kg)} thành phẩm · ${g.items.length} lệnh`, icon: 'lam' })
+      break
+    }
+    case 'bao-cao/ai-lam-gi': {   // ai làm gì hôm nay + tháng
+      const d = await aiLamGi(env, ctx, th + '-01', hom, '')
+      const hn = d.items.filter((r) => r.ngay === hom), nguoiHn = new Set(hn.filter((r) => r.nhan_vien_id).map((r) => r.nhan_vien_id))
+      add({ k: 'hn', nhan: 'Người báo việc hôm nay', so: nguoiHn.size, phu: `${hn.length} lần báo sản lượng`, icon: 'nguoi' })
+      add({ k: 'th', nhan: `Lần báo ${th1}`, so: d.items.length, phu: `${d.theo_nguoi.filter((x) => x.key !== '-').length} người · ${kgT(d.items.reduce((a, r) => a + (r.kg_can || 0), 0))}`, icon: 'lam' })
+      add({ k: 'gan', nhan: 'Lần báo chưa gán người', so: d.khong_gan, phu: 'Cần gán để tính giá thành đúng', icon: d.khong_gan ? 'cam' : 'ok', mau: d.khong_gan ? 'vang' : 'xanh' })
+      add({ k: 'thieu', nhan: 'Thiếu máy / giờ làm', so: `${d.thieu_may} / ${d.thieu_gio}`, phu: 'Lần báo chưa chọn máy / chưa nhập giờ', icon: d.thieu_gio ? 'cam' : 'ok', mau: d.thieu_gio ? 'vang' : 'xanh' })
       break
     }
     case 'dau-tu': {

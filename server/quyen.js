@@ -15,13 +15,13 @@ const BANG = {
   'nhan-vien': ['nhan-vien'], ca: ['cai-dat-ns'], xuong: ['cai-dat-ns'], 'don-gia-sl': ['cai-dat-ns'], 'giao-viec': ['giao-viec'], 'cham-cong': ['cham-cong'],
   'khoan-luong': ['luong'], 'bang-luong': ['luong'], 'luong-tam-tinh': ['luong'], 'ky-luong': ['luong'], 'ung-tien': ['ung-tien'],
   'dau-tu': ['dau-tu'], 'dau-tu-thang': ['dau-tu'], 'dau-tu-tong-hop': ['dau-tu'], kqkd: ['tong-quan'], 'chi-so': ['tong-quan'], 'nhat-ky': ['nhat-ky'],
-  'nhom-hang': ['danh-muc-hang'], dvt: ['danh-muc-hang'], 'lai-gop': ['tong-quan', 'ket-qua'], 'bao-cao-nv': ['luong'], anh: ['nhan-vien'], 'lich-su-nv': ['nhan-vien'],
+  'nhom-hang': ['danh-muc-hang'], dvt: ['danh-muc-hang'], 'lai-gop': ['tong-quan', 'ket-qua'], 'gia-thanh': ['bao-cao'], 'ai-lam-gi': ['bao-cao', 'giao-viec'], 'bao-cao-nv': ['luong'], anh: ['nhan-vien'], 'lich-su-nv': ['nhan-vien'],
   'nk-lo': ['nhap-khau'], 'nk-dong': ['nhap-khau'], 'nk-chi-phi': ['nhap-khau'], 'nk-gia-von': ['nhap-khau'], 'khoa-so': ['tong-quan', 'thu-chi', 'luong'],
 }
 /** Danh mục tham chiếu (ô chọn trong nhiều trang): ai có ít nhất 1 quyền xem đều ĐỌC được; ghi vẫn theo mục. */
 const DM_DOC = new Set(['ma-day', 'quy-cach', 'san-pham', 'dinh-muc', 'cong-doan', 'khach', 'ncc', 'lenh', 'may', 'ca', 'xuong', 'nhan-vien', 'don-hang', 'don-hang-dong', 'quy', 'khoa-so', 'tien-do', 'nhom-hang', 'dvt'])
 const CAN_LUONG = new Set(['bang-luong', 'luong-tam-tinh', 'khoan-luong', 'ky-luong'])
-const CAN_GIA_VON = new Set(['kqkd', 'chenh-lech', 'nk-gia-von', 'dau-tu-tong-hop', 'lai-gop'])
+const CAN_GIA_VON = new Set(['kqkd', 'chenh-lech', 'nk-gia-von', 'dau-tu-tong-hop', 'lai-gop', 'gia-thanh'])
 const DUYET = new Set(['duyet', 'tu-choi', 'chi', 've-kho'])
 const HD = { GET: 'x', POST: 't', PATCH: 's', DELETE: 'o' }, TEN_HD = Object.fromEntries(HANH_DONG), TEN_MUC = Object.fromEntries(MUC.map((x) => [x[0], x[1]]))
 

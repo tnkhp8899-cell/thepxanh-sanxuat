@@ -1,7 +1,7 @@
 // Kết quả kinh doanh tháng: toàn công ty + từng hạng mục (theo LAI_LO Excel), quản lý đầu tư (khấu hao, ROI, hoàn vốn).
 // Số thật từ phiếu kho TP, sản lượng, thu chi, bảng lương đã chốt, hạng mục đầu tư. Không có dữ liệu → 0.
 import { tinhKqkd, congKqkd, NHOM_HM, khauHaoThang, danhGiaDauTu, phanBoChung } from '../shared/kqkd.js'
-import { tyLeMang } from '../shared/quyen.js'
+import { tyLeViec, tyLeNv } from './gia-thanh.js'
 import { NGANH, MAC_DINH, hangMucBat } from '../shared/nganh/index.js'
 import { moDunKqkd } from './mo-dun/index.js'
 import { all } from './db.js'
@@ -51,9 +51,10 @@ async function dauVao(env, tid, th) {
   // Lương: bảng lương đã chốt (dồn tích), chia theo hạng mục của từng người theo tỷ lệ (["a","b"] chia đều, {"a":60,"b":40} theo %)
   const ghi = [], ky = (await all(env, 'SELECT trang_thai FROM sx_ky_luong WHERE tenant_id=? AND thang=?', tid, th))[0]
   if (ky?.trang_thai === 'chot') {
-    for (const r of await all(env, 'SELECT b.kieu_luong, b.chi_tiet, n.mang FROM sx_bang_luong b JOIN sx_nhan_vien n ON n.id=b.nhan_vien_id WHERE b.tenant_id=? AND b.thang=? AND b.deleted=0', tid, th)) {
+    const viec = await tyLeViec(env, tid, th)   // người làm nhiều hạng mục: chia theo việc thật (giờ báo sản lượng); không có báo việc → hạng mục chính
+    for (const r of await all(env, 'SELECT b.nhan_vien_id, b.kieu_luong, b.chi_tiet, n.mang FROM sx_bang_luong b JOIN sx_nhan_vien n ON n.id=b.nhan_vien_id WHERE b.tenant_id=? AND b.thang=? AND b.deleted=0', tid, th)) {
       let tong = 0; try { tong = JSON.parse(r.chi_tiet || '{}').tong_thu_nhap || 0 } catch { /* bỏ qua */ }
-      const k = r.kieu_luong === 'sx' ? 'luong_sx' : r.kieu_luong === 'sale' ? 'luong_ban' : 'luong_ql', ms = tyLeMang(r.mang, Object.keys(NGANH))
+      const k = r.kieu_luong === 'sx' ? 'luong_sx' : r.kieu_luong === 'sale' ? 'luong_ban' : 'luong_ql', ms = tyLeNv(viec, r.nhan_vien_id, r.mang)
       for (const [mg, ty] of ms.length ? ms : [[k === 'luong_sx' ? MAC_DINH : 'chung', 1]]) x[mg][k] += tong * ty
     }
   } else {

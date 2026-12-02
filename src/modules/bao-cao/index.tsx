@@ -1,6 +1,7 @@
-// Báo cáo: tổng kết kỳ (PDF), giá vốn & chênh lệch cuối tháng (số thật), tổng hợp tồn kho dây theo loại mạ (số thật).
+// Báo cáo: tổng kết kỳ (PDF), giá thành thật theo SP / lệnh / hạng mục, ai làm gì, giá vốn & chênh lệch cuối tháng (số thật), tổng hợp tồn kho dây theo loại mạ (số thật).
 import { lazy, useState } from 'react'
-import { Calculator, FileDown, FileText } from 'lucide-react'
+import { Calculator, FileDown, FileText, Scale, UsersRound } from 'lucide-react'
+import { dacBiet } from '../../core/quyen'
 import Hub from '../../ui/Hub'
 import { DataTable, Field } from '../../ui/ops'
 import { ErrorState } from '../../ui/kit'
@@ -9,9 +10,13 @@ import { kg } from '../_shared/bits'
 import { Live, useOpts, useSx, nameOf } from '../_shared/crud'
 
 const TongKet = lazy(() => import('./TongKet'))
+const GiaThanh = lazy(() => import('./GiaThanh'))
+const AiLamGi = lazy(() => import('./AiLamGi'))
 export default function BaoCaoPage() {
   return <Hub base="/owner/bao-cao" label="Báo cáo" sections={[
     { k: 'tong-ket', label: 'Tổng kết kỳ (PDF)', icon: FileDown, el: () => <TongKet /> },
+    { k: 'gia-thanh', label: 'Giá thành theo SP / lệnh', icon: Scale, el: () => <GiaThanh />, hidden: dacBiet('xem-gia-von') === false },
+    { k: 'ai-lam-gi', label: 'Ai làm gì', icon: UsersRound, el: () => <AiLamGi /> },
     { k: 'chenh-lech', label: 'Giá vốn & chênh lệch tháng', icon: Calculator, el: () => <ChenhLech /> },
     { k: 'tong-hop', label: 'Tổng hợp kho dây', icon: FileText, el: () => <TongHop /> },
   ]} />

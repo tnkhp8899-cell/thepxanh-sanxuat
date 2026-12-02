@@ -25,6 +25,8 @@ import { chiSo, thongBao } from './chi-so.js'
 import { trangSo } from './trang-so.js'
 import { tongKet } from './tong-ket.js'
 import { laiGop } from './lai-gop.js'
+import { TRANG_TAB } from './trang-so.js'
+import { giaThanh, aiLamGi } from './gia-thanh.js'
 import { hoSoRoute } from './nv-ho-so.js'
 import { phamVi, chanMang, sqlPhamVi, ganMang } from './pham-vi.js'
 import { gioVN } from './nhan-su.js'
@@ -46,7 +48,7 @@ const T = {
   'kho-tp': { t: 'sx_kho_tp_phieu', ng: 1, req: ['so', 'ngay', 'loai', 'san_pham_id', 'so_luong'], w: KHO, cols: { so: 's', ngay: 'd', loai: 's', san_pham_id: 's', so_luong: 'n', kg_can: 'n', don_gia: 'i', don_id: 's', lenh_id: 's', khach_id: 's', xe: 's', nguoi_nhan: 's', ghi_chu: 's', gia_von: 'i', ncc_id: 's' }, order: 'ngay DESC, so DESC', enums: { loai: ['nhap', 'xuat', 'tra-gc'] } },
   'gc-so': { t: 'sx_gc_so', ng: 1, req: ['khach_id', 'ma_day_id', 'ngay', 'loai', 'kg'], w: KHO, cols: { khach_id: 's', ma_day_id: 's', ngay: 'd', loai: 's', kg: 'n', lenh_id: 's', so_phieu: 's', ghi_chu: 's' }, order: 'ngay DESC', enums: { loai: ['nhan', 'tra'] } }, // 'dung' chỉ sinh từ báo sản lượng
   'chi-phi-thang': { t: 'sx_chi_phi_thang', req: ['thang'], w: KT, cols: { thang: 'm', luong: 'i', dien: 'i', khac: 'i', da_chot: 'i' }, order: 'thang DESC' },
-  may: { t: 'sx_may', ng: 1, req: ['ma', 'ten'], w: MGR, cols: { ma: 's', ten: 's', cong_doan_id: 's', trang_thai: 's', bao_tri_ke: 'd', ghi_chu: 's' }, order: 'ma' },
+  may: { t: 'sx_may', ng: 1, req: ['ma', 'ten'], w: MGR, cols: { ma: 's', ten: 's', cong_doan_id: 's', trang_thai: 's', bao_tri_ke: 'd', ghi_chu: 's', chi_phi_gio: 'i' }, order: 'ma' },
   qc: { t: 'sx_qc', ng: 1, req: ['ngay', 'ket_qua'], w: OPS, cols: { lenh_id: 's', ngay: 'd', chi_tieu: 's', ket_qua: 's', sl_kiem: 'n', sl_loi: 'n', ghi_chu: 's' }, order: 'ngay DESC', enums: { ket_qua: ['dat', 'khong-dat'] } },
   'kho-day': { t: 'sx_kho_day_phieu', ng: 1, ro: true, order: 'ngay DESC, updated_at DESC' },
   'san-luong': { t: 'sx_san_luong', ng: 1, ro: true, order: 'ngay DESC, updated_at DESC' },
@@ -77,8 +79,10 @@ export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
   if (name === 'quyen-cua-toi') return J(req, { ...q, hang_muc: hangMucBat((await docCauHinh(env, tid)).mang) })
   if (name === 'phan-quyen') return phanQuyen(req, env, ctx, m, id, act, body, J, E)
   if (name === 'khoa-so') return khoaSoRoute(req, env, ctx, m, body, J, E)
-  if (name === 'trang-so' && m === 'GET') return J(req, { items: await trangSo(env, ctx, q, url.searchParams.get('trang') || '', pv && !pv.includes(ng) ? pv[0] : ng) })
+  if (name === 'trang-so' && m === 'GET') return J(req, { items: await trangSo(env, ctx, q, (url.searchParams.get('tab') ? `${url.searchParams.get('trang')}/${url.searchParams.get('tab')}` : null) && TRANG_TAB.has(`${url.searchParams.get('trang')}/${url.searchParams.get('tab')}`) ? `${url.searchParams.get('trang')}/${url.searchParams.get('tab')}` : url.searchParams.get('trang') || '', pv && !pv.includes(ng) ? pv[0] : ng) })
   if (['bao-cao-nv', 'anh', 'lich-su-nv'].includes(name)) { const r = await hoSoRoute(req, env, ctx, m, name, id, body, url, J, E); if (r) return r }
+  if (name === 'gia-thanh' && m === 'GET') { const r = await giaThanh(env, ctx, url.searchParams.get('thang') || '', url.searchParams.get('theo') || 'lenh'); return r.err ? E(req, r.err) : J(req, r) }
+  if (name === 'ai-lam-gi' && m === 'GET') { const r = await aiLamGi(env, ctx, url.searchParams.get('tu') || '', url.searchParams.get('den') || '', url.searchParams.get('nv') || ''); return r.err ? E(req, r.err) : J(req, r) }
   if (name === 'lai-gop' && m === 'GET') { const r = await laiGop(env, ctx, url.searchParams.get('tu') || '', url.searchParams.get('den') || '', url.searchParams.get('theo') || 'mat-hang'); return r.err ? E(req, r.err) : J(req, r) }
   if (name === 'tong-ket' && m === 'GET') { const r = await tongKet(env, ctx, q, url.searchParams.get('tu') || '', url.searchParams.get('den') || ''); return r.err ? E(req, r.err) : J(req, r) }
   if (name === 'chi-so' && m === 'GET') return J(req, { items: await chiSo(env, ctx, q, url.searchParams.get('nhom') || 'tong-quan', pv && !pv.includes(ng) ? pv[0] : ng) })
@@ -127,7 +131,9 @@ export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
   }
   // ---- báo sản lượng: tự tách tiêu hao theo định mức ----
   if (m === 'POST' && name === 'san-luong' && !id) {
-    const r = await baoSanLuong(env, ctx, { ...body, nhan_vien_id: null, giao_viec_id: null })
+    const nvId = body.nhan_vien_id ? String(body.nhan_vien_id) : null   // quản lý báo thay công nhân (gán người làm)
+    if (nvId && !(await one(env, 'SELECT 1 FROM sx_nhan_vien WHERE tenant_id=? AND id=? AND deleted=0', tid, nvId))) return E(req, 'Không tìm thấy nhân viên', 404)
+    const r = await baoSanLuong(env, ctx, { ...body, nhan_vien_id: nvId, giao_viec_id: null })
     if (!r.err) await nhatKy(env, ctx, 'san-luong', r.item?.id, 'tao', null, r.item)
     return r.err ? E(req, r.err, r.status || 400) : J(req, r, 201)
   }

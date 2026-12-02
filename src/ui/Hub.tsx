@@ -20,7 +20,7 @@ export default function Hub({ base: goc, label, sections, detail }: { base: stri
   return (
     <div className="py-2">
       <div className="hub-tabs"><Tabs v={cur.k} on={(k) => nav(`${base}/${k}`, { viewTransition: true })} label={label} tabs={vis.map((s) => ({ k: s.k, label: s.label, icon: s.icon, cnt: s.cnt }))} /></div>
-      <div className="mt-3"><StatRow trang={goc.split('/').filter(Boolean).pop() || ''} /></div>
+      <div className="mt-3"><StatRow trang={goc.split('/').filter(Boolean).pop() || ''} tab={cur.k} /></div>
       <div className="hub-pane" key={cur.k}><ErrorBoundary key={cur.k}><Suspense fallback={<Loading />}>{cur.el()}</Suspense></ErrorBoundary></div>
     </div>
   )

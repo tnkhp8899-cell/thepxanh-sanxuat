@@ -42,7 +42,7 @@ const xuongCua = async (env, tid, nv) => (nv.xuong_id && (await one(env, 'SELECT
 /** Lương tạm tính 1 người 1 tháng (số thật từ chấm công, sản lượng, khoản lương, ứng, doanh số giao hàng). */
 export async function luongThang(env, tid, nv, thang, cfg) {
   const cc = await all(env, 'SELECT cong FROM sx_cham_cong WHERE tenant_id=? AND nhan_vien_id=? AND deleted=0 AND substr(ngay,1,7)=?', tid, nv.id, thang)
-  const sl = await all(env, 'SELECT s.ngay, s.cong_doan_id, l.quy_cach_id, s.sl_dat, s.kg_can FROM sx_san_luong s JOIN sx_lenh l ON l.id=s.lenh_id WHERE s.tenant_id=? AND s.nhan_vien_id=? AND s.deleted=0 AND substr(s.ngay,1,7)=?', tid, nv.id, thang)
+  const sl = await all(env, 'SELECT s.id, s.lenh_id, s.nganh_id, s.gio_lam, s.ngay, s.cong_doan_id, l.quy_cach_id, s.sl_dat, s.kg_can FROM sx_san_luong s JOIN sx_lenh l ON l.id=s.lenh_id WHERE s.tenant_id=? AND s.nhan_vien_id=? AND s.deleted=0 AND substr(s.ngay,1,7)=?', tid, nv.id, thang)
   const dg = await all(env, 'SELECT * FROM sx_don_gia_sl WHERE tenant_id=? AND deleted=0', tid)
   const kh = await all(env, 'SELECT loai, so_tien FROM sx_khoan_luong WHERE tenant_id=? AND nhan_vien_id=? AND thang=? AND deleted=0', tid, nv.id, thang)
   const ung = ungTruThang(await all(env, 'SELECT * FROM sx_ung_tien WHERE tenant_id=? AND nhan_vien_id=? AND deleted=0', tid, nv.id), thang)
@@ -115,7 +115,7 @@ export async function nsRoute(req, env, ctx, m, name, id, body, url, J, E) {
     if (body.giao_viec_id) { gv = await one(env, 'SELECT * FROM sx_giao_viec WHERE tenant_id=? AND id=? AND nhan_vien_id=? AND deleted=0', tid, String(body.giao_viec_id), nv.id); if (!gv) return E(req, 'Không tìm thấy việc của bạn', 404) }
     const lenhId = gv?.lenh_id || body.lenh_id; if (!lenhId) return E(req, 'Chọn lệnh sản xuất')
     if (await thangDaChot(env, tid, { ngay: vn.ngay })) return E(req, 'Tháng đã chốt lương', 409)
-    const r = await baoSanLuong(env, ctx, { lenh_id: lenhId, cong_doan_id: gv?.cong_doan_id || body.cong_doan_id || null, ngay: vn.ngay, ca: str(body.ca, 20), sl_dat: body.sl_dat, sl_loi: body.sl_loi, kg_can: body.kg_can, ghi_chu: body.ghi_chu, nhan_vien_id: nv.id, giao_viec_id: gv?.id || null })
+    const r = await baoSanLuong(env, ctx, { lenh_id: lenhId, cong_doan_id: body.cong_doan_id || gv?.cong_doan_id || null, ngay: vn.ngay, ca: str(body.ca, 20), sl_dat: body.sl_dat, sl_loi: body.sl_loi, kg_can: body.kg_can, ghi_chu: body.ghi_chu, nhan_vien_id: nv.id, giao_viec_id: gv?.id || null, may_id: body.may_id || null, gio_lam: body.gio_lam })
     if (r.err) return E(req, r.err, r.status || 400)
     await nhatKy(env, ctx, 'san-luong', r.item?.id, 'tao', null, r.item)
     if (gv && gv.trang_thai === 'giao') await env.DB.prepare("UPDATE sx_giao_viec SET trang_thai='dang-lam', updated_at=? WHERE id=?").bind(now, gv.id).run()
@@ -140,6 +140,11 @@ export async function nsRoute(req, env, ctx, m, name, id, body, url, J, E) {
       return J(req, { item: await one(env, 'SELECT * FROM sx_ung_tien WHERE id=?', nid) }, 201)
     }
   }
-  if (m === 'GET' && sub === 'lenh') return J(req, { items: await all(env, "SELECT id, so, so_luong, dvt FROM sx_lenh WHERE tenant_id=? AND deleted=0 AND trang_thai IN ('moi','da-duyet','dang-sx') ORDER BY updated_at DESC LIMIT 100", tid) })
+  // Lệnh đang chạy kèm SẢN PHẨM (để công nhân thấy làm cho sản phẩm nào) + danh mục công đoạn, máy để chọn khi báo sản lượng
+  if (m === 'GET' && sub === 'lenh') return J(req, {
+    items: await all(env, "SELECT l.id, l.so, l.so_luong, l.dvt, l.nganh_id, l.san_pham_id, sp.ma AS sp_ma, sp.ten AS sp_ten FROM sx_lenh l LEFT JOIN sx_san_pham sp ON sp.id=l.san_pham_id WHERE l.tenant_id=? AND l.deleted=0 AND l.trang_thai IN ('moi','da-duyet','dang-sx') ORDER BY l.updated_at DESC LIMIT 100", tid),
+    cong_doan: await all(env, 'SELECT id, ten, nganh_id FROM sx_cong_doan WHERE tenant_id=? AND deleted=0 AND active=1 ORDER BY thu_tu, ten', tid),
+    may: await all(env, "SELECT id, ma, ten, nganh_id, cong_doan_id FROM sx_may WHERE tenant_id=? AND deleted=0 AND COALESCE(trang_thai,'')<>'thanh-ly' ORDER BY ma", tid),
+  })
   return E(req, 'Không hỗ trợ', 404)
 }

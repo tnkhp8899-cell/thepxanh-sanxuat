@@ -10,8 +10,8 @@ const ICON: Record<string, [LucideIcon, string]> = {
 }
 const VIEN: Record<string, string> = { do: '#dc2626', vang: '#d97706' }
 
-export function StatRow({ trang }: { trang: string }) {
-  const { items, loading } = useSx<StatCard & { id: string }>('trang-so?trang=' + encodeURIComponent(trang))
+export function StatRow({ trang, tab }: { trang: string; tab?: string }) {
+  const { items, loading } = useSx<StatCard & { id: string }>('trang-so?trang=' + encodeURIComponent(trang) + (tab ? '&tab=' + encodeURIComponent(tab) : ''))
   if (!loading && !items.length) return null
   const n = Math.max(3, Math.min(4, items.length || 3))
   return <section data-testid="stat-row" aria-label="Thống kê" aria-busy={loading} className={`grid grid-cols-1 sm:grid-cols-2 ${n === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-2.5 mb-3`}>
