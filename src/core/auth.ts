@@ -1,3 +1,4 @@
+import { PROJECT } from '../project'
 // Mật khẩu băm PBKDF2-SHA256 (WebCrypto), muối ngẫu nhiên 16 byte. Định dạng: pbkdf2$<vòng lặp>$<muối b64>$<băm b64>.
 const ITER = 210_000
 const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u))
@@ -23,5 +24,5 @@ export const pwRule = (pw: string) => pw.length >= 6 ? null : 'Mật khẩu tố
 /** Khoá đăng nhập gửi lên máy chủ: PBKDF2 100.000 vòng (muối theo SĐT) — mật khẩu gốc không rời khỏi máy.
  *  Máy chủ băm tiếp một lần nữa bằng PBKDF2 với muối ngẫu nhiên riêng trước khi lưu. */
 export async function clientKey(phone: string, pw: string) {
-  return b64(await derive(pw, new TextEncoder().encode('thepxanh-sx:v1:' + phone), 100_000))
+  return b64(await derive(pw, new TextEncoder().encode(PROJECT.muoiMatKhau + phone), 100_000))
 }

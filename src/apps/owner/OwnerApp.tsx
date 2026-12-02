@@ -13,8 +13,10 @@ import { can, ROLE_LABEL } from '../../core/perm'
 import { isDemo } from '../../core/store'
 import { autoRegisterPush, chime, installAudioUnlock, LEVEL, vibrate } from '../../core/notify'
 import { NAV_AREAS, areaOfPath, moduleOfPath, isAreaNavOn } from '../../areas'
+import { setNganh } from '../../core/sx-api'
 import AreaHub from '../../areas/Hub'
 import { SX_MODULES } from '../../areas/san-xuat'
+import { sk } from '../../project'
 
 const SxHome = lazy(() => import('../../modules/tong-quan'))
 const DonHangPage = lazy(() => import('../../modules/don-hang'))
@@ -28,6 +30,8 @@ const MayMocPage = lazy(() => import('../../modules/may-moc'))
 const NhanCongPage = lazy(() => import('../../modules/nhan-cong'))
 const QcPage = lazy(() => import('../../modules/chat-luong'))
 const BaoCaoPage = lazy(() => import('../../modules/bao-cao'))
+const NccPage = lazy(() => import('../../modules/ncc'))
+const ThuChiPage = lazy(() => import('../../modules/thu-chi'))
 const SettingsHub = lazy(() => import('../../modules/cai-dat'))
 
 /** Menu chính lấy từ src/areas (mục lớn). Cài đặt ở menu tài khoản góc phải. */
@@ -41,17 +45,18 @@ export default function OwnerApp() {
 function OwnerShell() {
   const { s, user } = useOwnerCtx()
   const loc = useLocation(), nav = useNavigate()
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('txsx-collapsed') === '1')
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(sk('collapsed')) === '1')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [menu, setMenu] = useState(false)
   const [notesOpen, setNotesOpen] = useState(false)
   useEffect(() => { setMobileOpen(false); setMenu(false) }, [loc.pathname])
-  useEffect(() => { localStorage.setItem('txsx-collapsed', collapsed ? '1' : '0') }, [collapsed])
+  useEffect(() => { localStorage.setItem(sk('collapsed'), collapsed ? '1' : '0') }, [collapsed])
   useEffect(() => { installAudioUnlock(); autoRegisterPush() }, [])
   const items = useMemo(() => NAV_AREAS.filter((n) => n.perm.some((p) => can(s.tenant, user, p))), [s.tenant, user])
   const flat = items
   const hit = moduleOfPath(loc.pathname)
   const area = areaOfPath(loc.pathname)
+  if (area?.nganh) setNganh(area.nganh)   // ngành của mục lớn đang mở → mọi lời gọi /sx gắn ?nganh=
   const cur = loc.pathname.startsWith('/owner/cai-dat') ? { label: 'Cài đặt', title: 'Cài đặt: công ty, người dùng & phân quyền' }
     : hit ? { label: hit.module.label, title: hit.module.title }
     : (area ?? flat[0])
@@ -122,6 +127,8 @@ function OwnerShell() {
             <Route index element={allowed(P('/owner'), <SxHome />)} />
             <Route path="san-xuat" element={allowed(P('/owner/san-xuat'), <AreaHub id="san-xuat" />)} />
             <Route path="don-hang/*" element={allowed(Pm('/owner/don-hang'), <DonHangPage />)} />
+            <Route path="ncc/*" element={allowed(Pm('/owner/ncc'), <NccPage />)} />
+            <Route path="thu-chi/*" element={allowed(Pm('/owner/thu-chi'), <ThuChiPage />)} />
             <Route path="lenh-sx/*" element={allowed(Pm('/owner/lenh-sx'), <LenhPage />)} />
             <Route path="ke-hoach/*" element={allowed(Pm('/owner/ke-hoach'), <KeHoachPage />)} />
             <Route path="cong-doan/*" element={allowed(Pm('/owner/cong-doan'), <CongDoanPage />)} />

@@ -17,6 +17,7 @@ import { DEFAULT_PARAMS } from '../../core/empty'
 import { LEVEL, chime, enablePush, inQuiet, vibrate } from '../../core/notify'
 import { setPrefs, usePrefs } from '../../core/prefs'
 import type { NoticeLevel } from '../../core/types'
+import { sk } from '../../project'
 
 export function General() {
   const { s, tenantId } = useOwnerCtx(), nav = useNavigate()
@@ -136,7 +137,7 @@ export function NotifyTab() {
 }
 const CHECK = ['Nhập thông tin công ty (Cài đặt › Thông tin công ty)', 'Thêm người dùng và chỉnh phân quyền', 'Nạp danh mục mã dây, quy cách, định mức từ Excel (khi đã chốt file quy trình)', 'Nhập tồn đầu kỳ kho dây (phiếu nhập / kiểm kê)', 'Khai báo khách hàng và sale phụ trách', 'Hằng ngày: lệnh sản xuất, báo sản lượng ca, phiếu kho, giao hàng', 'Cuối tháng: nhập lương + điện thực tế, chốt chênh lệch giá vốn']
 export function Parallel() {
-  const { s, tenantId } = useOwnerCtx(), key = `txsx-parallel.${tenantId}`, [done, setDone] = useState<number[]>(() => JSON.parse(localStorage.getItem(key) ?? '[]')), start = (s.tenant.params ?? DEFAULT_PARAMS()).parallelStart
+  const { s, tenantId } = useOwnerCtx(), key = sk(`parallel.${tenantId}`), [done, setDone] = useState<number[]>(() => JSON.parse(localStorage.getItem(key) ?? '[]')), start = (s.tenant.params ?? DEFAULT_PARAMS()).parallelStart
   const tog = (i: number) => { const n = done.includes(i) ? done.filter((x) => x !== i) : [...done, i]; setDone(n); localStorage.setItem(key, JSON.stringify(n)) }
   return (
     <div className="card p-4 max-w-[900px]">

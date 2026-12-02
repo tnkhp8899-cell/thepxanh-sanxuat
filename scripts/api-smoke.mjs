@@ -1,11 +1,12 @@
 // Kiểm thử nhanh API cục bộ (npm run api:local trước). Mật khẩu lấy từ biến SMOKE_PASSWORD, không ghi trong mã.
-//   SMOKE_PASSWORD='…' [SMOKE_USER=admin] [BASE=http://127.0.0.1:3820/thepxanh/api] node scripts/api-smoke.mjs
+//   SMOKE_PASSWORD='…' [SMOKE_USER=admin] [BASE=http://127.0.0.1:<cong.apiDev><basePath>api] node scripts/api-smoke.mjs
 import { webcrypto as crypto } from 'node:crypto'
-const BASE = process.env.BASE || 'http://127.0.0.1:3820/thepxanh/api', user = process.env.SMOKE_USER || 'admin', pw = process.env.SMOKE_PASSWORD
+import { DU_AN, prefix } from './du-an.mjs'
+const BASE = process.env.BASE || `http://127.0.0.1:${DU_AN.cong.apiDev}${prefix()}/api`, user = process.env.SMOKE_USER || 'admin', pw = process.env.SMOKE_PASSWORD
 if (!pw) { console.error('Thiếu SMOKE_PASSWORD'); process.exit(2) }
 const enc = new TextEncoder()
 const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits'])
-const key = Buffer.from(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('thepxanh-sx:v1:' + user), iterations: 100_000 }, k, 256)).toString('base64')
+const key = Buffer.from(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(DU_AN.muoiMatKhau + user), iterations: 100_000 }, k, 256)).toString('base64')
 const stamp = Date.now()
 let tok = ''
 const call = async (m, p, b) => { const r = await fetch(BASE + p, { method: m, headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: b ? JSON.stringify(b) : undefined }); const t = await r.text(); let j; try { j = JSON.parse(t) } catch { j = t } ; return { s: r.status, j } }
@@ -36,4 +37,42 @@ await call('POST', '/sx/san-luong', { lenh_id: leGc.j.item.id, ngay: '2026-12-02
 const so = await call('GET', '/sx/so-gc?khach=' + gcK.j.item.id); ok(so.j.items.find((x) => x.ma_day === md.j.item.ma)?.canh_bao === 'thieu', 'sổ gia công: dùng 50 kg > nhận 40 kg → cảnh báo thiếu')
 const ton2 = await call('GET', '/sx/ton-day'); ok(ton2.j.items.find((x) => x.ma === md.j.item.ma)?.ton_kg === 1950, 'lệnh gia công không trừ kho công ty')
 const csv = await call('GET', '/sx/xuat-hoa-don?tu=2026-12-01&den=2026-12-31'); ok(csv.s === 200, 'xuất CSV cho phần mềm hoá đơn')
+// ===== Đợt 1: luồng đầu vào → đầu ra, công nợ, thu chi, ngành, quyền =====
+const ncc = await call('POST', '/sx/ncc', { ma: 'NCC-T-' + stamp, ten: 'NCC dây thử' }); ok(ncc.s === 201, 'tạo nhà cung cấp')
+const pn = await call('POST', '/sx/kho-day', { ngay: '2026-12-02', loai: 'nhap', ma_day_id: md.j.item.id, kg: 100, don_gia: 21000, ncc_id: ncc.j.item.id }); ok(pn.s === 201 && pn.j.item.ncc_id === ncc.j.item.id, 'phiếu nhập dây gắn NCC')
+const quy = await call('POST', '/sx/quy', { ma: 'TM-T-' + stamp, ten: 'Tiền mặt thử', so_du_dau: 10_000_000 })
+await call('POST', '/sx/thu-chi', { ngay: '2026-12-02', loai: 'chi', hang_muc: 'chi-ncc', quy_id: quy.j.item.id, so_tien: 600_000, ncc_id: ncc.j.item.id })
+const cnN = await call('GET', '/sx/cong-no?loai=ncc'); ok(cnN.j.items?.find((x) => x.id === ncc.j.item.id)?.con_no === 1_500_000, 'công nợ NCC = nhập 2.100.000 − chi 600.000')
+const sp = await call('POST', '/sx/san-pham', { ma: 'SP-T-' + stamp, ten: 'Rọ đá 2x1x1 thử', nhom: 'ro-da', dvt: 'cái', quy_cach_id: qc.j.item.id })
+const cdDan = await call('POST', '/sx/cong-doan', { ma: 'DAN-T-' + stamp, ten: 'Đan lưới', thu_tu: 1, tru_kho: 1 })
+const cdBo = await call('POST', '/sx/cong-doan', { ma: 'BO-T-' + stamp, ten: 'Bó cuộn', thu_tu: 2, tru_kho: 0 })
+const le3 = await call('POST', '/sx/lenh', { so: 'LSX3-T-' + stamp, quy_cach_id: qc.j.item.id, san_pham_id: sp.j.item.id, so_luong: 20 })
+const slBo = await call('POST', '/sx/san-luong', { lenh_id: le3.j.item.id, ngay: '2026-12-02', cong_doan_id: cdBo.j.item.id, sl_dat: 4 }); ok(slBo.s === 201 && slBo.j.tieu_hao.length === 0 && !slBo.j.nhap_tp, 'công đoạn không trừ kho → không tách tiêu hao, không nhập TP')
+const slDan = await call('POST', '/sx/san-luong', { lenh_id: le3.j.item.id, ngay: '2026-12-02', cong_doan_id: cdDan.j.item.id, sl_dat: 4, kg_can: 48 }); ok(slDan.j.tieu_hao?.length === 2 && slDan.j.nhap_tp?.so_luong === 4, 'công đoạn trừ kho → tách tiêu hao + tự nhập kho thành phẩm')
+const tp = await call('GET', '/sx/ton-tp'); ok(tp.j.items.find((x) => x.id === sp.j.item.id)?.ton === 4, 'tồn thành phẩm = 4')
+const lenh3 = await call('GET', '/sx/lenh/' + le3.j.item.id); ok(lenh3.j.item.trang_thai === 'dang-sx', 'lệnh tự chuyển "đang SX" khi có sản lượng')
+const kh3 = await call('POST', '/sx/khach', { ma: 'KH3-T-' + stamp, ten: 'Khách công nợ thử' })
+const dh3 = await call('POST', '/sx/don-hang', { so: 'DH3-T-' + stamp, ngay: '2026-12-02', khach_id: kh3.j.item.id })
+await call('POST', '/sx/don-hang-dong', { don_id: dh3.j.item.id, san_pham_id: sp.j.item.id, so_luong: 4, don_gia: 1_250_000 })
+const px = await call('POST', '/sx/kho-tp', { so: 'PX-T-' + stamp, ngay: '2026-12-02', loai: 'xuat', san_pham_id: sp.j.item.id, so_luong: 3, don_id: dh3.j.item.id }); ok(px.s === 201 && px.j.item.don_gia === 1_250_000 && px.j.item.khach_id === kh3.j.item.id, 'phiếu xuất giao khách lấy giá + khách từ đơn')
+await call('POST', '/sx/thu-chi', { ngay: '2026-12-02', loai: 'thu', hang_muc: 'thu-khach', quy_id: quy.j.item.id, so_tien: 1_000_000, khach_id: kh3.j.item.id, don_id: dh3.j.item.id })
+const cnK = await call('GET', '/sx/cong-no?loai=khach'); ok(cnK.j.items?.find((x) => x.id === kh3.j.item.id)?.con_no === 2_750_000, 'công nợ khách = xuất 3.750.000 − thu 1.000.000')
+const sq = await call('GET', '/sx/so-quy?tu=2026-12-01&den=2026-12-31'); ok(sq.j.items?.find((x) => x.id === quy.j.item.id)?.cuoi_ky === 10_400_000, 'sổ quỹ: 10tr − chi 600k + thu 1tr = 10,4tr')
+const bad1 = await call('POST', '/sx/thu-chi', { ngay: '2026-12-02', loai: 'thu', hang_muc: 'chi-ncc', quy_id: quy.j.item.id, so_tien: 1 }); ok(bad1.s === 400, 'phiếu thu sai hạng mục → chặn')
+const ngX = await call('GET', '/sx/lenh?nganh=khong-co'); ok(ngX.s === 400, 'ngành không có trong gói cấu hình → 400')
+// Tài khoản công nhân: không đọc được API quản trị; hash mới 100.000 vòng
+const ph = '09' + String(stamp).slice(-8)
+const wkey = Buffer.from(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(DU_AN.muoiMatKhau + ph), iterations: 100_000 }, await crypto.subtle.importKey('raw', enc.encode('Thu-' + stamp), 'PBKDF2', false, ['deriveBits']), 256)).toString('base64')
+const nu = await call('POST', '/users', { name: 'Công nhân thử', phone: ph, key: wkey, role: 'driver' }); ok(nu.s === 201 || nu.s === 200, 'tạo tài khoản công nhân', nu)
+const adminTok = tok; tok = ''
+const wl = await call('POST', '/login', { phone: ph, key: wkey, as: 'staff' }); tok = wl.j.token
+const wf = await call('GET', '/sx/ton-day'); ok(wf.s === 403, 'công nhân không đọc được API quản trị (403)')
+tok = adminTok
+try {
+  const { DatabaseSync } = await import('node:sqlite'), f = new URL('../server-node/data/db.sqlite', import.meta.url).pathname
+  if (process.env.SMOKE_DB !== '0' && (await import('node:fs')).existsSync(f)) {
+    const d = new DatabaseSync(f, { readOnly: true }), r = d.prepare('SELECT pw FROM users WHERE phone=?').get(user), r2 = d.prepare('SELECT pw FROM users WHERE phone=?').get(ph); d.close()
+    ok(String(r.pw).startsWith('pbkdf2$100000$') && String(r2.pw).startsWith('pbkdf2$100000$'), 'mật khẩu máy chủ PBKDF2 100.000 vòng (hash cũ tự nâng cấp khi đăng nhập)')
+  }
+} catch (e) { ok(false, 'đọc DB cục bộ để kiểm hash', String(e)) }
 const rl = []; for (let i = 0; i < 7; i++) rl.push((await call('POST', '/login', { phone: 'khongco', key })).s); ok(rl.includes(429), 'giới hạn số lần đăng nhập sai (429)')

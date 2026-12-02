@@ -6,6 +6,7 @@ import { Card } from '../../ui/owner'
 import { can } from '../../core/perm'
 import { todayISO } from '../../core/format'
 import { Company, General, NotifyTab, Parallel, Perms } from '../../apps/owner/SettingsPage'
+import { PROJECT } from '../../project'
 
 export default function SettingsHub() {
   const { s, user } = useOwnerCtx(), set = can(s.tenant, user, 'm:cai-dat')
@@ -20,7 +21,7 @@ export default function SettingsHub() {
 function Backup() {
   const { s } = useOwnerCtx()
   const json = () => {
-    const data = { app: 'thepxanh-sx', at: new Date().toISOString(), tenant: { id: s.tenant.id, name: s.tenant.name, profile: s.tenant.profile, params: s.tenant.params }, users: undefined as unknown, notices: s.notices }
+    const data = { app: PROJECT.slug, at: new Date().toISOString(), tenant: { id: s.tenant.id, name: s.tenant.name, profile: s.tenant.profile, params: s.tenant.params }, users: undefined as unknown, notices: s.notices }
     const b = new Blob([JSON.stringify(data)], { type: 'application/json' }), a = document.createElement('a')
     a.href = URL.createObjectURL(b); a.download = `sao-luu_${todayISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   }

@@ -1,10 +1,11 @@
-# Tạo logo/biểu tượng từ brand-src/thepxanh-mark-full.png (cắt mảnh thừa, giữ nét).
+# Tạo logo/biểu tượng từ file logo gốc (project.config.json › logoGoc) (cắt mảnh thừa, giữ nét).
 from pathlib import Path
 from PIL import Image, ImageDraw
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'brand-src/thepxanh-mark-full.png'
+import json
+SRC = ROOT / json.loads((ROOT / 'project.config.json').read_text(encoding='utf-8'))['logoGoc']
 PUB = ROOT / 'public'
 # Mảnh vàng thừa ở đáy file gốc (y ≥ 880) — bỏ, chỉ lấy dấu hiệu tròn.
 

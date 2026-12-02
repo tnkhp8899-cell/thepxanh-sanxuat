@@ -1,5 +1,6 @@
+import { PROJECT } from '../project'
 // Bộ lưu trữ IndexedDB tối giản (key/value) — dữ liệu công ty lưu trong trình duyệt của máy này.
-const DB_NAME = 'thepxanh-sx', STORE = 'kv'
+const DB_NAME = PROJECT.tenIdb, STORE = 'kv'
 let dbp: Promise<IDBDatabase> | null = null
 function open() {
   if (!dbp) dbp = new Promise((res, rej) => {

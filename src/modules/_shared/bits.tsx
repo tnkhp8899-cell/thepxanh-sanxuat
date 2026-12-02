@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { FlaskConical } from 'lucide-react'
 import { num } from '../../core/format'
 import { SAMPLE_NOTE } from './sample'
+import { sk } from '../../project'
 
 /** Băng ghi rõ "DỮ LIỆU MẪU" trên mọi trang khung. */
 export function SampleBanner({ extra }: { extra?: ReactNode }) {
@@ -17,7 +18,7 @@ const subs = new Map<string, Set<() => void>>()
 const read = <T,>(k: string, init: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : init } catch { return init } }
 const cache = new Map<string, unknown>()
 export function useLocal<T>(key: string, init: T): [T, (f: (v: T) => T) => void, () => void] {
-  const k = 'txsx-demo:' + key
+  const k = sk('demo:' + key)
   const get = () => { if (!cache.has(k)) cache.set(k, read(k, init)); return cache.get(k) as T }
   const sub = (cb: () => void) => { const s = subs.get(k) ?? new Set(); s.add(cb); subs.set(k, s); return () => { s.delete(cb) } }
   const v = useSyncExternalStore(sub, get)

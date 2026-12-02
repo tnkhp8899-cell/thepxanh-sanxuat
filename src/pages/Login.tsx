@@ -7,9 +7,10 @@ import InstallGuide from '../pwa/InstallGuide'
 import { demoEnabled, enterDemo, hasAccounts, login, loginOk } from '../core/store'
 import { BRAND } from '../config'
 import AuthShell from './AuthShell'
+import { sk } from '../project'
 
 type Kind = 'cong-ty' | 'lai-xe'
-const KIND_KEY = 'txsx-login-kind'
+const KIND_KEY = sk('login-kind')
 
 export default function Login() {
   const nav = useNavigate()

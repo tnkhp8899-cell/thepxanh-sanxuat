@@ -1,5 +1,5 @@
 import { sxRoute } from './sx.js';
-// ===== API Thép Xanh – Quản lý sản xuất (Cloudflare Worker + D1 + R2) — khung chép từ app quản lý xe =====
+// ===== API lõi quản lý sản xuất (Cloudflare Worker + D1 + R2, hoặc server-node + SQLite) — thông tin dự án lấy từ env / project.config.json =====
 // Mọi bản ghi gắn tenant_id lấy từ phiên đăng nhập (không tin tenantId do máy khách gửi).
 const ORIGINS = new Set(['https://vkwebapp.com', 'https://www.vkwebapp.com']);
 const COLLS = new Set(['tenants', 'vehicles', 'drivers', 'trips', 'costs', 'incidents', 'maintenance', 'customers', 'routes', 'trailers', 'cargoTypes', 'tyres', 'etcStations', 'etcTxns', 'suppliers', 'funds', 'vouchers', 'advances', 'fuelPrices', 'allocations', 'plans', 'quotes', 'cashCounts', 'tasks', 'hist', 'assets', 'handovers', 'attendance', 'payItems', 'payPaid', 'leaves', 'notices', 'inspections', 'workOrders', 'driveLogs', 'vehicleDocs', 'driverScores', 'bankAccounts', 'payslips', 'audit', 'chats', 'staff']);
@@ -30,7 +30,7 @@ async function writeAudit(env, me, list) {
   await env.DB.batch(list.map((x, i) => { const id = rid('au'); const d = { id, tenantId: me.tenant_id, updatedAt: now, at: now, userId: me.id, userName: me.name, role: me.role, coll: x.coll, recId: x.id, action: x.action, summary: x.summary, driverId: x.driverId || undefined };
     return env.DB.prepare("INSERT INTO rows(tenant_id,coll,id,data,updated_at,deleted,driver_id,seq) VALUES(?,'audit',?,?,?,0,NULL,?)").bind(me.tenant_id, id, JSON.stringify(d), now, base + i); }));
 }
-const SRV_ITER = 5000, SESSION_DAYS = 60, MAX_PUSH = 300, PULL_LIMIT = 800;
+const SRV_ITER = 100000, SESSION_DAYS = 60, MAX_PUSH = 300, PULL_LIMIT = 800;
 const enc = new TextEncoder();
 const b64 = (u) => { let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s); };
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -127,6 +127,8 @@ async function login(req, env, body) {
   const ok = u && u.active && await verifyKey(body.key, u.pw);
   if (!ok) { await bump(env, 'ph:' + phone, 900e3); await bump(env, 'ip:' + ip, 900e3); return E(req, u && !u.active ? 'Tài khoản đã bị khoá – liên hệ chủ doanh nghiệp' : 'Sai tên đăng nhập / số điện thoại hoặc mật khẩu', 401); }
   await env.DB.prepare('DELETE FROM attempts WHERE k=?').bind('ph:' + phone).run();
+  // Hash cũ ít vòng hơn (vd 5.000) → băm lại 100.000 vòng ngay khi đăng nhập đúng.
+  if (Number(String(u.pw).split('$')[1]) < SRV_ITER) await env.DB.prepare('UPDATE users SET pw=? WHERE id=?').bind(await hashKey(body.key), u.id).run();
   // Đúng tab đăng nhập: chủ dùng tab "Chủ / Công ty", lái xe dùng tab "Nhân viên / Lái xe" (không tạo phiên nếu sai tab)
   if (body.as === 'staff' && u.role === 'owner') return E(req, 'Đây là tài khoản chủ công ty – hãy chọn tab "Chủ / Công ty" để đăng nhập.', 409);
   if (body.as === 'owner' && u.role === 'driver') return E(req, 'Đây là tài khoản công nhân – hãy chọn tab "Nhân viên / Công nhân" để đăng nhập.', 409);
@@ -493,7 +495,7 @@ export async function backup(env) {
     for (;;) { const r = (await env.DB.prepare(`SELECT * FROM ${t} LIMIT 2000 OFFSET ${off}`).all()).results; out[t].push(...r); if (r.length < 2000) break; off += 2000; }
   }
   const gz = new Response(new Blob([JSON.stringify({ at: Date.now(), ...out })]).stream().pipeThrough(new CompressionStream('gzip')));
-  await env.MEDIA.put(`_backup/thepxanh-sx-db-${day}.json.gz`, await gz.arrayBuffer(), { httpMetadata: { contentType: 'application/gzip' } });
+  await env.MEDIA.put(`_backup/${env.APP_SLUG || 'app'}-db-${day}.json.gz`, await gz.arrayBuffer(), { httpMetadata: { contentType: 'application/gzip' } });
   const list = await env.MEDIA.list({ prefix: '_backup/' });
   const old = list.objects.map((o) => o.key).sort().slice(0, -30);
   if (old.length) await env.MEDIA.delete(old);

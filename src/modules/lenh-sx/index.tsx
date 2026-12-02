@@ -1,100 +1,56 @@
-import { useState } from 'react'
-import { ClipboardList, Gauge, ListChecks, Plus, Trash2 } from 'lucide-react'
+// Lệnh sản xuất — dữ liệu thật: lệnh (gắn đơn/sản phẩm/quy cách), báo sản lượng theo công đoạn (tự trừ dây + nhập thành phẩm), tiến độ.
+import { useMemo, useState } from 'react'
+import { ClipboardList, Gauge, PencilLine } from 'lucide-react'
 import Hub from '../../ui/Hub'
-import { Card } from '../../ui/owner'
-import { DataTable, Field, Toolbar } from '../../ui/ops'
-import { Sheet, toast } from '../../ui/kit'
-import { num, todayISO, uid, viDate } from '../../core/format'
-import { VAI_TRO } from '../../../shared/sx-logic.js'
-import { kg, Pill, SampleBanner, useForm, useLocal } from '../_shared/bits'
-import { CONG_DOAN, LENH, PHIEU_DAY, QUY_CACH, TT_LABEL, type Lenh, type PhieuDay, type TrangThai } from '../_shared/sample'
-import { qcOf, tieuHaoLenh } from '../_shared/calc'
+import { DataTable, Toolbar } from '../../ui/ops'
+import { num, viDate } from '../../core/format'
+import { Pill } from '../_shared/bits'
+import { CrudTab, FormSheet, Live, Loader, nameOf, soPhieu, today, useOpts, useSx, type Row } from '../_shared/crud'
+import { sx } from '../../core/sx-api'
 
-export default function LenhPage() {
+export const TT: Record<string, [string, string]> = { moi: ['Mới', 'pill-mute'], 'da-duyet': ['Đã duyệt', 'pill-info'], 'dang-sx': ['Đang SX', 'pill-warn'], 'tam-dung': ['Tạm dừng', 'pill-mute'], 'hoan-thanh': ['Hoàn thành', 'pill-ok'], huy: ['Huỷ', 'pill-bad'] }
+const TTO = Object.entries(TT).map(([v, [l]]) => ({ v, l }))
+export default function LenhSxPage() {
   return <Hub base="/owner/lenh-sx" label="Lệnh sản xuất" sections={[
     { k: 'danh-sach', label: 'Danh sách lệnh', icon: ClipboardList, el: () => <DanhSach /> },
-    { k: 'bao-san-luong', label: 'Báo sản lượng ca', icon: Gauge, el: () => <BaoSanLuong /> },
-    { k: 'tien-do', label: 'Tiến độ công đoạn', icon: ListChecks, el: () => <TienDo /> },
+    { k: 'bao-san-luong', label: 'Báo sản lượng', icon: PencilLine, el: () => <BaoSanLuong /> },
+    { k: 'tien-do', label: 'Tiến độ công đoạn', icon: Gauge, el: () => <TienDo /> },
   ]} />
 }
-
-const EMPTY: Lenh = { id: '', so: '', quy_cach: 'q1', so_luong: 100, da_lam: 0, bat_dau: todayISO(), han: todayISO(), trang_thai: 'moi', uu_tien: 'thuong', don: '' }
+/** Tổng SL đạt theo lệnh (chỉ công đoạn trừ kho, hoặc báo tổng không công đoạn) → % hoàn thành. */
+function useDaLam() {
+  const td = useSx<Row>('tien-do'), cd = useSx<Row>('cong-doan')
+  return useMemo(() => { const tk = new Set(cd.items.filter((c) => c.tru_kho).map((c) => c.id)), m: Record<string, number> = {}; for (const r of td.items) if (!r.cong_doan_id || tk.has(r.cong_doan_id)) m[r.lenh_id] = (m[r.lenh_id] ?? 0) + (r.sl || 0); return m }, [td.items, cd.items])
+}
 function DanhSach() {
-  const [rows, set, reset] = useLocal('lenh', LENH)
-  const [open, setOpen] = useState(false), form = useForm<Lenh>(EMPTY)
-  const edit = (l?: Lenh) => { form.setF(l ?? { ...EMPTY, so: `LSX-${todayISO().slice(2, 4)}${todayISO().slice(5, 7)}-${String(rows.length + 1).padStart(3, '0')}` }); setOpen(true) }
-  const save = () => {
-    const f = form.f; if (!f.so.trim() || !(f.so_luong > 0)) return toast('Nhập số lệnh và số lượng', 'err')
-    set((r) => f.id ? r.map((x) => x.id === f.id ? f : x) : [{ ...f, id: uid('l') }, ...r]); setOpen(false); toast('Đã lưu lệnh (trên máy này)')
-  }
-  return (
-    <>
-      <SampleBanner extra="Thêm / sửa / xoá ở đây chỉ lưu trên máy này để thử giao diện; máy chủ đã có API /api/sx/lenh." />
-      <Toolbar><button type="button" className="btn-primary btn-md" onClick={() => edit()}><Plus className="w-4 h-4" />Tạo lệnh</button><button type="button" className="btn-ghost btn-md" onClick={reset}>Khôi phục dữ liệu mẫu</button></Toolbar>
-      <DataTable rows={rows} onRow={edit} cols={[
-        { h: 'Số lệnh', r: (l) => <b>{l.so}</b> }, { h: 'Đơn hàng', r: (l) => l.don || '—' },
-        { h: 'Quy cách', r: (l) => <>{qcOf(l.quy_cach)?.ten}{l.gia_cong && <div className="text-[12px] text-muted">Gia công: {l.gia_cong}</div>}</> },
-        { h: 'SL', num: true, r: (l) => num(l.so_luong) }, { h: 'Đã làm', num: true, r: (l) => `${num(l.da_lam)} (${num(l.so_luong ? l.da_lam / l.so_luong * 100 : 0)}%)` },
-        { h: 'Bắt đầu', r: (l) => viDate(l.bat_dau) }, { h: 'Hạn', r: (l) => viDate(l.han) },
-        { h: 'Ưu tiên', r: (l) => l.uu_tien === 'khan' ? <Pill cls="pill-bad">Khẩn</Pill> : l.uu_tien === 'cao' ? <Pill cls="pill-warn">Cao</Pill> : 'Thường' },
-        { h: 'Trạng thái', r: (l) => <Pill cls={TT_LABEL[l.trang_thai][1]}>{TT_LABEL[l.trang_thai][0]}</Pill> },
-      ]} />
-      <Sheet open={open} onClose={() => setOpen(false)} title={form.f.id ? `Sửa lệnh ${form.f.so}` : 'Tạo lệnh sản xuất'}>
-        <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Số lệnh"><input {...form.bind('so')} /></Field>
-          <Field label="Đơn hàng"><input {...form.bind('don')} /></Field>
-          <Field label="Quy cách sản phẩm"><select className="input" value={form.f.quy_cach} onChange={(e) => form.setF({ ...form.f, quy_cach: e.target.value })}>{QUY_CACH.map((q) => <option key={q.id} value={q.id}>{q.ma} – {q.ten}</option>)}</select></Field>
-          <Field label="Số lượng"><input {...form.bind('so_luong', 'number')} /></Field>
-          <Field label="Ngày bắt đầu"><input {...form.bind('bat_dau', 'date')} /></Field>
-          <Field label="Hạn hoàn thành"><input {...form.bind('han', 'date')} /></Field>
-          <Field label="Trạng thái"><select className="input" value={form.f.trang_thai} onChange={(e) => form.setF({ ...form.f, trang_thai: e.target.value as TrangThai })}>{Object.entries(TT_LABEL).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-          <Field label="Ưu tiên"><select className="input" value={form.f.uu_tien} onChange={(e) => form.setF({ ...form.f, uu_tien: e.target.value as Lenh['uu_tien'] })}><option value="thuong">Thường</option><option value="cao">Cao</option><option value="khan">Khẩn</option></select></Field>
-        </div>
-        <Card title="Dây cần theo định mức (tự tính)" className="mt-3">
-          <DataTable rows={tieuHaoLenh(form.f)} cols={[{ h: 'Vai trò', r: (x) => VAI_TRO[x.vai_tro] }, { h: 'Mã dây', r: (x) => x.ma_day }, { h: 'Khối lượng', num: true, r: (x) => kg(x.kg) }]} />
-        </Card>
-        <div className="flex gap-2 mt-4"><button type="button" className="btn-primary btn-md" onClick={save}>Lưu</button>
-          {form.f.id && <button type="button" className="btn-danger btn-md" onClick={() => { set((r) => r.filter((x) => x.id !== form.f.id)); setOpen(false) }}><Trash2 className="w-4 h-4" />Xoá</button>}</div>
-      </Sheet>
-    </>
-  )
+  const qc = useOpts('quy-cach'), sp = useOpts('san-pham'), dh = useOpts('don-hang', (r) => r.so), kh = useOpts('khach'), da = useDaLam()
+  return <CrudTab table="lenh" title="Lệnh sản xuất" addLabel="Tạo lệnh" defaults={{ so: soPhieu('LSX'), ngay_bat_dau: today(), trang_thai: 'moi', uu_tien: 'thuong', gia_cong: 0 }} cols={[
+    { h: 'Số lệnh', r: (r) => <b>{r.so}</b> }, { h: 'Sản phẩm / quy cách', r: (r) => r.san_pham_id ? nameOf(sp, r.san_pham_id) : nameOf(qc, r.quy_cach_id) }, { h: 'Đơn', r: (r) => nameOf(dh, r.don_id) },
+    { h: 'SL', num: true, r: (r) => `${num(r.so_luong)} ${r.dvt ?? ''}` }, { h: 'Đã làm', num: true, r: (r) => { const d = da[r.id] ?? 0; return `${num(d)} (${num(r.so_luong ? (d / r.so_luong) * 100 : 0)}%)` } },
+    { h: 'Hạn', r: (r) => viDate(r.han_hoan_thanh) }, { h: 'Loại', r: (r) => (r.gia_cong ? `Gia công – ${nameOf(kh, r.khach_gc_id)}` : 'Hàng công ty') }, { h: 'Trạng thái', r: (r) => { const t = TT[r.trang_thai] ?? [r.trang_thai, 'pill-mute']; return <Pill cls={t[1]}>{t[0]}</Pill> } },
+  ]} fields={[{ k: 'so', label: 'Số lệnh', req: true }, { k: 'don_id', label: 'Đơn hàng', type: 'select', opts: dh, empty: '— không theo đơn —' }, { k: 'san_pham_id', label: 'Sản phẩm', type: 'select', opts: sp, hint: 'Có sản phẩm thì báo sản lượng tự nhập kho thành phẩm' }, { k: 'quy_cach_id', label: 'Quy cách (định mức dây)', type: 'select', opts: qc }, { k: 'so_luong', label: 'Số lượng', type: 'number', req: true }, { k: 'dvt', label: 'Đơn vị' }, { k: 'ngay_bat_dau', label: 'Bắt đầu', type: 'date' }, { k: 'han_hoan_thanh', label: 'Hạn hoàn thành', type: 'date' }, { k: 'trang_thai', label: 'Trạng thái', type: 'select', opts: TTO }, { k: 'uu_tien', label: 'Ưu tiên', type: 'select', opts: [{ v: 'thuong', l: 'Thường' }, { v: 'cao', l: 'Cao' }, { v: 'khan', l: 'Khẩn' }] }, { k: 'gia_cong', label: 'Gia công', type: 'check', hint: 'Dây của khách → trừ sổ gia công, không trừ kho' }, { k: 'khach_gc_id', label: 'Khách gia công', type: 'select', opts: kh }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' }]} />
 }
-
 function BaoSanLuong() {
-  const [lenh, setLenh] = useLocal('lenh', LENH), [, setPhieu] = useLocal('phieu-day', PHIEU_DAY)
-  const open = lenh.filter((l) => ['dang-sx', 'da-duyet'].includes(l.trang_thai))
-  const [id, setId] = useState(open[0]?.id ?? ''), [sl, setSl] = useState(10), [kgCan, setKgCan] = useState(''), [ca, setCa] = useState('Ca 1')
-  const l = lenh.find((x) => x.id === id), th = l ? tieuHaoLenh({ quy_cach: l.quy_cach, so_luong: sl }) : []
-  const ghi = () => {
-    if (!l || !(sl > 0)) return toast('Chọn lệnh và nhập số lượng đạt', 'err')
-    setLenh((r) => r.map((x) => x.id === l.id ? { ...x, da_lam: x.da_lam + sl, trang_thai: 'dang-sx' } : x))
-    if (!l.gia_cong) setPhieu((r) => [...r, ...th.map((t): PhieuDay => ({ id: uid('p'), so: `XSX-${l.so.slice(4)}`, ngay: todayISO(), loai: 'xuat', ma_day: t.ma_day, kg: t.kg, ghi_chu: `${VAI_TRO[t.vai_tro]} – ${l.so} – ${ca}` }))])
-    toast(l.gia_cong ? 'Đã ghi – tiêu hao trừ vào sổ dây gia công của khách' : 'Đã ghi – đã tự tạo phiếu xuất dây theo định mức')
-  }
-  return (
-    <>
-      <SampleBanner extra="Trưởng ca chỉ nhập số lượng đạt + kg cân; hệ thống tự tách dây lưới / viền / buộc / thép khung theo quy cách, trưởng ca không chọn dây." />
-      <Card title="Báo sản lượng"><div className="p-3.5 grid sm:grid-cols-4 gap-3">
-        <Field label="Lệnh sản xuất" className="sm:col-span-2"><select className="input" value={id} onChange={(e) => setId(e.target.value)}>{open.map((x) => <option key={x.id} value={x.id}>{x.so} – {qcOf(x.quy_cach)?.ten}{x.gia_cong ? ' (gia công)' : ''}</option>)}</select></Field>
-        <Field label="Ca"><select className="input" value={ca} onChange={(e) => setCa(e.target.value)}><option>Ca 1</option><option>Ca 2</option><option>Ca 3</option></select></Field>
-        <Field label="Số lượng đạt"><input className="input" type="number" min={0} value={sl} onChange={(e) => setSl(Number(e.target.value))} /></Field>
-        <Field label="Kg cân (nhập tay)"><input className="input" inputMode="decimal" value={kgCan} onChange={(e) => setKgCan(e.target.value)} placeholder="vd 132,5" /></Field>
-      </div></Card>
-      <Card title="Tiêu hao tự tách theo định mức" className="mt-3">
-        <DataTable rows={th} cols={[{ h: 'Vai trò', r: (x) => VAI_TRO[x.vai_tro] }, { h: 'Mã dây', r: (x) => <b>{x.ma_day}</b> }, { h: 'Khối lượng', num: true, r: (x) => kg(x.kg) }, { h: 'Trừ vào', r: () => l?.gia_cong ? `Sổ gia công – ${l.gia_cong}` : 'Kho dây công ty (giá BQ)' }]} />
-      </Card>
-      <div className="mt-3"><button type="button" className="btn-primary btn-md" onClick={ghi}>Ghi sản lượng</button></div>
-    </>
-  )
+  const { items, loading, err, reload } = useSx<Row>('san-luong'), le = useOpts('lenh', (r) => r.so), cd = useOpts('cong-doan', (r) => r.ten), [open, setOpen] = useState(false), [kq, setKq] = useState<Row | null>(null)
+  return <><Live text="Báo ở công đoạn “trừ kho”: tự xuất dây theo định mức (lệnh gia công trừ sổ dây khách) và tự nhập kho thành phẩm." />
+    <Toolbar><button type="button" className="btn-primary btn-md" onClick={() => setOpen(true)}>Báo sản lượng</button></Toolbar>
+    {kq && <div className="card p-3 mb-3 text-[13px]" role="status"><b>Đã ghi.</b> {kq.tieu_hao?.length ? <>Trừ dây: {kq.tieu_hao.map((t: Row) => `${t.ma_day} ${num(t.kg, 2)} kg`).join(', ')}.</> : 'Công đoạn không trừ kho.'} {kq.nhap_tp && <>Nhập thành phẩm {num(kq.nhap_tp.so_luong)} (phiếu {kq.nhap_tp.so}).</>}</div>}
+    <Loader loading={loading} err={err} reload={reload}><DataTable rows={items} empty="Chưa có báo sản lượng." cols={[
+      { h: 'Ngày', r: (r) => viDate(r.ngay) }, { h: 'Ca', r: (r) => r.ca ?? '' }, { h: 'Lệnh', r: (r) => <b>{nameOf(le, r.lenh_id)}</b> }, { h: 'Công đoạn', r: (r) => nameOf(cd, r.cong_doan_id) },
+      { h: 'SL đạt', num: true, r: (r) => num(r.sl_dat) }, { h: 'Lỗi', num: true, r: (r) => num(r.sl_loi ?? 0) }, { h: 'Kg cân', num: true, r: (r) => r.kg_can != null ? num(r.kg_can, 1) : '—' }, { h: 'Giá vốn ĐM', num: true, r: (r) => num(r.gia_von_dm ?? 0) },
+    ]} /></Loader>
+    <FormSheet open={open} title="Báo sản lượng" init={{ ngay: today(), ca: 'Ca 1' }} onClose={() => setOpen(false)} submitLabel="Ghi sản lượng"
+      fields={[{ k: 'lenh_id', label: 'Lệnh sản xuất', type: 'select', opts: le, req: true }, { k: 'cong_doan_id', label: 'Công đoạn', type: 'select', opts: cd, empty: '— báo tổng (trừ kho) —' }, { k: 'ngay', label: 'Ngày', type: 'date', req: true }, { k: 'ca', label: 'Ca' }, { k: 'sl_dat', label: 'SL đạt', type: 'number', req: true }, { k: 'sl_loi', label: 'SL lỗi', type: 'number' }, { k: 'kg_can', label: 'Kg cân thực tế', type: 'number', hint: 'Để trống = tính theo định mức' }, { k: 'ghi_chu', label: 'Ghi chú', full: true }]}
+      onSubmit={async (b) => setKq(await sx.create<Row>('san-luong', b) as unknown as Row)} />
+  </>
 }
-
 function TienDo() {
-  const [lenh] = useLocal('lenh', LENH)
-  const cds = CONG_DOAN.filter((c) => c.nhom_sp !== 'Lưới hàn').sort((a, b) => a.thu_tu - b.thu_tu)
-  return (
-    <>
-      <SampleBanner extra="Danh sách công đoạn lấy từ mục Quy cách & định mức (cấu hình được)." />
-      <DataTable rows={lenh.filter((l) => l.trang_thai !== 'huy')} cols={[{ h: 'Lệnh', r: (l) => <b>{l.so}</b> }, ...cds.map((c, i) => ({ h: c.ten, num: true, r: (l: Lenh) => { const p = Math.max(0, Math.min(100, (l.da_lam / l.so_luong) * 100 * (1 + (cds.length - i - 1) * 0.15))); return <span className={p >= 100 ? 'text-[var(--ok)] font-semibold' : ''}>{num(Math.min(100, p))}%</span> } }))]} />
-    </>
-  )
+  const lenh = useSx<Row>('lenh'), td = useSx<Row>('tien-do'), cds = useSx<Row>('cong-doan')
+  const cd = cds.items.filter((c) => c.active !== 0), map = useMemo(() => Object.fromEntries(td.items.map((r) => [`${r.lenh_id}|${r.cong_doan_id ?? ''}`, r])), [td.items])
+  const rows = lenh.items.filter((l) => !['huy', 'hoan-thanh'].includes(l.trang_thai))
+  return <><Live text="Số lượng đạt cộng dồn theo từng công đoạn của lệnh đang chạy." /><Loader loading={lenh.loading || td.loading} err={lenh.err || td.err} reload={() => { lenh.reload(); td.reload() }}><DataTable rows={rows} empty="Không có lệnh đang chạy." cols={[
+    { h: 'Lệnh', r: (l) => <b>{l.so}</b> }, { h: 'SL lệnh', num: true, r: (l) => num(l.so_luong) },
+    ...cd.map((c) => ({ h: c.ten, num: true, r: (l: Row) => { const x = map[`${l.id}|${c.id}`]; return x ? `${num(x.sl)} (${num(l.so_luong ? (x.sl / l.so_luong) * 100 : 0)}%)` : '—' } })),
+    { h: 'Báo tổng', num: true, r: (l) => num(map[`${l.id}|`]?.sl ?? 0) },
+  ]} /></Loader></>
 }

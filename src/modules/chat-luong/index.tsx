@@ -1,10 +1,17 @@
+// Kiểm tra chất lượng (QC) — dữ liệu thật: phiếu kiểm theo lệnh, đạt / không đạt, số lỗi.
 import { ShieldCheck } from 'lucide-react'
 import Hub from '../../ui/Hub'
-import { DataTable } from '../../ui/ops'
-import { viDate } from '../../core/format'
-import { Pill, SampleBanner } from '../_shared/bits'
-import { QC } from '../_shared/sample'
-export default function QcPage() {
-  return <Hub base="/owner/chat-luong" label="Chất lượng" sections={[{ k: 'phieu', label: 'Phiếu kiểm tra', icon: ShieldCheck, el: () => <><SampleBanner extra="Chỉ tiêu kiểm tra (mắt lưới, đường kính dây, lớp mạ / PVC, kích thước) sẽ lấy theo quy cách." />
-    <DataTable rows={QC} cols={[{ h: 'Ngày', r: (q) => viDate(q.ngay) }, { h: 'Lệnh', r: (q) => <b>{q.lenh}</b> }, { h: 'Chỉ tiêu', r: (q) => q.chi_tieu }, { h: 'Kiểm', num: true, r: (q) => q.kiem }, { h: 'Lỗi', num: true, r: (q) => q.loi }, { h: 'Kết quả', r: (q) => q.kq === 'dat' ? <Pill cls="pill-ok">Đạt</Pill> : <Pill cls="pill-bad">Không đạt</Pill> }]} /></> }]} />
+import { num, viDate } from '../../core/format'
+import { Pill } from '../_shared/bits'
+import { CrudTab, nameOf, today, useOpts } from '../_shared/crud'
+
+export default function ChatLuongPage() {
+  return <Hub base="/owner/chat-luong" label="Chất lượng" sections={[{ k: 'phieu', label: 'Phiếu kiểm', icon: ShieldCheck, el: () => <Qc /> }]} />
+}
+function Qc() {
+  const le = useOpts('lenh', (r) => r.so)
+  return <CrudTab table="qc" title="Phiếu kiểm" addLabel="Lập phiếu kiểm" defaults={{ ngay: today(), ket_qua: 'dat' }} cols={[
+    { h: 'Ngày', r: (r) => viDate(r.ngay) }, { h: 'Lệnh', r: (r) => <b>{nameOf(le, r.lenh_id)}</b> }, { h: 'Chỉ tiêu', r: (r) => r.chi_tieu ?? '' }, { h: 'SL kiểm', num: true, r: (r) => num(r.sl_kiem ?? 0) }, { h: 'SL lỗi', num: true, r: (r) => num(r.sl_loi ?? 0) },
+    { h: 'Kết quả', r: (r) => (r.ket_qua === 'dat' ? <Pill cls="pill-ok">Đạt</Pill> : <Pill cls="pill-bad">Không đạt</Pill>) },
+  ]} fields={[{ k: 'lenh_id', label: 'Lệnh sản xuất', type: 'select', opts: le }, { k: 'ngay', label: 'Ngày', type: 'date', req: true }, { k: 'chi_tieu', label: 'Chỉ tiêu kiểm', hint: 'vd mắt lưới, Ø dây, mạ kẽm' }, { k: 'ket_qua', label: 'Kết quả', type: 'select', req: true, opts: [{ v: 'dat', l: 'Đạt' }, { v: 'khong-dat', l: 'Không đạt' }] }, { k: 'sl_kiem', label: 'SL kiểm', type: 'number' }, { k: 'sl_loi', label: 'SL lỗi', type: 'number' }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' }]} />
 }

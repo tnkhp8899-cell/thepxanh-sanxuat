@@ -1,9 +1,10 @@
 // Tuỳ chọn giao diện trên máy (không đồng bộ): giao diện sáng/tối, chế độ người cao tuổi, rung, nhắc hạn.
 import { useSyncExternalStore } from 'react'
+import { sk } from '../project'
 
 export type Theme = 'light' | 'dark' | 'auto'
 export interface Prefs { theme: Theme; elder: boolean; haptics: boolean; remindDays: number; seenVersion: string; sound: boolean; volume: number; quiet: boolean; quietFrom: string; quietTo: string; push: boolean; calm: boolean }
-const KEY = 'txsx-prefs'
+const KEY = sk('prefs')
 const DEF: Prefs = { theme: 'auto', elder: false, haptics: true, remindDays: 30, seenVersion: '', sound: true, volume: 70, quiet: true, quietFrom: '22:00', quietTo: '06:00', push: false, calm: false }
 let prefs: Prefs = load()
 const subs = new Set<() => void>()

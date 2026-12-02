@@ -1,9 +1,10 @@
-/** Đổi tên thương hiệu tại MỘT chỗ duy nhất này. */
+// Thương hiệu: lấy từ project.config.json (một chỗ duy nhất cho mỗi dự án).
+import { PROJECT } from './project'
 export const BRAND = {
-  name: 'Thép Xanh – Sản xuất',
-  upper: 'THÉP XANH',
+  name: PROJECT.tenApp,
+  upper: PROJECT.tenHoa,
   logo: 'brand-mark.png',
-  tagline: 'Quản lý sản xuất',
-  site: 'vkwebapp.com/thepxanh',
+  tagline: PROJECT.khauHieu,
+  site: PROJECT.site,
   version: '0.1.0',
 } as const

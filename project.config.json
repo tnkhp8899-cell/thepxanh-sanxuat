@@ -1,0 +1,43 @@
+{
+  "$ghiChu": "Cấu hình RIÊNG của dự án (không chứa mật khẩu/khoá). Mã lõi đọc mọi thông tin dự án từ đây. Tạo dự án mới: node scripts/tao-du-an-moi.mjs (xem docs/CLONE-DU-AN.md).",
+  "slug": "thepxanh",
+  "tenCongTy": "Thép Xanh",
+  "tenApp": "Thép Xanh – Quản lý sản xuất",
+  "tenNgan": "Thép Xanh SX",
+  "tenHoa": "THÉP XANH",
+  "khauHieu": "Quản lý sản xuất",
+  "moTa": "Thép Xanh – quản lý sản xuất rọ đá, lưới thép: lệnh sản xuất, kho dây, thành phẩm, chất lượng",
+  "mauChinh": "#0b2a5b",
+  "logoGoc": "brand/thepxanh-mark-full.png",
+  "basePath": "/thepxanh/",
+  "tenMien": "vkwebapp.com",
+  "site": "vkwebapp.com/thepxanh",
+  "maLuuTru": "txsx",
+  "muoiMatKhau": "thepxanh-sx:v1:",
+  "tenIdb": "thepxanh-sx",
+  "tenantMacDinh": "dn-thepxanh",
+  "uaApp": "ThepXanhApp",
+  "nganhBat": [
+    "ro-da"
+  ],
+  "khuSanXuat": {
+    "ten": "Sản Xuất Rọ Đá",
+    "nganh": "ro-da"
+  },
+  "cong": {
+    "vite": 5190,
+    "apiDev": 3820,
+    "apiVps": 3821
+  },
+  "trienKhai": {
+    "ssh": "vps",
+    "dichVu": "thepxanh-sx",
+    "thuMucApp": "/opt/thepxanh-sx",
+    "thuMucDuLieu": "/var/lib/thepxanh-sx",
+    "thuMucSaoLuu": "/var/backups/thepxanh-sx",
+    "fileEnv": "/etc/thepxanh-sx/thepxanh.env",
+    "thuMucWeb": "/home/appsvkwebapp/htdocs/apps.vkwebapp.com/thepxanh",
+    "urlSong": "https://vkwebapp.com/thepxanh/",
+    "chuWeb": "appsvkwebapp"
+  }
+}

@@ -12,7 +12,10 @@
     "build": "tsc -b && VITE_DEMO=0 vite build && node scripts/assert-clean.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
-    "api:local": "node scripts/api-local.mjs"
+    "api:local": "node scripts/api-local.mjs",
+    "test": "node scripts/test-logic.mjs && node scripts/check-smoke.mjs",
+    "check": "tsc -b && npm run test --silent && VITE_DEMO=0 vite build && node scripts/assert-clean.mjs",
+    "tao-du-an": "node scripts/tao-du-an-moi.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.74.0",

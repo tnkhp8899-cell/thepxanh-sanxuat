@@ -1,7 +1,8 @@
-// Gọi máy chủ API. Mặc định cùng nguồn, dưới đường dẫn gốc của app: <BASE_URL>api (vd /thepxanh/api).
+import { sk } from '../project'
+// Gọi máy chủ API. Mặc định cùng nguồn, dưới đường dẫn gốc của app: <BASE_URL>api (vd <basePath>api).
 // Đổi bằng biến VITE_API lúc build nếu máy chủ nằm chỗ khác. Không có máy chủ → dùng "Xem bản demo" (dữ liệu mẫu, chỉ trên máy).
 export const API = (import.meta.env.VITE_API as string | undefined) || ((import.meta.env.BASE_URL || '/').replace(/\/?$/, '/') + 'api')
-const TKEY = 'txsx-token'
+const TKEY = sk('token')
 export const getToken = () => localStorage.getItem(TKEY)
 export const setToken = (t: string | null) => { if (t) localStorage.setItem(TKEY, t); else localStorage.removeItem(TKEY) }
 

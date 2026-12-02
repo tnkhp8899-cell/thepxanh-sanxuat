@@ -1,0 +1,7 @@
+// Chạy api-smoke nếu có SMOKE_PASSWORD và API cục bộ đang chạy (npm run api:local); không thì bỏ qua, báo rõ.
+import { spawnSync } from 'node:child_process'
+import { DU_AN, prefix } from './du-an.mjs'
+if (!process.env.SMOKE_PASSWORD) { console.log('BỎ QUA api-smoke (chưa đặt SMOKE_PASSWORD)'); process.exit(0) }
+const ok = await fetch(`http://127.0.0.1:${DU_AN.cong.apiDev}${prefix()}/api/health`).then(() => true, () => false)
+if (!ok) { console.log('BỎ QUA api-smoke (API cục bộ chưa chạy: npm run api:local)'); process.exit(0) }
+process.exit(spawnSync(process.execPath, [new URL('./api-smoke.mjs', import.meta.url).pathname], { stdio: 'inherit' }).status ?? 1)

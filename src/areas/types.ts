@@ -25,4 +25,6 @@ export interface Area {
   soon?: boolean
   end?: boolean
   modules?: AreaModule[]
+  /** Gói ngành (shared/nganh/<id>.js) — dữ liệu của mục lớn tách theo nganh_id. */
+  nganh?: string
 }

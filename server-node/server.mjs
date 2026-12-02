@@ -1,7 +1,7 @@
 // Máy chủ Node chạy NGUYÊN mã Worker (server/api.js) trên VPS:
 // D1 → SQLite (node:sqlite), R2 → thư mục trên đĩa, cron Cloudflare → bộ hẹn giờ trong tiến trình.
 // Cấu hình qua biến môi trường (file env quyền 600, ngoài git):
-//   APP_MODE=app|default  WORKER_MODULE=/đường/dẫn/api.js  PREFIX=/thepxanh  PORT=3810  HOST=127.0.0.1
+//   APP_MODE=app|default  WORKER_MODULE=/đường/dẫn/api.js  PREFIX=/<slug>  PORT=<cong>  HOST=127.0.0.1
 //   DATA_DIR=/var/lib/<app>   BACKUP_DIR=/var/backups/<app>   BACKUP_KEEP=14   MEDIA_FALLBACK_ORIGIN (tuỳ chọn)
 //   + bí mật của Worker (VAPID_PUBLIC, VAPID_PRIVATE_JWK, VAPID_SUBJECT, ...)
 import http from 'node:http'

@@ -1,6 +1,7 @@
+import { PROJECT } from '../project'
 // Nhận biết đang chạy trong vỏ app Android FleetPro (WebView) và gọi các hàm native.
 declare global { interface Window { FleetProNative?: { versionCode: () => number; versionName: () => string; openAuth: (url: string) => void; openExternal: (url: string) => void; retry: () => void } } }
-export const nativeVersion = (): number | null => { const m = navigator.userAgent.match(/ThepXanhApp\/(\d+)/); return m ? Number(m[1]) : null }
+export const nativeVersion = (): number | null => { const m = navigator.userAgent.match(new RegExp(PROJECT.uaApp + '/(\\d+)')); return m ? Number(m[1]) : null }
 export const isNativeApp = () => nativeVersion() !== null
 /** Mở trang đăng nhập OAuth: trong app Android -> Chrome Custom Tab; trên web -> chuyển trang. */
 export function openAuthUrl(url: string) {

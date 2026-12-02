@@ -6,6 +6,7 @@ import { phoneOk, registerCompany } from '../core/store'
 import { pwRule } from '../core/auth'
 import AuthShell from './AuthShell'
 import { useDirtyForm } from '../core/forms'
+import { sk } from '../project'
 
 export default function Register() {
   const nav = useNavigate()
@@ -38,7 +39,7 @@ export default function Register() {
           <Link to="/login" viewTransition className="hit inline-flex items-center gap-1 text-[13.5px] text-primary font-semibold"><ArrowLeft className="w-4 h-4" />Đăng nhập</Link>
           <h1 className="auth-title">Đăng ký công ty</h1>
           <p className="text-muted text-[13.5px] mt-0.5">Tạo tài khoản chủ doanh nghiệp. Sau đó bạn thêm nhân viên, công nhân trong Cài đặt › Người dùng & phân quyền.</p>
-          <p className="text-[12.5px] mt-2 rounded-lg bg-[color-mix(in_srgb,var(--warn)_12%,transparent)] text-ink px-3 py-2">Chỉ dành cho chủ doanh nghiệp. Nhân viên, công nhân không tự đăng ký: dùng tài khoản công ty cấp và <Link to="/login" onClick={() => localStorage.setItem('txsx-login-kind', 'lai-xe')} className="text-primary font-semibold">đăng nhập tại đây</Link>.</p>
+          <p className="text-[12.5px] mt-2 rounded-lg bg-[color-mix(in_srgb,var(--warn)_12%,transparent)] text-ink px-3 py-2">Chỉ dành cho chủ doanh nghiệp. Nhân viên, công nhân không tự đăng ký: dùng tài khoản công ty cấp và <Link to="/login" onClick={() => localStorage.setItem(sk('login-kind'), 'lai-xe')} className="text-primary font-semibold">đăng nhập tại đây</Link>.</p>
           <div className="auth-sec"><span className="eyebrow">01 · Công ty</span></div>
           {F({ k: 'company', label: 'Tên công ty', ac: 'organization', ph: 'Tên công ty của bạn' })}
           {F({ k: 'owner', label: 'Họ tên chủ / người quản trị', ac: 'name' })}

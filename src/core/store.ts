@@ -7,6 +7,7 @@ import { call, getToken, setToken } from './api'
 import { loadMeta, resetMeta, setAuthLostHandler, startSync, syncMeta, syncNow, type ServerUser } from './sync'
 import { idbGet, idbSet } from './idb'
 import { todayISO } from './format'
+import { sk } from '../project'
 
 const KEY = 'db-v4'
 let db: DB = null as unknown as DB
@@ -83,7 +84,7 @@ export { pendingCount, syncState, syncNow } from './sync'
 export function notify() { rev++; subs.forEach((f) => f()) }
 
 // ---------- Phiên đăng nhập (máy chủ) ----------
-const SKEY = 'txsx-session'
+const SKEY = sk('session')
 /** Chuẩn hoá SĐT: bỏ ký tự thừa, +84/84 → 0. */
 export const normPhone = (v: string) => { const d = String(v || '').replace(/\D/g, ''); return d.startsWith('84') && d.length >= 11 ? '0' + d.slice(2) : d }
 export const phoneOk = (v: string) => /^0\d{9}$/.test(normPhone(v))
@@ -136,7 +137,7 @@ export async function login(phone: string, password: string, as?: 'owner' | 'sta
   return (await adopt(res, ph)).user
 }
 export const phoneTaken = (phone: string) => getDB().users.some((u) => !!u.phone && normPhone(u.phone) === normPhone(phone) && u.tenantId === syncMeta()?.tenantId)
-export const hasAccounts = () => !!localStorage.getItem(SKEY) || !!localStorage.getItem('txsx-login-kind') || db.users.length > 0
+export const hasAccounts = () => !!localStorage.getItem(SKEY) || !!localStorage.getItem(sk('login-kind')) || db.users.length > 0
 /** Đăng ký công ty trên máy chủ: tạo doanh nghiệp + tài khoản chủ đầu tiên, rồi đăng nhập luôn. */
 export async function registerCompany(p: { company: string; owner: string; phone: string; password: string }): Promise<User> {
   const phone = normPhone(p.phone), name = p.company.trim()

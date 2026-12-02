@@ -1,30 +1,49 @@
-import { Download, Package, Printer, Truck } from 'lucide-react'
+// Kho thành phẩm — dữ liệu thật: tồn (nhập tự động từ báo sản lượng), phiếu xuất giao khách theo đơn (→ công nợ khách), in biên bản.
+import { useState } from 'react'
+import { Download, History, Package, Printer, Truck } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import Hub from '../../ui/Hub'
 import { DataTable, Toolbar } from '../../ui/ops'
-import { num, viDate } from '../../core/format'
-import { kg, SampleBanner } from '../_shared/bits'
-import { TP } from '../_shared/sample'
+import { num, viDate, todayISO } from '../../core/format'
+import { kg } from '../_shared/bits'
+import { FormSheet, Live, Loader, nameOf, soPhieu, today, useOpts, useSx, type Row } from '../_shared/crud'
+import { sx } from '../../core/sx-api'
+import { fetchBlob } from '../../core/api'
+import { toast, explainError } from '../../ui/kit'
 
-const GIAO = [
-  { so: 'PX-2612-001', ngay: '2026-12-02', khach: 'Khách hàng mẫu 01', hang: 'RD-2x1x1-8x10-MK', sl: 150, kg: 1987.5, xe: 'Xe giao mẫu' },
-  { so: 'PX-2612-002', ngay: '2026-12-02', khach: 'Khách hàng mẫu 02', hang: 'LH-4.0-100x100-ĐP', sl: 820, kg: 820, xe: 'Khách tự lấy' },
-]
+async function taiCsv(tu: string, den: string) {
+  try { const b = await fetchBlob(`/sx/xuat-hoa-don?tu=${tu}&den=${den}`), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `xuat-hoa-don_${tu}_${den}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) } catch (e) { toast(explainError(e), 'err') }
+}
+
 export default function ThanhPhamPage() {
   return <Hub base="/owner/thanh-pham" label="Thành phẩm" sections={[
-    { k: 'ton', label: 'Tồn thành phẩm', icon: Package, el: () => <><SampleBanner /><DataTable rows={TP} cols={[{ h: 'Mã hàng', r: (t) => <b>{t.ma}</b> }, { h: 'Tên', r: (t) => t.ten }, { h: 'ĐVT', r: (t) => t.dvt }, { h: 'Tồn', num: true, r: (t) => num(t.ton) }, { h: 'Khối lượng', num: true, r: (t) => kg(t.kg) }]} /></> },
-    { k: 'giao-hang', label: 'Xuất kho / giao hàng', icon: Truck, el: () => <Giao /> },
+    { k: 'ton', label: 'Tồn thành phẩm', icon: Package, el: () => <Ton /> },
+    { k: 'giao-hang', label: 'Xuất kho / giao hàng', icon: Truck, el: () => <Phieu xuat /> },
+    { k: 'lich-su', label: 'Nhập kho TP', icon: History, el: () => <Phieu /> },
   ]} />
 }
-function Giao() {
-  const nav = useNavigate()
-  const csv = () => {
-    const head = ['so', 'ngay', 'khach', 'ma_hang', 'so_luong', 'kg_can'], esc = (v: unknown) => { const s = String(v ?? ''); return /[",\n]/.test(s) || /^[=+\-@]/.test(s) ? `"${s.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : s }
-    const body = '\ufeff' + [head.join(','), ...GIAO.map((g) => [g.so, g.ngay, g.khach, g.hang, g.sl, g.kg].map(esc).join(','))].join('\r\n')
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' })); a.download = 'xuat-hoa-don-mau.csv'; a.click(); URL.revokeObjectURL(a.href)
-  }
-  return <><SampleBanner extra="Kg nhập tay theo cân. File xuất để đẩy sang phần mềm hoá đơn (định dạng cột chốt khi biết phần mềm hoá đơn đang dùng)." />
-    <Toolbar><button type="button" className="btn-ghost btn-md" onClick={csv}><Download className="w-4 h-4" />Xuất file cho phần mềm hoá đơn</button></Toolbar>
-    <DataTable rows={GIAO} cols={[{ h: 'Số phiếu', r: (g) => <b>{g.so}</b> }, { h: 'Ngày', r: (g) => viDate(g.ngay) }, { h: 'Khách', r: (g) => g.khach }, { h: 'Mã hàng', r: (g) => g.hang }, { h: 'SL', num: true, r: (g) => num(g.sl) }, { h: 'Kg cân', num: true, r: (g) => kg(g.kg) }, { h: 'Xe', r: (g) => g.xe },
-      { h: '', r: (g) => <button type="button" className="icon-btn" aria-label="In phiếu xuất kho kiêm biên bản giao hàng" onClick={() => nav(`/in/xuat-kho/${g.so}`)}><Printer className="w-4 h-4" /></button> }]} /></>
+function Ton() {
+  const { items, loading, err, reload } = useSx<Row>('ton-tp')
+  return <><Live text="Nhập kho TP tự sinh khi báo sản lượng ở công đoạn trừ kho; xuất khi giao khách." /><Loader loading={loading} err={err} reload={reload}><DataTable rows={items} empty="Chưa có sản phẩm." cols={[
+    { h: 'Mã hàng', r: (t) => <b>{t.ma}</b> }, { h: 'Tên', r: (t) => t.ten }, { h: 'ĐVT', r: (t) => t.dvt ?? '' }, { h: 'Tồn', num: true, r: (t) => num(t.ton) }, { h: 'Khối lượng', num: true, r: (t) => kg(t.ton_kg) },
+  ]} /></Loader></>
+}
+function Phieu({ xuat = false }: { xuat?: boolean }) {
+  const nav = useNavigate(), { items, loading, err, reload } = useSx<Row>('kho-tp'), sp = useOpts('san-pham'), kh = useOpts('khach'), dh = useOpts('don-hang', (r) => r.so), [open, setOpen] = useState(false)
+  const rows = items.filter((p) => (xuat ? p.loai !== 'nhap' : p.loai === 'nhap')), m = todayISO().slice(0, 8)
+  return <><Live text={xuat ? 'Chọn đơn hàng: phiếu tự lấy khách + đơn giá → cộng công nợ khách.' : 'Phiếu nhập thành phẩm (tự sinh từ báo sản lượng, hoặc nhập tay).'} />
+    <Toolbar>
+      <button type="button" className="btn-primary btn-md" onClick={() => setOpen(true)}>{xuat ? 'Lập phiếu xuất giao hàng' : 'Nhập thành phẩm tay'}</button>
+      {xuat && <button type="button" className="btn-ghost btn-md" onClick={() => void taiCsv(m + '01', m + '31')}><Download className="w-4 h-4" />Xuất CSV hoá đơn tháng</button>}
+    </Toolbar>
+    <Loader loading={loading} err={err} reload={reload}><DataTable rows={rows} empty="Chưa có phiếu." cols={[
+      { h: 'Số phiếu', r: (p) => <b>{p.so}</b> }, { h: 'Ngày', r: (p) => viDate(p.ngay) }, { h: 'Sản phẩm', r: (p) => nameOf(sp, p.san_pham_id) }, { h: 'SL', num: true, r: (p) => num(p.so_luong) }, { h: 'Kg', num: true, r: (p) => p.kg_can != null ? kg(p.kg_can) : '—' },
+      ...(xuat ? [{ h: 'Khách', r: (p: Row) => nameOf(kh, p.khach_id) }, { h: 'Đơn', r: (p: Row) => nameOf(dh, p.don_id) }, { h: 'Thành tiền', num: true, r: (p: Row) => num((p.don_gia ?? 0) * p.so_luong) }, { h: 'Xe', r: (p: Row) => p.xe ?? '' },
+        { h: '', r: (p: Row) => <button type="button" className="btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); nav(`/in/sx/xuat-kho/${p.id}`) }}><Printer className="w-4 h-4" />In</button> }] : [{ h: 'Nguồn', r: (p: Row) => (p.san_luong_id ? 'Báo sản lượng' : 'Nhập tay') }]),
+    ]} /></Loader>
+    <FormSheet open={open} title={xuat ? 'Phiếu xuất kho kiêm giao hàng' : 'Nhập thành phẩm'} init={{ so: soPhieu(xuat ? 'PX' : 'NTP'), ngay: today(), loai: xuat ? 'xuat' : 'nhap' }} onClose={() => setOpen(false)} submitLabel="Ghi phiếu"
+      fields={[{ k: 'so', label: 'Số phiếu', req: true }, { k: 'ngay', label: 'Ngày', type: 'date', req: true }, ...(xuat ? [{ k: 'don_id', label: 'Đơn hàng', type: 'select' as const, opts: dh, req: true }] : []), { k: 'san_pham_id', label: 'Sản phẩm', type: 'select', opts: sp, req: true }, { k: 'so_luong', label: 'Số lượng', type: 'number', req: true }, { k: 'kg_can', label: 'Kg cân', type: 'number' },
+        ...(xuat ? [{ k: 'don_gia', label: 'Đơn giá (để trống = theo đơn)', type: 'number' as const }, { k: 'xe', label: 'Xe / biển số' }, { k: 'nguoi_nhan', label: 'Người nhận' }] : []), { k: 'ghi_chu', label: 'Ghi chú', full: true }]}
+      onSubmit={(b) => sx.create('kho-tp', { ...b, loai: xuat ? 'xuat' : 'nhap' })} />
+  </>
 }

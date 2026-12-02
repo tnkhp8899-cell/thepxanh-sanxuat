@@ -4,13 +4,16 @@ import { SX_MODULES } from './san-xuat'
 import { NK_MODULES } from './nhap-khau'
 import { SALE_MODULES } from './sale'
 import type { Area, AreaModule } from './types'
+import { PROJECT } from '../project'
+const KSX = PROJECT.khuSanXuat
 export type { Area, AreaModule }
 
 const perms = (mods: AreaModule[]) => [...new Set(mods.flatMap((m) => m.perm))]
 
 export const AREAS: Area[] = [
   { id: 'tong-quan', to: '/owner', label: 'Tổng quan', title: 'Tổng quan sản xuất', icon: House, end: true, enabled: true, perm: ['m:tong-quan'] },
-  { id: 'san-xuat', to: '/owner/san-xuat', label: 'Sản Xuất Rọ Đá', title: 'Sản Xuất Rọ Đá', icon: Factory, enabled: true, modules: SX_MODULES, perm: perms(SX_MODULES) },
+  // Tên + ngành của mục lớn sản xuất lấy từ project.config.json › khuSanXuat (dự án khác = ngành khác).
+  { id: 'san-xuat', to: '/owner/san-xuat', label: KSX.ten, title: KSX.ten, icon: Factory, enabled: true, nganh: KSX.nganh, modules: SX_MODULES, perm: perms(SX_MODULES) },
   // Hai mục dưới đã khai báo sẵn, enabled: false → chưa hiện menu. Bật = đổi thành true (+ làm hub/module).
   { id: 'nhap-khau', to: '/owner/nhap-khau', label: 'Nhập khẩu', title: 'Nhập khẩu', icon: Ship, enabled: false, soon: true, modules: NK_MODULES, perm: perms(NK_MODULES).length ? perms(NK_MODULES) : ['m:tong-quan'] },
   { id: 'sale', to: '/owner/sale', label: 'Sale bán hàng', title: 'Sale bán hàng', icon: Store, enabled: false, soon: true, modules: SALE_MODULES, perm: perms(SALE_MODULES).length ? perms(SALE_MODULES) : ['m:tong-quan'] },

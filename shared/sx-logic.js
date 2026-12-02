@@ -110,3 +110,54 @@ export const saleChoDonMoi = (khach) => (khach && khach.sale_id) || null
 export const duocSuaSaleDon = (role) => role === 'owner' || role === 'accountant'
 
 function round3(n) { return Math.round(n * 1000) / 1000 }
+
+// ===== Nhân sự: chấm công, lương, ứng tiền (học từ app xe: cờ chấm công, phiếu lương cộng/trừ) =====
+/** Khoảng cách 2 toạ độ (mét). */
+export function khoangCachM(a, b) {
+  const R = 6371e3, r = Math.PI / 180, dLat = (b[0] - a[0]) * r, dLng = (b[1] - a[1]) * r
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLng / 2) ** 2
+  return Math.round(2 * R * Math.asin(Math.sqrt(x)))
+}
+const phut = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return h * 60 + m }
+/** Cờ một lần chấm (vào/ra). ca: { gio_vao, gio_ra }, xuong: { lat, lng, ban_kinh_m } | null. Cho phép trễ 5 phút. */
+export function coChamCong(kieu, gio, ca, viTri, xuong) {
+  const co = []
+  let m = null
+  if (!viTri || !Number.isFinite(viTri.lat) || !Number.isFinite(viTri.lng)) co.push('khong-gps')
+  else if (xuong) { m = khoangCachM([viTri.lat, viTri.lng], [xuong.lat, xuong.lng]); if (m > (xuong.ban_kinh_m || 300)) co.push('xa') }
+  if (ca && kieu === 'vao' && phut(gio) > phut(ca.gio_vao) + 5) co.push('muon')
+  if (ca && kieu === 'ra' && phut(gio) < phut(ca.gio_ra)) co.push('som')
+  return { co: co.length ? co : ['ok'], m }
+}
+/** Số công từ giờ vào/ra: ≥ đủ giờ ca → 1; ≥ nửa → 0,5; còn lại 0. Trừ 1 giờ nghỉ trưa nếu làm qua trưa (> 6 giờ). */
+export function tinhCong(vao, ra, gioCong = 8) {
+  if (!vao || !ra) return 0
+  let h = (phut(ra) - phut(vao)) / 60
+  if (h > 6) h -= 1
+  if (h >= gioCong - 0.25) return 1
+  if (h >= gioCong / 2 - 0.25) return 0.5
+  return 0
+}
+/** Đơn giá sản lượng: dòng khớp cả công đoạn + quy cách ưu tiên nhất, rồi theo công đoạn, rồi theo quy cách, rồi chung; mới nhất có tu_ngay ≤ ngày. */
+export function donGiaCho(bang, { cong_doan_id, quy_cach_id, ngay }) {
+  const ok = bang.filter((d) => d.tu_ngay <= ngay && (!d.cong_doan_id || d.cong_doan_id === cong_doan_id) && (!d.quy_cach_id || d.quy_cach_id === quy_cach_id))
+  const diem = (d) => (d.cong_doan_id ? 2 : 0) + (d.quy_cach_id ? 1 : 0)
+  return ok.sort((a, b) => diem(b) - diem(a) || (a.tu_ngay < b.tu_ngay ? 1 : -1))[0] || null
+}
+/** Lương tháng 1 người = công × đơn giá công + Σ sản lượng × đơn giá + phụ cấp + thưởng − phạt − ứng − BHXH (10,5%). */
+export function tinhLuong({ nv, cong, sanLuong, donGia, khoan, ung }) {
+  const tien_cong = Math.round(cong * (nv.luong_ngay || 0))
+  const dongSl = sanLuong.map((s) => {
+    const g = donGiaCho(donGia, s)
+    const qty = g ? (g.don_vi === 'cai' ? s.sl_dat : Number(s.kg_can) || 0) : 0
+    return { ...s, don_vi: g ? g.don_vi : null, don_gia: g ? g.don_gia : 0, tien: g ? Math.round(qty * g.don_gia) : 0 }
+  })
+  const tien_sl = dongSl.reduce((a, x) => a + x.tien, 0)
+  const tong = (l) => khoan.filter((k) => k.loai === l).reduce((a, k) => a + k.so_tien, 0)
+  const phu_cap = (nv.phu_cap_thang || 0) + tong('phu-cap'), thuong = tong('thuong'), phat = tong('phat')
+  const tienUng = ung.reduce((a, u) => a + u.so_tien, 0), bhxh = Math.round((nv.bhxh_luong || 0) * 0.105)
+  const thuc_linh = tien_cong + tien_sl + phu_cap + thuong - phat - tienUng - bhxh
+  return { cong, tien_cong, tien_sl, phu_cap, thuong, phat, ung: tienUng, bhxh, thuc_linh, dong_sl: dongSl, sl_chua_gia: dongSl.filter((x) => !x.don_vi).length }
+}
+/** Ứng tiền tính vào tháng: đã duyệt hoặc đã chi, thang_tru = tháng. */
+export const ungTruThang = (list, thang) => list.filter((u) => (u.trang_thai === 'duyet' || u.trang_thai === 'da-chi') && u.thang_tru === thang)

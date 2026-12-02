@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 const root = path.resolve(import.meta.dirname, '..')
-const data = process.env.DATA_DIR || '/var/lib/thepxanh-sx'
+const data = process.env.DATA_DIR; if (!data) { console.error('Thiếu DATA_DIR (đặt trong file env của dịch vụ)'); process.exit(2) }
 fs.mkdirSync(data, { recursive: true })
 const db = new DatabaseSync(path.join(data, 'db.sqlite'))
 db.exec('CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, at INTEGER NOT NULL)')

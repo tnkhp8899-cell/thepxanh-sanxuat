@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Download, Share, Smartphone } from 'lucide-react'
 import { APK_URL, isNativeApp } from '../core/native'
 import { isIos, isIosSafari, isStandalone, useInstallPrompt } from './install'
+import { PROJECT } from '../project'
 
 type Props = { variant?: 'card' | 'compact'; showApk?: boolean; className?: string }
 
@@ -64,7 +65,7 @@ export default function InstallGuide({ variant = 'card', showApk = false, classN
   ) : null
 
   const apk = showApk ? (
-    <a href={APK_URL} download="thepxanh-sx.apk" className="inline-block py-2 text-[12px] text-muted hover:text-ink underline underline-offset-2">Tải APK (tùy chọn)</a>
+    <a href={APK_URL} download={PROJECT.slug + ".apk"} className="inline-block py-2 text-[12px] text-muted hover:text-ink underline underline-offset-2">Tải APK (tùy chọn)</a>
   ) : null
 
   if (variant === 'compact') {

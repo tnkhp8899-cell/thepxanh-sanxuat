@@ -1,0 +1,16 @@
+# Không cho trợ lý AI đọc (tốn token / dữ liệu): build, thư viện, ảnh chụp, dữ liệu, khoá
+node_modules/
+dist/
+ban-build-*/
+docs/screens/
+server-node/data/
+server-node/backups/
+*.sqlite
+*.sqlite-*
+*.db
+package-lock.json
+brand/*.png
+brand/*.jpg
+public/*.png
+.env
+.env.*

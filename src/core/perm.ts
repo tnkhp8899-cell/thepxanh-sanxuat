@@ -11,6 +11,7 @@ export const PERMS: { key: string; label: string; group: string }[] = [
   { key: 'm:kho-nvl', label: 'Kho nguyên vật liệu', group: 'Kho' }, { key: 'm:thanh-pham', label: 'Kho thành phẩm', group: 'Kho' },
   { key: 'm:may-moc', label: 'Máy móc & bảo trì', group: 'Nguồn lực' }, { key: 'm:nhan-cong', label: 'Nhân công & ca làm', group: 'Nguồn lực' },
   { key: 'm:chat-luong', label: 'Chất lượng (QC)', group: 'Chất lượng' },
+  { key: 'm:thu-chi', label: 'Thu chi, sổ quỹ & công nợ', group: 'Tài chính' },
   { key: 'm:bao-cao', label: 'Báo cáo', group: 'Báo cáo' },
   { key: 'm:danh-muc', label: 'Danh mục', group: 'Cài đặt' }, { key: 'm:nhap-du-lieu', label: 'Nhập dữ liệu Excel/CSV', group: 'Cài đặt' }, { key: 'm:cai-dat', label: 'Tham số & cài đặt', group: 'Cài đặt' },
   { key: 'a:lenh-sx', label: 'Tạo / duyệt / huỷ lệnh sản xuất', group: 'Thao tác' }, { key: 'a:kho', label: 'Lập phiếu nhập / xuất kho', group: 'Thao tác' },
@@ -21,7 +22,7 @@ const ALL = PERMS.map((p) => p.key)
 export const DEFAULT_PERMS: Record<Role, string[]> = {
   owner: ALL,
   manager: ALL.filter((k) => !['a:users', 'm:cai-dat', 'm:nhap-du-lieu'].includes(k)),
-  accountant: ['m:tong-quan', 'm:canh-bao', 'm:lenh-sx', 'm:kho-nvl', 'm:thanh-pham', 'm:bao-cao', 'm:danh-muc', 'm:nhap-du-lieu', 'a:kho', 'a:catalog', 'a:export'],
+  accountant: ['m:tong-quan', 'm:canh-bao', 'm:lenh-sx', 'm:kho-nvl', 'm:thanh-pham', 'm:thu-chi', 'm:bao-cao', 'm:danh-muc', 'm:nhap-du-lieu', 'a:kho', 'a:catalog', 'a:export'],
   dispatcher: ['m:tong-quan', 'm:canh-bao', 'm:lenh-sx', 'm:ke-hoach', 'm:cong-doan', 'm:kho-nvl', 'm:thanh-pham', 'm:may-moc', 'm:nhan-cong', 'm:chat-luong', 'm:bao-cao', 'a:lenh-sx', 'a:qc', 'a:export'],
   driver: [],
 }

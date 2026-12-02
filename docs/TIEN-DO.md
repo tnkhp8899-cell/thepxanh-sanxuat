@@ -1,88 +1,53 @@
-# Tiến độ – Thép Xanh Quản lý sản xuất
+# Tiến độ — Thép Xanh Quản lý sản xuất
 
-Cập nhật mỗi bước làm việc. **Không ghi mật khẩu, token, khóa hay nội dung `.env`.**
+Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung `.env`.** Giờ ghi theo Asia/Saigon (UTC+7).
 
-## Link
-
-- App live: https://vkwebapp.com/thepxanh/
-- Repo (private): https://github.com/tnkhp8899-cell/thepxanh-sanxuat — nhánh `master`
+## Link & git
+- Live: https://vkwebapp.com/thepxanh/
+- Remote 1 (GitHub, private): https://github.com/tnkhp8899-cell/thepxanh-sanxuat — nhánh `master`. Push: `git -c credential.helper='!gh auth git-credential' push`
+- Remote 2 (Gitea VPS): https://git.vkwebapp.com/vkwebapp/thepxanh-sanxuat — đẩy bằng `bash /workspace/vps-deploy-thepxanh/git-push.sh` (bundle qua ssh `vps`). Hướng dẫn: `GIT-VPS.md`.
+- Sau **mỗi** commit: push cả 2 remote. Trước push: kiểm không có `.env`, `*.sqlite`, mật khẩu thô, khoá. Không ghi đè commit của agent khác (vd `e61210b`).
 
 ## Giai đoạn hiện tại
-
-Khung app quản lý sản xuất rọ đá trên VPS. Bước menu 2 mục lớn + logo Thép Xanh **đã deploy** (2/12/2026 23:36, giờ Việt Nam / Asia/Saigon). Việc tiếp theo: app nhân viên, chấm công, lương, nối API thật (chưa bắt đầu trong bước này).
+**Đợt 1 — luồng đầu vào → đầu ra + thu chi + lõi đa ngành + cấu hình dự án** (2/12/2026). Xong đợt 1 thì báo anh Phong, rồi làm đợt 2.
 
 ## Đã xong
-
-- Khung từ app xe (đổi thương hiệu, bỏ module xe khỏi menu), module sản xuất rọ đá, API `/thepxanh/api/sx/*`, tài khoản quản trị seed dạng hash.
-- Dọn mã xe thừa, chuẩn hóa `src/modules/<ten>/`, tắt nút «Xem bản demo» trên bản build (`VITE_DEMO=0`).
-- Menu chính chỉ **Tổng quan** và **Sản Xuất Rọ Đá** (hub lưới ô lớn, vào từng phần có tab/menu con; tốt trên điện thoại). Cài đặt/CMS ở menu tài khoản góc phải. URL cũ (`/owner/don-hang`, `/owner/lenh-sx`…) vẫn chạy.
-- Cấu trúc **mục lớn** (khu vực): `src/areas/index.ts`. Nhập khẩu và Sale bán hàng đã khai báo, `enabled: false` (chưa hiện menu). Cách thêm: `docs/MAP.md`.
-- Logo Thép Xanh (từ `brand-src/thepxanh-mark-full.png`) ở sidebar, trang đăng nhập, favicon, icon PWA 192/512/maskable/apple-touch, manifest. Sinh lại: `python3 brand-src/make_icons.py`.
-- `tsc` + `npm run build` + 16 bước `api-smoke` đạt. Ảnh: `docs/screens/02-tong-quan.png`, `docs/screens/11-san-xuat-hub.png` (thêm bản điện thoại `12-san-xuat-hub-dien-thoai.png`).
-- Tài liệu cổng: máy dev **3820**, VPS **3821**.
-- Deploy 2/12/2026 23:36 (Asia/Saigon): `https://vkwebapp.com/thepxanh/` trả **HTTP 200**; icon/favicon/manifest/API health 200. Dịch vụ `thepxanh-sx` active. Commit `1313c44` đã push lên `origin/master`. Không đụng dữ liệu.
+- Khung app, module sản xuất, API `/api/sx/*`, admin seed dạng hash. Menu 2 mục lớn, logo Thép Xanh (deploy 2/12 23:36).
+- **Đợt 1:**
+  - Migration 0004: NCC, quỹ, phiếu thu chi; `ncc_id` phiếu nhập dây; `don_gia`/`san_luong_id` phiếu TP; `tru_kho` công đoạn; `nganh_id` trên bảng nghiệp vụ; `thuoc_tinh` JSON.
+  - Báo sản lượng: chỉ công đoạn `tru_kho` (hoặc báo tổng) mới trừ dây + tính giá vốn; tự nhập kho thành phẩm; lệnh tự chuyển "đang SX".
+  - Phiếu xuất TP theo đơn → lấy khách + đơn giá → công nợ khách; phiếu thu giảm công nợ. Phiếu nhập dây có NCC → công nợ NCC; phiếu chi NCC giảm. Sổ quỹ nhiều quỹ.
+  - Giao diện **dữ liệu thật** (bỏ dữ liệu mẫu): NCC, Kho dây, Dây gia công, Quy cách/định mức/công đoạn/sản phẩm, Lệnh SX + báo sản lượng + tiến độ, Thành phẩm & giao hàng, Đơn hàng/khách/công nợ, Thu chi, Máy móc, QC, mẫu in. Bộ chung `_shared/crud.tsx`.
+  - Ô con sắp theo luồng: Đầu vào / Sản xuất / Đầu ra / Tài chính / Nhân sự & nguồn lực.
+  - Lõi đa ngành: `shared/nganh/` (gói `ro-da`), `?nganh=` từ mục lớn, máy chủ kiểm + lọc.
+  - Cấu hình dự án: `project.config.json` + `brand/`; mã lõi không ghi cứng tên dự án. `scripts/tao-du-an-moi.mjs` + `docs/CLONE-DU-AN.md`.
+  - PBKDF2 máy chủ 100.000 vòng; hash cũ tự nâng khi đăng nhập. Công nhân bị chặn khỏi API quản trị.
+  - `npm run check` (tsc + 8 test logic + 31 bước api-smoke + build). `.cursorignore`/`.aiignore`. README mỗi module.
 
 ## Đang làm
-
-- Không có hạng mục dở (bước menu + logo đã xong). Sẵn sàng nhận việc tiếp theo (app nhân viên / chấm công / lương).
+- Đợt 1: commit, push 2 remote, deploy, kiểm live, báo cáo.
 
 ## Việc tiếp theo
-
-Anh Phong đã giao, làm **sau khi deploy bước menu + logo xong**:
-
-- Tự động hóa và kiểm soát quy trình SX rọ đá; giao công đoạn/lệnh cho người làm.
-- App nhân viên riêng: đăng nhập SĐT, việc được giao hôm nay, báo sản lượng/kg cân, vào ca/tan ca, xem công/lương tạm tính, gửi yêu cầu ứng tiền (quản lý duyệt).
-- Chấm công, quản lý lương, ứng tiền — tái dùng từ `/workspace/fleetpro` (**chỉ đọc**): chấm công (GPS/ca), lương, ứng tiền, app người dùng/nhân viên, phân quyền; bỏ cái không dùng.
-- Tất cả nằm trong mục lớn Sản Xuất Rọ Đá (nhân sự/lương có thể là mục con).
-- Lương có thể theo công + theo sản lượng; cuối tháng khớp quy tắc chênh lệch lương.
-- Nối trang lệnh SX / kho dây / sản lượng vào API thật. Giữ khuôn module và MAP.md.
-- Test, build, deploy, chụp ảnh app nhân viên.
-
-Việc còn treo từ trước: phân tích 2 file Excel quy trình (chưa có file trên máy); mẫu in/hóa đơn; logo đã thay.
+- **Đợt 2 — nhân sự & app nhân viên:** chuyển `server/migrations-nhap/0005_nhan_su.sql` vào migrations; hồ sơ nhân viên; giao việc/nhiệm vụ; app nhân viên `/nv` (đăng nhập SĐT, việc hôm nay, báo sản lượng, vào ca/tan ca GPS, xem công/lương tạm tính, xin ứng tiền) qua `/sx/toi/*`.
+- **Đợt 3 — lương & KQKD:** lương theo công + sản lượng (`donGiaCho`), ứng tiền duyệt → trừ lương, chốt bảng lương → `chi-phi-thang.luong` + phiếu chi lương; trang TỔNG QUAN mục lớn = Báo cáo KQKD (doanh thu, giá vốn ĐM + chênh lệch, lãi gộp, sản lượng, tồn dây/TP, công nợ, doanh số theo sale, lương; lọc ngày/tháng/năm, biểu đồ; số thật, không có thì 0).
+- **Đợt 4 — giám sát SX đơn giản (anh Phong 2/12 23:56), vào lõi chung:** (1) Kanban lệnh SX theo trạng thái/công đoạn; (2) mã QR cho lệnh SX và cuộn dây/lô vật tư — app nhân viên quét để nhận việc/báo xong/xuất vật tư; (3) màn hình andon xanh/vàng/đỏ theo tiến độ, cảnh báo trễ/thiếu vật tư/máy dừng; (4) OEE đơn giản + tỷ lệ lỗi QC hằng ngày; (5) tồn tối thiểu tự nhắc mua. Ít thao tác, dễ hiểu, ưu tiên điện thoại.
+- Trang còn khung mẫu: Tổng quan, Kế hoạch, Giá vốn & báo cáo, Nhân công, Công nhân.
+- Treo: 2 file Excel quy trình (chưa có file); mẫu hoá đơn.
 
 ## Quyết định của anh Phong
+- Live `vkwebapp.com/thepxanh`; VPS API cổng 3821; deploy bằng script, không đụng dữ liệu.
+- Menu: Tổng quan + Sản Xuất Rọ Đá; sau thêm Nhập khẩu, Sale bán hàng (chưa hiện). Cài đặt ở menu tài khoản.
+- Mọi thứ rọ đá trong mục lớn Sản Xuất Rọ Đá; xây thành hệ thống liền mạch đầu vào → đầu ra, module liên kết.
+- Lõi SX dùng chung + gói cấu hình theo ngành; dự án tách được (clone nhanh).
+- Tái dùng `/workspace/fleetpro` (chỉ đọc) cho chấm công/lương/ứng tiền; bỏ phần không dùng (tài khoản ngân hàng/VietQR, KPI lái xe, ảnh selfie).
+- Tối ưu token: AGENTS/TIEN-DO/MAP < 150 dòng; file code < 300 dòng khi hợp lý; README ngắn mỗi module.
 
-- Đường dẫn demo/live: `vkwebapp.com/thepxanh`.
-- Menu chỉ 2 mục lớn: Tổng quan, Sản Xuất Rọ Đá; sau này thêm ngang hàng **Nhập khẩu** và **Sale bán hàng** (chưa hiện).
-- Mọi thứ liên quan rọ đá nằm trong Sản Xuất Rọ Đá để kiểm soát.
-- Cài đặt/quản trị ở menu tài khoản, không phải mục lớn trên sidebar.
-- Thay logo xe bằng logo Thép Xanh từ `brand-src/`.
-- Máy chủ VPS, API cổng **3821**; deploy bằng script, không đụng dữ liệu.
-- Tài khoản CMS `admin` đã seed (mật khẩu không ghi ở đây).
-- Cập nhật `docs/TIEN-DO.md` và `git commit` sau mỗi bước; đã có remote, **sau mỗi commit thì push**. Chưa tự cấu hình remote khác.
-- Không sửa `/workspace/fleetpro`.
-
-## Cách làm tiếp (máy mới / clone)
-
+## Cách làm tiếp
 ```bash
-git clone https://github.com/tnkhp8899-cell/thepxanh-sanxuat.git
-cd thepxanh-sanxuat
-npm install
+git clone https://github.com/tnkhp8899-cell/thepxanh-sanxuat.git && cd thepxanh-sanxuat && npm install
+npm run api:local            # API 127.0.0.1:3820 (áp migration vào server-node/data)
+npm run dev                  # http://127.0.0.1:5190/thepxanh/
+SMOKE_PASSWORD='…' npm run check
+bash scripts/deploy-vps.sh   # khi anh Phong yêu cầu; cần ssh host "vps"
 ```
-
-Đọc lần lượt: `AGENTS.md` → `docs/TIEN-DO.md` → `docs/MAP.md`.
-
-```bash
-npm run api:local          # API 127.0.0.1:3820, tiền tố /thepxanh
-npm run dev                # http://localhost:5173/thepxanh/
-npm run typecheck
-npm run build              # VITE_DEMO=0 → dist/
-SMOKE_PASSWORD='…' node scripts/api-smoke.mjs   # 16 bước; mật khẩu không commit
-```
-
-Sau build, sao `dist/` sang `ban-build-thepxanh/` (thư mục `dist/` có thể mất khi máy được thay).
-
-**Deploy** (khi anh Phong yêu cầu, không đụng dữ liệu):
-
-```bash
-bash scripts/deploy-vps.sh              # mặc định dist/
-# hoặc: bash scripts/deploy-vps.sh ban-build-thepxanh/
-```
-
-Cần SSH host `vps` trên máy chạy lệnh (cấu hình ngoài repo). Script trong repo (`scripts/deploy-vps.sh` + `scripts/vps-migrate.mjs`) **không chứa** khóa/mật khẩu. Bản vận hành trên box vẫn là `/workspace/vps-deploy-thepxanh/deploy.sh` (cùng việc).
-
-Trước mỗi `git push`: kiểm không có `.env`, `*.sqlite`, mật khẩu thô, khóa riêng. Push:
-
-```bash
-git -c credential.helper='!gh auth git-credential' push
-```
+Đọc: `AGENTS.md` → file này → `docs/MAP.md` → README của module cần sửa.
