@@ -1,4 +1,6 @@
 import { sxRoute } from './sx.js';
+import { SRV_ITER, b64, hashKey, verifyKey, keyOk } from './mat-khau.js';
+import { taiKhoan } from './tai-khoan.js';
 // ===== API lõi quản lý sản xuất (Cloudflare Worker + D1 + R2, hoặc server-node + SQLite) — thông tin dự án lấy từ env / project.config.json =====
 // Mọi bản ghi gắn tenant_id lấy từ phiên đăng nhập (không tin tenantId do máy khách gửi).
 const ORIGINS = new Set(['https://vkwebapp.com', 'https://www.vkwebapp.com']);
@@ -30,10 +32,8 @@ async function writeAudit(env, me, list) {
   await env.DB.batch(list.map((x, i) => { const id = rid('au'); const d = { id, tenantId: me.tenant_id, updatedAt: now, at: now, userId: me.id, userName: me.name, role: me.role, coll: x.coll, recId: x.id, action: x.action, summary: x.summary, driverId: x.driverId || undefined };
     return env.DB.prepare("INSERT INTO rows(tenant_id,coll,id,data,updated_at,deleted,driver_id,seq) VALUES(?,'audit',?,?,?,0,NULL,?)").bind(me.tenant_id, id, JSON.stringify(d), now, base + i); }));
 }
-const SRV_ITER = 100000, SESSION_DAYS = 60, MAX_PUSH = 300, PULL_LIMIT = 800;
+const SESSION_DAYS = 60, MAX_PUSH = 300, PULL_LIMIT = 800;
 const enc = new TextEncoder();
-const b64 = (u) => { let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s); };
-const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 const rid = (p) => p + Date.now().toString(36) + b64(crypto.getRandomValues(new Uint8Array(6))).replace(/[^a-z0-9]/gi, '').slice(0, 6).toLowerCase();
@@ -42,20 +42,6 @@ const phoneOk = (v) => /^0\d{9}$/.test(v);
 const USERNAME = /^[a-z][a-z0-9_.-]{2,31}$/i;
 const str = (v, n = 120) => String(v ?? '').trim().slice(0, n);
 
-async function pbkdf2(key, salt, iter) {
-  const k = await crypto.subtle.importKey('raw', enc.encode(key), 'PBKDF2', false, ['deriveBits']);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, k, 256));
-}
-// Máy khách gửi "khoá" đã kéo giãn PBKDF2 100.000 vòng; máy chủ băm tiếp PBKDF2 có muối riêng trước khi lưu.
-async function hashKey(key) { const salt = crypto.getRandomValues(new Uint8Array(16)); return `pbkdf2$${SRV_ITER}$${b64(salt)}$${b64(await pbkdf2(key, salt, SRV_ITER))}`; }
-async function verifyKey(key, stored) {
-  const [alg, it, s, h] = String(stored || '').split('$');
-  if (alg !== 'pbkdf2') return false;
-  const got = await pbkdf2(key, unb64(s), Number(it)), want = unb64(h);
-  if (got.length !== want.length) return false;
-  let d = 0; for (let i = 0; i < got.length; i++) d |= got[i] ^ want[i]; return d === 0;
-}
-const keyOk = (k) => typeof k === 'string' && /^[A-Za-z0-9+/=]{40,64}$/.test(k);
 
 function cors(req) {
   const o = req.headers.get('origin');
@@ -65,7 +51,7 @@ function cors(req) {
 }
 const J = (req, data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex', ...cors(req) } });
 const E = (req, msg, status = 400) => J(req, { error: msg }, status);
-const pubUser = (u) => ({ id: u.id, tenantId: u.tenant_id, phone: u.phone, name: u.name, role: u.role, driverId: u.driver_id || undefined, branch: u.branch || undefined, active: !!u.active, updatedAt: u.updated_at });
+const pubUser = (u) => ({ id: u.id, tenantId: u.tenant_id, phone: u.phone, name: u.name, role: u.role, mustChange: !!u.doi_mk || undefined, vaiTroId: u.vai_tro_id || undefined, driverId: u.driver_id || undefined, branch: u.branch || undefined, active: !!u.active, updatedAt: u.updated_at });
 
 // ---- giới hạn số lần thử ----
 async function limited(env, k, max, winMs) {
@@ -150,7 +136,7 @@ async function users(req, env, me, method, id, body) {
     if (!keyOk(body.key)) return E(req, 'Mật khẩu không hợp lệ');
     if (await env.DB.prepare('SELECT 1 FROM users WHERE phone=?').bind(phone).first()) return E(req, 'Số điện thoại này đã có tài khoản', 409);
     const nid = rid('u');
-    await env.DB.prepare('INSERT INTO users(id,tenant_id,phone,pw,name,role,driver_id,branch,active,updated_at) VALUES(?,?,?,?,?,?,?,?,1,?)').bind(nid, me.tenant_id, phone, await hashKey(body.key), name, role, role === 'driver' ? str(body.driverId, 60) || null : null, str(body.branch, 60) || null, now).run();
+    await env.DB.prepare('INSERT INTO users(id,tenant_id,phone,pw,name,role,driver_id,branch,active,doi_mk,updated_at) VALUES(?,?,?,?,?,?,?,?,1,1,?)').bind(nid, me.tenant_id, phone, await hashKey(body.key), name, role, role === 'driver' ? str(body.driverId, 60) || null : null, str(body.branch, 60) || null, now).run(); // người khác đặt mật khẩu → phải đổi lần đầu
     await writeAudit(env, me, [{ coll: 'users', id: nid, action: 'tạo', summary: `Tạo tài khoản ${name} (${role})` }]);
     return J(req, { user: pubUser(await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(nid).first()) }, 201);
   }
@@ -166,7 +152,7 @@ async function users(req, env, me, method, id, body) {
     if (body.name !== undefined && str(body.name, 80)) set.name = str(body.name, 80);
     if (body.driverId !== undefined) set.driver_id = str(body.driverId, 60) || null;
     if (body.key !== undefined) { if (!keyOk(body.key)) return E(req, 'Mật khẩu không hợp lệ'); set.pw = await hashKey(body.key); }
-    const st = [env.DB.prepare('UPDATE users SET role=?,active=?,branch=?,name=?,driver_id=?,pw=?,updated_at=? WHERE id=?').bind(set.role, set.active, set.branch, set.name, set.driver_id, set.pw, now, id)];
+    const st = [env.DB.prepare('UPDATE users SET role=?,active=?,branch=?,name=?,driver_id=?,pw=?,vai_tro_id=?,doi_mk=?,updated_at=? WHERE id=?').bind(set.role, set.active, set.branch, set.name, set.driver_id, set.pw, set.role !== u.role ? null : u.vai_tro_id ?? null, body.key !== undefined && u.id !== me.id ? 1 : u.doi_mk ?? 0, now, id)];
     if (!set.active || body.key !== undefined) st.push(env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(id)); // khoá / đổi mật khẩu → đăng xuất mọi máy
     await env.DB.batch(st);
     await writeAudit(env, me, [{ coll: 'users', id, action: 'sửa', summary: `Sửa tài khoản ${set.name}: ${[set.role !== u.role ? 'vai trò ' + set.role : '', set.active !== u.active ? (set.active ? 'mở khoá' : 'khoá') : '', body.key !== undefined ? 'đổi mật khẩu' : ''].filter(Boolean).join(', ') || 'thông tin'}` }]);
@@ -344,6 +330,9 @@ export async function api(req, env, url) {
     const me = await auth(req, env);
     if (!me) return E(req, 'Phiên đăng nhập hết hạn – vui lòng đăng nhập lại', 401);
     if (r0 === 'logout' && m === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE token=?').bind(me.tok).run(); return J(req, { ok: true }); }
+    if (r0 === 'tai-khoan') return await taiKhoan(req, env, me, m, r1, body, J, E);
+    // Mật khẩu ban đầu / vừa đặt lại: phải đổi trước khi dùng mọi chức năng khác
+    if (me.doi_mk && r0 !== 'me') return E(req, 'Bạn cần đổi mật khẩu lần đầu trước khi dùng app', 428);
     if (r0 === 'me') return J(req, { user: pubUser(me), tenant: await tenantRow(env, me.tenant_id) });
     if (r0 === 'users') return await users(req, env, me, m, r1, body);
     if (r0 === 'tenant' && r1 === 'purge' && m === 'POST') return await purgeTest(req, env, me, body);
@@ -355,6 +344,8 @@ export async function api(req, env, url) {
     if (r0 === 'gps') return await gpsRoute(req, env, me, r1, body, url);
     if (r0 === 'sx') return await sxRoute(req, env, me, m, parts.slice(1), body, J, E);
     if (r0 === 'media') return await media(req, env, me, m, r1);
+    // Quyết định 03/12/2026: toàn bộ app KHÔNG dùng AI (không tốn token) — tắt trợ lý giọng nói / AI của khung gốc.
+    if (r0 === 'stt' || r0 === 'ai' || r0 === 'tts') return E(req, 'Chức năng AI đã tắt', 404);
     if (r0 === 'stt' && m === 'POST') return await stt(req, env, me, body);
     if (r0 === 'ai' && m === 'POST') return await aiRoute(req, env, me, body);
     if (r0 === 'tts' && m === 'GET') return await tts(req, env, me, url);

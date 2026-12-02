@@ -1,0 +1,13 @@
+[Unit]
+Description=Thep Xanh SX daily SQLite backup, keep 14
+
+[Service]
+Type=oneshot
+User=thepxanh-sx
+Group=thepxanh-sx
+UMask=0077
+ExecStart=/usr/local/bin/thepxanh-sx-backup
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+ReadWritePaths=/var/backups/thepxanh-sx /var/lib/thepxanh-sx

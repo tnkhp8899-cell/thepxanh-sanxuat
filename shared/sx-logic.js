@@ -170,7 +170,8 @@ export function donGiaCho(bang, { cong_doan_id, quy_cach_id, ngay }) {
   return ok.sort((a, b) => diem(b) - diem(a) || (a.tu_ngay < b.tu_ngay ? 1 : -1))[0] || null
 }
 /** Cấu hình lương mặc định (sửa trong Cài đặt nhân sự; anh Phong chưa chốt nên đều cấu hình được). */
-export const CAU_HINH_LUONG = { bhxh: false, bhxhPct: 10.5, ngayCongChuan: 26, coDinhTheoCong: true }
+/** Cấu hình lương mặc định (sửa trong Cài đặt nhân sự). hoaHongTheo: 'thu-tien' (khi thu được tiền khách) | 'giao-hang'. */
+export const CAU_HINH_LUONG = { bhxh: false, bhxhPct: 10.5, ngayCongChuan: 26, coDinhTheoCong: true, hoaHongTheo: 'thu-tien' }
 /** Tham số chung theo Excel xưởng (THAM_SO). Sửa trong Cài đặt › Tham số; giá trị dưới đây là mặc định. */
 export const THAM_SO_MAC_DINH = { tonLeKg: 100, thueGtgtGiaCong: 8, hanTtKhach: 5, hanTtNcc: 30, thueTndn: 20, lechKgGiao: 2, lechKgQuyCach: 5, congNoLe: 1000000, cskh: [30, 60, 90], bienLaiCao: 15, bienLaiThap: 5, nccGiaCao: 2, nccHutCan: 0.3, khGanDat: 90, khChiPhi: 110, loaiMa: LOAI_MA_TS }
 /** Hoá đơn điện tử: chưa chốt nhà cung cấp — để trống, anh chị điền sau. Không lưu mật khẩu ở đây. */
@@ -180,15 +181,16 @@ export const CA_MAC_DINH = { ma: 'CA1', ten: 'Ca hành chính', gio_vao: '07:00'
  * Lương tháng 1 người theo kiểu lương:
  *  sx      = công × đơn giá công + Σ sản lượng × đơn giá (kg/cái, theo công đoạn/quy cách)
  *  co-dinh = lương cố định (chia theo công / ngày công chuẩn nếu bật coDinhTheoCong)
- *  sale    = lương cứng (như co-dinh) + hoa hồng % × doanh số giao hàng
- * Rồi + phụ cấp + thưởng − phạt − ứng − BHXH (nếu bật).
+ *  sale    = lương cứng (như co-dinh) + hoa hồng % × doanh số (mặc định: tiền đã thu của khách; tuỳ chọn: giá trị giao hàng)
+ * Rồi + phụ cấp + thưởng − phạt − ứng − BHXH (theo người: dong_bhxh; không khai → cấu hình chung).
+ * Đơn giá sản lượng: nv.don_gia_sl (riêng từng người) nếu có, không thì bảng đơn giá chung.
  */
 export function tinhLuong({ nv, cong, sanLuong = [], donGia = [], khoan = [], ung = [], doanhSo = 0, cfg = {} }) {
   const c = { ...CAU_HINH_LUONG, ...cfg }, kieu = nv.kieu_luong || 'sx'
   const tien_cong = kieu === 'sx' ? Math.round(cong * (nv.luong_ngay || 0)) : 0
   const co_ban = kieu === 'sx' ? 0 : Math.round(c.coDinhTheoCong ? (nv.luong_co_ban || 0) * Math.min(cong, c.ngayCongChuan) / (c.ngayCongChuan || 26) : nv.luong_co_ban || 0)
   const dongSl = kieu !== 'sx' ? [] : sanLuong.map((s) => {
-    const g = donGiaCho(donGia, s)
+    const g = nv.don_gia_sl > 0 ? { don_vi: nv.don_vi_sl === 'cai' ? 'cai' : 'kg', don_gia: nv.don_gia_sl } : donGiaCho(donGia, s)   // đơn giá riêng của người > bảng chung
     const qty = g ? (g.don_vi === 'cai' ? s.sl_dat : Number(s.kg_can) || 0) : 0
     return { ...s, don_vi: g ? g.don_vi : null, don_gia: g ? g.don_gia : 0, tien: g ? Math.round(qty * g.don_gia) : 0 }
   })
@@ -196,9 +198,9 @@ export function tinhLuong({ nv, cong, sanLuong = [], donGia = [], khoan = [], un
   const hoa_hong = kieu === 'sale' ? Math.round(doanhSo * (nv.hoa_hong_pct || 0) / 100) : 0
   const tong = (l) => khoan.filter((k) => k.loai === l).reduce((a, k) => a + k.so_tien, 0)
   const phu_cap = (nv.phu_cap_thang || 0) + tong('phu-cap'), thuong = tong('thuong'), phat = tong('phat')
-  const tienUng = ung.reduce((a, u) => a + u.so_tien, 0), bhxh = c.bhxh ? Math.round((nv.bhxh_luong || 0) * c.bhxhPct / 100) : 0
+  const tienUng = ung.reduce((a, u) => a + u.so_tien, 0), bhxh = (nv.dong_bhxh == null ? c.bhxh : !!nv.dong_bhxh) ? Math.round((nv.bhxh_luong || 0) * c.bhxhPct / 100) : 0
   const tong_thu_nhap = tien_cong + co_ban + tien_sl + hoa_hong + phu_cap + thuong - phat
   return { kieu_luong: kieu, cong, tien_cong, co_ban, tien_sl, hoa_hong, doanh_so: doanhSo, phu_cap, thuong, phat, ung: tienUng, bhxh, tong_thu_nhap, thuc_linh: tong_thu_nhap - tienUng - bhxh, dong_sl: dongSl, sl_chua_gia: dongSl.filter((x) => !x.don_vi).length }
 }
-/** Ứng tiền tính vào tháng: đã duyệt hoặc đã chi, thang_tru = tháng. */
-export const ungTruThang = (list, thang) => list.filter((u) => (u.trang_thai === 'duyet' || u.trang_thai === 'da-chi') && u.thang_tru === thang)
+/** Ứng tiền trừ vào lương tháng: chỉ khoản ĐÃ CHI (người lao động đã nhận tiền), thang_tru = tháng. */
+export const ungTruThang = (list, thang) => list.filter((u) => u.trang_thai === 'da-chi' && u.thang_tru === thang)

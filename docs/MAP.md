@@ -7,17 +7,21 @@
 project.config.json # MỌI thông tin riêng dự án: tên, slug, base path, cổng, khoá lưu trữ, muối mật khẩu, triển khai, ngành bật
 brand/              # logo gốc + make_icons.py (sinh public/*.png)
 src/project.ts      # PROJECT (từ config, qua vite define) + sk() khoá localStorage
-src/areas/          # mục lớn: index.ts (AREAS: tang chung|mang, nganh), san-xuat.ts, nhan-su.ts, tai-chinh.ts
+src/areas/          # mục lớn: index.ts (AREAS theo thứ tự menu), san-xuat/nhan-su/tai-chinh/nhap-khau/he-thong.ts; hien.ts (ẩn/hiện theo quyền + mảng); Hub.tsx (thẻ chỉ số + nút danh sách gọn)
 src/apps/owner/     # OwnerApp.tsx (bảng PAGES: /owner/<k> → modules/<k>), SideNav.tsx (menu accordion)
-src/core/           # auth, store, api, perm, sx-api (gắn ?nganh=)
+src/core/           # auth, store, api, perm (cũ, dự phòng), quyen.ts (quyền máy chủ gửi về), mang.ts, sx-api (gắn ?nganh=)
 src/modules/<ten>/  # trang: index.tsx (+README). _shared/crud.tsx = bộ CRUD dữ liệu thật
 shared/sx-logic.js  # công thức nghiệp vụ dùng chung máy chủ + giao diện (+ .d.ts)
-shared/nganh/       # GÓI NGÀNH: ro-da.js, nhap-khau.js (khung), index.js (NGANH, MAC_DINH)
+shared/quyen.js · kqkd.js · thong-bao.js  # ma trận quyền + vai trò mẫu + tyLeMang · lãi lỗ/phân bổ chung/chia lãi/đầu tư/giá vốn lô · sự kiện thông báo
+shared/nganh/       # GÓI NGÀNH = MẢNG: ro-da.js, nhap-khau.js, sale.js, index.js (NGANH, MAC_DINH)
 server/api.js       # đăng nhập, phiên, người dùng; chuyển /sx → server/sx.js
 server/sx.js        # API /api/sx/* (bảng T danh sách trắng + nghiệp vụ riêng)
 server/nhan-su.js   # bảng tầng chung nhân sự (T_NS), cau-hinh, luong-tam-tinh, nhat-ky, app nhân viên /sx/toi/*
 server/kho.js · thu-chi.js · db.js · audit.js  # kho dây + báo SL (công thức Excel) · thu chi/công nợ · tiện ích SQL · nhật ký
-server/migrations/  # 0001 nền · 0002 SX · 0003 seed admin · 0004 đầu vào/thu chi · 0005 nhân sự · 0006 nhật ký+duyệt · 0007 danh mục Excel (sinh bởi scripts/excel-danh-muc.py)
+server/quyen.js · pham-vi.js  # kiểm quyền mọi nhánh + lọc cột lương/giá vốn + trang phân quyền · lọc theo MẢNG
+server/luong.js · kqkd.js · nhap-khau.js · gia-cong.js · khoa-so.js · chi-so.js · tai-khoan.js · mat-khau.js
+server/migrations/  # 0001 nền · 0002 SX · 0003 seed admin · 0004 đầu vào/thu chi · 0005 nhân sự · 0006 nhật ký+duyệt · 0007 danh mục Excel · 0008 đợt 3 (vai trò, khoá sổ, nhập khẩu, mảng)
+scripts/vps/        # timer sao lưu CSDL 02:00 giữ 14 bản
 docs/PHAN-TICH-EXCEL.md # phân tích Excel xưởng (file gốc docs/excel-goc/ không lên git)
 server-node/        # chạy api.js trên VPS bằng SQLite
 scripts/            # api-local, api-smoke, test-logic, check-smoke, seed-admin, deploy-vps.sh, vps-migrate, tao-du-an-moi, screens
@@ -36,7 +40,10 @@ GIÁ VỐN (Excel QT04–QT09): kg TP = SL × kg/SP · dây tiêu hao = kg TP ×
           cuối tháng: lương+điện thực tế − ĐM → dòng chênh lệch trong lãi lỗ tháng
 NHÂN SỰ: giao việc ─► app /nv (vào ca GPS, báo SL theo việc → cùng baoSanLuong) ─► chấm công + sản lượng theo người ─► lương tạm tính
 ```
-Công nợ **không lưu**, tính từ sổ (`congNoDong` trong sx.js). Đợt sau: lương chốt → phiếu chi lương; ứng tiền → phiếu chi ứng; chi phí → KQKD.
+LƯƠNG: chốt tháng → `sx_bang_luong` (bản chụp) + phiếu chi lương · ứng: duyệt → chi (phiếu chi) → trừ lương tháng trừ
+NHẬP KHẨU: lô (ngoại tệ × tỷ giá) + chi phí → giá vốn lô → "về kho" = phiếu nhập TP có giá vốn → giá vốn bán hàng mảng NK
+KQKD tháng (`server/kqkd.js`): từng mảng + chung; chung × % phân bổ → dòng "chi phí chung phân bổ" của mảng; LNST mảng × góp vốn = chia lãi
+Công nợ **không lưu**, tính từ sổ (`congNoDong` trong thu-chi.js, lọc theo mảng).
 
 ## Module (FE · API chính)
 | Nhóm | Module | API |
@@ -50,11 +57,16 @@ Công nợ **không lưu**, tính từ sổ (`congNoDong` trong sx.js). Đợt s
 | Đầu ra | `thanh-pham/` | `/sx/kho-tp`, `/sx/ton-tp`, `/sx/xuat-hoa-don` |
 | Đầu ra | `don-hang/` | `/sx/don-hang`, `/sx/don-hang-dong` |
 | Tài chính | `thu-chi/` | `/sx/quy`, `POST /sx/thu-chi`, `/sx/so-quy?tu&den` |
-| Tài chính | `bao-cao/` (khung) | `/sx/chenh-lech`, `/sx/chi-phi-thang` |
+| Tài chính | `bao-cao/` | `/sx/chenh-lech`, `/sx/chi-phi-thang` |
+| Tài chính | `ket-qua/` `dau-tu/` | `/sx/kqkd?thang`, `/sx/khoa-so`, `/sx/dau-tu`, `/sx/dau-tu-thang`, `/sx/dau-tu-tong-hop` |
+| Nhân sự | `luong/` `ung-tien/` | `/sx/luong-tam-tinh`, `/sx/khoan-luong`, `POST /sx/ky-luong/<th>/chot|mo`, `/sx/bang-luong`, `/sx/ung-tien[/<id>/duyet|tu-choi|chi]` |
+| Nhập khẩu | `nk-lo/` | `/sx/nk-lo`, `/sx/nk-dong`, `/sx/nk-chi-phi`, `/sx/nk-gia-von?lo=`, `POST /sx/nk-lo/<id>/ve-kho` |
+| Cài đặt chung | `phan-quyen/` `mang/` `doi-mat-khau/` | `/sx/phan-quyen[/vai-tro|/gan]`, `/sx/quyen-cua-toi`, `/sx/cau-hinh` (k=mang), `/tai-khoan/nhap|dat-lai|doi-mat-khau` |
+| Chỉ số | `ui/ChiSo.tsx` (Tổng quan + hub nhóm) | `/sx/chi-so?nhom=`, `/sx/thong-bao` |
 | Chung · nhân sự | `nhan-vien/` `giao-viec/` `cham-cong/` `cai-dat-ns/` | `/sx/nhan-vien`, `/sx/giao-viec`, `/sx/cham-cong`, `/sx/ca`, `/sx/xuong`, `/sx/don-gia-sl`, `/sx/cau-hinh`, `/sx/luong-tam-tinh` |
 | Chung · đối tác | `khach-hang/` `danh-muc-hang/` `tham-so/` | `/sx/khach`, `/sx/cong-no?loai=khach`, `/sx/san-pham?nganh=tat-ca`, `/sx/dinh-muc-cp`, `/sx/cau-hinh` (tham-so, hoa-don) |
 | App nhân viên | `app-nv/` (route `/nv`) | `/sx/toi/hom-nay`, `toi/cham-cong`, `toi/giao-viec`, `toi/san-luong`, `toi/luong`, `toi/ung`, `toi/lenh` |
-| Khác | `in-phieu/` (`/in/sx/<loai>/<id>`), `cai-dat/`, `tong-quan/` (khung) | |
+| Khác | `in-phieu/` (`/in/sx/<loai>/<id>`), `cai-dat/` (giao diện, công ty, tài khoản, sao lưu), `tong-quan/` (thẻ chỉ số thật) | |
 
 ## Lõi sản xuất & gói ngành
 - Lõi không gắn chữ "rọ đá". Bảng nghiệp vụ có `nganh_id` (mặc định `ro-da`); máy khách gửi `?nganh=` (lấy từ `area.nganh`), máy chủ kiểm có trong `shared/nganh` (sai → 400) rồi lọc/gắn theo ngành.
@@ -63,13 +75,18 @@ Công nợ **không lưu**, tính từ sổ (`congNoDong` trong sx.js). Đợt s
 - **Thêm ngành / mục lớn mới:** (1) tạo `shared/nganh/<id>.js` theo khung ro-da, đăng ký ở `index.js`; (2) thêm phần tử `AREAS` trong `src/areas/index.ts` với `nganh: '<id>'` + file `src/areas/<id>.ts` liệt kê ô con (dùng lại các module lõi); (3) `enabled: true` khi muốn hiện. Không đổi tên bảng.
 
 ## Mục lớn & menu
-Menu accordion: Tổng quan · TẦNG MẢNG (Sản Xuất Rọ Đá; Nhập khẩu, Sale `enabled: false`) · TOÀN CÔNG TY (Nhân sự; Đối tác & tài chính). Trạng thái mở lưu `sk('nav-open')`. Cài đặt hệ thống ở menu tài khoản.
-Chuẩn bị đợt giám sát: `sx_nhat_ky` (chỉ ghi thêm, `nhatKy()` trong audit.js gọi sau mỗi ghi), `sx_duyet` + cột `duyet` (chưa có luồng). Thêm luồng duyệt: chặn ghi khi vượt ngưỡng → tạo `sx_duyet`, duyệt xong mới ghi sổ.
+Thứ tự (anh Phong): Tổng quan · Nhân sự · Tài chính · Thuế & hoá đơn (chưa bật) · Sale (chưa bật) · Nhập khẩu · Kho chung · Hồ sơ pháp lý (chưa bật) · Sản Xuất Rọ Đá · Cài đặt chung. Accordion MỘT nhóm, nhớ `sk('nav-open')`. Trang chủ mỗi nhóm: thẻ chỉ số thật xanh/vàng/đỏ (bấm → trang chi tiết) + nút danh sách gọn.
+
+## Quyền & mảng
+- Ma trận `shared/quyen.js` (MUC × xem/thêm/sửa/xoá/duyệt + đặc biệt: xem-luong, xem-gia-von, sua-sale-don, khoa-so, xem-chia-lai). Vai trò mẫu: Giám đốc, Kế toán, Quản đốc, Thủ kho, Sale, Công nhân, Đối tác (Rọ đá).
+- Máy chủ: `napQuyen` → `kiemQuyen` (mọi nhánh) → `chanMang` + `sqlPhamVi`/`ganMang` (`pham-vi.js`) → `locDuLieu` (bỏ cột lương/giá vốn). Giao diện: `useQuyen()` + `areas/hien.ts` ẩn menu.
+- Mảng của bảng: cột `nganh_id` (bảng ng:1, thu chi, quỹ), `sx_dau_tu.mang`, `sx_nhan_vien.mang` (bảng theo NV lọc qua `nhan_vien_id`), bảng con theo cha (`nk-dong` → lô, `don-hang-dong` → đơn). Danh mục chung (khách, NCC, mã hàng) dùng chung mọi mảng.
+- Nhật ký `sx_nhat_ky` (chỉ ghi thêm), duyệt `sx_duyet` (ứng tiền đã dùng; đợt giám sát làm nhiều cấp).
 
 ## Nơi sửa khi…
 - **Trang mới dữ liệu thật:** dùng `CrudTab`/`FormSheet`/`useSx` trong `_shared/crud.tsx`; thêm ô ở `src/areas/san-xuat.ts`, route ở `OwnerApp.tsx`, README 3–5 dòng.
 - **API/bảng mới:** khoá trong `T` (`server/sx.js`) + migration `server/migrations/000N_*.sql` (áp 1 lần, bảng `_migrations`). Nghiệp vụ riêng: nhánh `if (m === … && name === …)` trước phần chung.
-- **Công thức:** `shared/sx-logic.js` (+ kiểm thử `scripts/test-logic.mjs`). **Quyền:** `src/core/perm.ts` + nhóm vai trò đầu `server/sx.js`.
+- **Công thức:** `shared/sx-logic.js` (+ kiểm thử `scripts/test-logic.mjs`). **Quyền:** mục mới → `MUC` trong `shared/quyen.js` + `BANG` trong `server/quyen.js` + cách lọc mảng trong `server/pham-vi.js`.
 - **Thông tin dự án / thương hiệu:** chỉ `project.config.json` + `brand/` (`python3 brand/make_icons.py`).
 - **Dự án mới:** `docs/CLONE-DU-AN.md`.
 

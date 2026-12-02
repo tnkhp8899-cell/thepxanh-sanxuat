@@ -16,7 +16,7 @@ export function tinhCong(vao?: string | null, ra?: string | null, gioCong?: numb
 export interface DonGiaSl { cong_doan_id?: string | null; quy_cach_id?: string | null; don_vi: 'kg' | 'cai'; don_gia: number; tu_ngay: string }
 export function donGiaCho<D extends DonGiaSl>(bang: D[], q: { cong_doan_id?: string | null; quy_cach_id?: string | null; ngay: string }): D | null
 export function ungTruThang<U extends { trang_thai: string; thang_tru?: string | null }>(list: U[], thang: string): U[]
-export const CAU_HINH_LUONG: { bhxh: boolean; bhxhPct: number; ngayCongChuan: number; coDinhTheoCong: boolean }
+export const CAU_HINH_LUONG: { bhxh: boolean; bhxhPct: number; ngayCongChuan: number; coDinhTheoCong: boolean; hoaHongTheo: string }
 export const CA_MAC_DINH: { ma: string; ten: string; gio_vao: string; gio_ra: string; gio_cong: number }
 export function tinhLuong(a: { nv: any; cong: number; sanLuong?: any[]; donGia?: any[]; khoan?: any[]; ung?: any[]; doanhSo?: number; cfg?: Record<string, unknown> }): { kieu_luong: string; cong: number; tien_cong: number; co_ban: number; tien_sl: number; hoa_hong: number; doanh_so: number; phu_cap: number; thuong: number; phat: number; ung: number; bhxh: number; tong_thu_nhap: number; thuc_linh: number; dong_sl: any[]; sl_chua_gia: number }
 

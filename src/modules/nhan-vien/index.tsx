@@ -4,7 +4,8 @@ import { KeyRound, UserRound } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { num } from '../../core/format'
 import { PROJECT } from '../../project'
-import { AREAS } from '../../areas'
+import { tenMang } from '../../core/mang'
+import { tyLeMang } from '../../../shared/quyen.js'
 import { addStaff } from '../../core/store'
 import { Sheet, explainError, toast } from '../../ui/kit'
 import { Field } from '../../ui/ops'
@@ -14,8 +15,7 @@ import { sx } from '../../core/sx-api'
 
 export const BO_PHAN = PROJECT.boPhan.map((b) => ({ v: b.id, l: b.ten }))
 export const KIEU_LUONG = [{ v: 'sx', l: 'Sản xuất: công + sản lượng' }, { v: 'co-dinh', l: 'Văn phòng: lương cố định' }, { v: 'sale', l: 'Sale: lương cứng + hoa hồng' }]
-const MANG = AREAS.filter((a) => a.tang === 'mang').map((a) => ({ v: a.id, l: a.label }))
-const mangText = (v: unknown) => { try { const a = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(a) ? a.map((x) => MANG.find((m) => m.v === x)?.l ?? x).join(', ') : '' } catch { return '' } }
+const mangText = (v: unknown) => tyLeMang(v).map(([k, t]) => `${tenMang(k)}${t < 1 ? ' ' + Math.round(t * 100) + '%' : ''}`).join(', ') || '—'
 
 export default function NhanVienPage() {
   return <Hub base="/owner/nhan-vien" label="Nhân viên" sections={[{ k: 'ho-so', label: 'Hồ sơ nhân viên', icon: UserRound, el: () => <HoSo /> }]} />
@@ -23,7 +23,7 @@ export default function NhanVienPage() {
 function HoSo() {
   const ca = useOpts('ca', (r) => `${r.ten} (${r.gio_vao}–${r.gio_ra})`), cd = useOpts('cong-doan', (r) => r.ten), xg = useOpts('xuong', (r) => r.ten), [tk, setTk] = useState<Row | null>(null)
   return <>
-    <CrudTab table="nhan-vien" title="Nhân viên" addLabel="Thêm nhân viên" defaults={{ bo_phan: 'san-xuat', kieu_luong: 'sx', active: 1, mang: '["san-xuat"]' }}
+    <CrudTab table="nhan-vien" title="Nhân viên" addLabel="Thêm nhân viên" defaults={{ bo_phan: 'san-xuat', kieu_luong: 'sx', active: 1, mang: '["ro-da"]' }}
       note="Một danh sách cho toàn công ty. Nhân viên đăng nhập app bằng số điện thoại trong hồ sơ (bấm “Tạo tài khoản app”)."
       toolbar={<span className="text-[12.5px] text-muted">Bấm 1 dòng để sửa.</span>}
       cols={[
@@ -35,7 +35,7 @@ function HoSo() {
       ]}
       fields={[
         { k: 'ma', label: 'Mã nhân viên', req: true }, { k: 'ten', label: 'Họ tên', req: true }, { k: 'sdt', label: 'Số điện thoại (đăng nhập app)' }, { k: 'chuc_vu', label: 'Chức vụ' },
-        { k: 'bo_phan', label: 'Bộ phận', type: 'select', opts: BO_PHAN, req: true }, { k: 'mang', label: 'Mảng phụ trách', type: 'select', opts: [{ v: '["san-xuat"]', l: 'Sản xuất' }, ...MANG.filter((m) => m.v !== 'san-xuat').map((m) => ({ v: JSON.stringify([m.v]), l: m.l })), { v: JSON.stringify(MANG.map((m) => m.v)), l: 'Tất cả mảng' }] },
+        { k: 'bo_phan', label: 'Bộ phận', type: 'select', opts: BO_PHAN, req: true }, { k: 'mang', label: 'Mảng làm việc + tỷ lệ chia công/lương', type: 'mang', hint: 'Làm nhiều mảng: nhập % cho từng mảng (trống = chia đều). Lãi lỗ từng mảng tính lương theo tỷ lệ này.' },
         { k: 'kieu_luong', label: 'Kiểu lương', type: 'select', opts: KIEU_LUONG, req: true }, { k: 'luong_ngay', label: 'Đơn giá 1 công (đ) – kiểu sản xuất', type: 'number' },
         { k: 'luong_co_ban', label: 'Lương cố định / lương cứng tháng (đ)', type: 'number' }, { k: 'hoa_hong_pct', label: 'Hoa hồng % doanh số (sale)', type: 'number' },
         { k: 'phu_cap_thang', label: 'Phụ cấp tháng (đ)', type: 'number' }, { k: 'bhxh_luong', label: 'Mức lương đóng BHXH (đ)', type: 'number', hint: 'Chỉ trừ khi bật BHXH trong cài đặt' },

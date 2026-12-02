@@ -81,6 +81,10 @@ const wkey = Buffer.from(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 
 const nu = await call('POST', '/users', { name: 'Công nhân thử', phone: ph, key: wkey, role: 'driver' }); ok(nu.s === 201 || nu.s === 200, 'tạo tài khoản công nhân', nu)
 const adminTok = tok; tok = ''
 const wl = await call('POST', '/login', { phone: ph, key: wkey, as: 'staff' }); tok = wl.j.token
+ok(wl.j.user?.mustChange === true, 'tài khoản do quản trị tạo → bắt đổi mật khẩu lần đầu')
+const w428 = await call('GET', '/sx/toi/hom-nay'); ok(w428.s === 428, 'chưa đổi mật khẩu → mọi API bị chặn (428)')
+const wkey2 = Buffer.from(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(DU_AN.muoiMatKhau + ph), iterations: 100_000 }, await crypto.subtle.importKey('raw', enc.encode('Moi-' + stamp), 'PBKDF2', false, ['deriveBits']), 256)).toString('base64')
+const dm = await call('POST', '/tai-khoan/doi-mat-khau', { key_cu: wkey, key_moi: wkey2 }); ok(dm.s === 200, 'đổi mật khẩu lần đầu', dm)
 const wf = await call('GET', '/sx/ton-day'); ok(wf.s === 403, 'công nhân không đọc được API quản trị (403)')
 tok = adminTok
 // ===== Đợt 2: nhân sự (tầng chung) + app nhân viên =====

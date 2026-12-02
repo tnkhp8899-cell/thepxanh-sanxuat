@@ -12,7 +12,7 @@ import InstallGuide from '../../pwa/InstallGuide'
 import { Group, Row, Sheet, Slider, Toggle, toast } from '../../ui/kit'
 import { AppGroup, AppearanceGroup } from '../../ui/settings'
 import { Field } from '../../ui/ops'
-import { DEFAULT_PERMS, PERMS, ROLE_COLOR, ROLE_LABEL, can, permsOf } from '../../core/perm'
+import { ROLE_COLOR, ROLE_LABEL, can } from '../../core/perm'
 import { DEFAULT_PARAMS } from '../../core/empty'
 import { LEVEL, chime, enablePush, inQuiet, vibrate } from '../../core/notify'
 import { setPrefs, usePrefs } from '../../core/prefs'
@@ -56,15 +56,9 @@ const ROLES: Role[] = ['owner', 'manager', 'accountant', 'dispatcher', 'driver']
 export function Perms() {
   const { s, user, tenantId } = useOwnerCtx(), edit = can(s.tenant, user, 'a:users'), [inv, setInv] = useState(false), [rp, setRp] = useState<string | null>(null)
   const users = getDB().users.filter((u) => u.tenantId === tenantId)
-  const editable: Role[] = ['manager', 'accountant', 'dispatcher']
-  const toggle = (r: Role, k: string) => update((d) => { const t = d.tenants.find((x) => x.id === tenantId)!; const cur = new Set(permsOf(t, r)); if (cur.has(k)) cur.delete(k); else cur.add(k); t.perms = { ...t.perms, [r]: PERMS.map((p) => p.key).filter((x) => cur.has(x)) } })
-  const groups = [...new Set(PERMS.map((p) => p.group))]
   return (
-    <div className="grid xl:grid-cols-[1fr_380px] gap-4 items-start">
-      <div className="min-w-0"><h3 className="font-bold text-ink text-[13px] uppercase tracking-wide mb-1.5">Ma trận phân quyền theo vai trò</h3>
-        <div className="tbl-wrap card !p-0 overflow-auto max-h-[70vh]"><table className="tbl"><thead><tr><th className="sc text-left">Màn hình / thao tác</th>{ROLES.map((r) => <th key={r}><span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-full" style={{ background: ROLE_COLOR[r] }} />{ROLE_LABEL[r]}</span></th>)}</tr></thead>
-          <tbody>{groups.map((g) => [<tr key={g} className="hl"><td className="sc strong" colSpan={ROLES.length + 1}>{g}</td></tr>, ...PERMS.filter((p) => p.group === g).map((p) => <tr key={p.key}><td className="sc">{p.label}</td>{ROLES.map((r) => { const on = permsOf(s.tenant, r).includes(p.key), lock = !edit || !editable.includes(r); return <td key={r} className="text-center !py-0"><label className="inline-grid place-items-center w-11 h-11 cursor-pointer"><input type="checkbox" className="w-5 h-5 accent-[var(--color-primary)]" aria-label={`${ROLE_LABEL[r]} – ${p.label}`} checked={r === 'driver' ? false : on} disabled={lock} onChange={() => toggle(r, p.key)} /></label></td> })}</tr>)])}</tbody></table></div>
-        <p className="text-[12.5px] text-muted mt-2">Chủ doanh nghiệp luôn có toàn quyền. Công nhân dùng màn hình công nhân riêng (chỉ thấy lệnh, chi phí, tạm ứng, chấm công, lương, tài sản của chính mình). {edit && <button type="button" className="underline text-primary" onClick={() => update((d) => { const t = d.tenants.find((x) => x.id === tenantId)!; t.perms = { ...DEFAULT_PERMS } })}>Khôi phục mặc định</button>}</p></div>
+    <div className="max-w-2xl">
+      <p className="text-[13px] text-muted mb-2">Quyền chi tiết (từng mục, quyền đặc biệt, mảng được xem) đặt ở <a className="underline text-primary" href={import.meta.env.BASE_URL + 'owner/phan-quyen'}>Cài đặt chung › Phân quyền</a>. Ở đây: thêm / khoá tài khoản, đặt lại mật khẩu.</p>
       <div className="min-w-0"><div className="flex items-center justify-between mb-1.5"><h3 className="font-bold text-ink text-[13px] uppercase tracking-wide">Người dùng ({users.length})</h3>{edit && <button type="button" className="btn-primary btn-sm" onClick={() => setInv(true)}><UserPlus className="w-4 h-4" />Thêm người dùng</button>}</div>
         <div className="card divide-y divide-line">{users.map((u) => <div key={u.id} className="flex items-center gap-2 p-2.5 min-h-[52px]"><span className="w-8 h-8 rounded-full grid place-items-center text-white text-[12px] font-bold shrink-0" style={{ background: ROLE_COLOR[u.role] }}>{u.name.split(' ').slice(-1)[0][0]}</span><span className="flex-1 min-w-0"><b className="block text-[13.5px] text-ink truncate">{u.name}</b><span className="block text-[12px] text-muted truncate">{u.phone ?? '—'}{u.branch ? ` · ${u.branch}` : ''}</span></span>
           {edit && u.role !== 'owner' && u.id !== user.id ? <select aria-label={`Vai trò của ${u.name}`} className="input !w-auto !min-h-11 text-[13px]" value={u.role} onChange={(e) => { patchUser(u.id, { role: e.target.value as Role }).then(() => toast('Đã đổi vai trò')).catch((x) => toast(String(x.message || x), 'err')) }}>{ROLES.filter((r) => r !== 'owner').map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select> : <span className="pill pill-info">{ROLE_LABEL[u.role]}</span>}

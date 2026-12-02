@@ -3,14 +3,18 @@
 // Học từ app xe (/workspace/fleetpro, chỉ đọc): cờ chấm công, luồng ứng tiền, phiếu lương cộng/trừ.
 import { coChamCong, tinhCong, tinhLuong, ungTruThang, CAU_HINH_LUONG, CA_MAC_DINH, THAM_SO_MAC_DINH, HOA_DON_MAC_DINH } from '../shared/sx-logic.js'
 import { nhatKy } from './audit.js'
+import { chuanHoaThongBao } from '../shared/thong-bao.js'
+import { CAU_HINH_MANG } from '../shared/kqkd.js'
+import { sqlQuaNv } from './pham-vi.js'
 import { rid, one, all, str } from './db.js'
 import { baoSanLuong } from './kho.js'
+import { taoDuyet } from './luong.js'
 
 const QL = ['owner', 'manager', 'accountant'], MGR = ['owner', 'manager'], OPS = ['owner', 'manager', 'dispatcher'], KT = ['owner', 'manager', 'accountant']
 const THANG = (r) => (r.thang || String(r.ngay || '').slice(0, 7))
 /** Bảng tầng chung (gộp vào T của sx.js). dau: cột ghi người lập khi tạo; sua: cột ghi người sửa; khoa: kiểm tháng đã chốt lương. */
 export const T_NS = {
-  'nhan-vien': { t: 'sx_nhan_vien', req: ['ma', 'ten'], w: QL, cols: { ma: 's', ten: 's', sdt: 's', ngay_sinh: 'd', cccd: 's', dia_chi: 's', ngay_vao: 'd', chuc_vu: 's', bo_phan: 's', mang: 'j', kieu_luong: 's', luong_co_ban: 'i', hoa_hong_pct: 'n', to_doi: 's', cong_doan_id: 's', ca_id: 's', xuong_id: 's', luong_ngay: 'i', phu_cap_thang: 'i', bhxh_luong: 'i', user_id: 's', active: 'i', ghi_chu: 's' }, order: 'ma', enums: { kieu_luong: ['sx', 'co-dinh', 'sale'] } },
+  'nhan-vien': { t: 'sx_nhan_vien', req: ['ma', 'ten'], w: QL, cols: { ma: 's', ten: 's', sdt: 's', ngay_sinh: 'd', cccd: 's', dia_chi: 's', ngay_vao: 'd', chuc_vu: 's', bo_phan: 's', mang: 'j', kieu_luong: 's', luong_co_ban: 'i', hoa_hong_pct: 'n', to_doi: 's', cong_doan_id: 's', ca_id: 's', xuong_id: 's', luong_ngay: 'i', phu_cap_thang: 'i', bhxh_luong: 'i', don_gia_sl: 'i', don_vi_sl: 's', dong_bhxh: 'i', user_id: 's', active: 'i', ghi_chu: 's' }, order: 'ma', enums: { kieu_luong: ['sx', 'co-dinh', 'sale'] } },
   ca: { t: 'sx_ca', req: ['ma', 'ten', 'gio_vao', 'gio_ra'], w: MGR, cols: { ma: 's', ten: 's', gio_vao: 's', gio_ra: 's', gio_cong: 'n' }, order: 'gio_vao' },
   xuong: { t: 'sx_xuong', req: ['ten', 'lat', 'lng'], w: MGR, cols: { ten: 's', lat: 'n', lng: 'n', ban_kinh_m: 'i' }, order: 'ten' },
   'giao-viec': { t: 'sx_giao_viec', req: ['ngay', 'nhan_vien_id'], w: OPS, dau: 'nguoi_giao', cols: { ngay: 'd', tieu_de: 's', lenh_id: 's', cong_doan_id: 's', mang: 's', han: 'd', nhan_vien_id: 's', ca_id: 's', sl_giao: 'n', trang_thai: 's', ghi_chu: 's' }, order: 'ngay DESC, updated_at DESC', enums: { trang_thai: ['giao', 'dang-lam', 'xong', 'huy'] } },
@@ -29,7 +33,7 @@ export async function thangDaChot(env, tid, r) {
 export const gioVN = (t = Date.now()) => { const d = new Date(t + 7 * 3600e3).toISOString(); return { ngay: d.slice(0, 10), gio: d.slice(11, 16), thang: d.slice(0, 7) } }
 export async function docCauHinh(env, tid) {
   const rows = await all(env, 'SELECT k, v FROM sx_cau_hinh WHERE tenant_id=?', tid), c = Object.fromEntries(rows.map((r) => [r.k, JSON.parse(r.v)]))
-  return { luong: { ...CAU_HINH_LUONG, ...(c.luong || {}) }, ca: { ...CA_MAC_DINH, ...(c.ca || {}) }, 'tham-so': { ...THAM_SO_MAC_DINH, ...(c['tham-so'] || {}) }, 'hoa-don': { ...HOA_DON_MAC_DINH, ...(c['hoa-don'] || {}) } }
+  return { luong: { ...CAU_HINH_LUONG, ...(c.luong || {}) }, ca: { ...CA_MAC_DINH, ...(c.ca || {}) }, 'tham-so': { ...THAM_SO_MAC_DINH, ...(c['tham-so'] || {}) }, 'hoa-don': { ...HOA_DON_MAC_DINH, ...(c['hoa-don'] || {}) }, 'thong-bao': chuanHoaThongBao(c['thong-bao']), mang: { ...CAU_HINH_MANG, ...(c.mang || {}) } }
 }
 const caCua = async (env, tid, nv, cfg) => (nv.ca_id && (await one(env, 'SELECT * FROM sx_ca WHERE tenant_id=? AND id=? AND deleted=0', tid, nv.ca_id))) || (await one(env, 'SELECT * FROM sx_ca WHERE tenant_id=? AND deleted=0 ORDER BY gio_vao LIMIT 1', tid)) || cfg.ca
 const xuongCua = async (env, tid, nv) => (nv.xuong_id && (await one(env, 'SELECT * FROM sx_xuong WHERE tenant_id=? AND id=? AND deleted=0', tid, nv.xuong_id))) || (await one(env, 'SELECT * FROM sx_xuong WHERE tenant_id=? AND deleted=0 LIMIT 1', tid))
@@ -42,7 +46,10 @@ export async function luongThang(env, tid, nv, thang, cfg) {
   const kh = await all(env, 'SELECT loai, so_tien FROM sx_khoan_luong WHERE tenant_id=? AND nhan_vien_id=? AND thang=? AND deleted=0', tid, nv.id, thang)
   const ung = ungTruThang(await all(env, 'SELECT * FROM sx_ung_tien WHERE tenant_id=? AND nhan_vien_id=? AND deleted=0', tid, nv.id), thang)
   let ds = 0
-  if (nv.kieu_luong === 'sale') ds = (await one(env, "SELECT COALESCE(SUM(ROUND(p.so_luong*COALESCE(p.don_gia,0))),0) AS v FROM sx_kho_tp_phieu p JOIN sx_don_hang d ON d.id=p.don_id WHERE p.tenant_id=? AND p.deleted=0 AND p.loai='xuat' AND substr(p.ngay,1,7)=? AND d.sale_id IN (?,?)", tid, thang, nv.id, nv.ma)).v
+  if (nv.kieu_luong === 'sale') ds = cfg.luong.hoaHongTheo === 'giao-hang'
+    ? (await one(env, "SELECT COALESCE(SUM(ROUND(p.so_luong*COALESCE(p.don_gia,0))),0) AS v FROM sx_kho_tp_phieu p JOIN sx_don_hang d ON d.id=p.don_id WHERE p.tenant_id=? AND p.deleted=0 AND p.loai IN ('xuat','tra-gc') AND substr(p.ngay,1,7)=? AND d.sale_id IN (?,?)", tid, thang, nv.id, nv.ma)).v
+    // Mặc định: hoa hồng tính khi THU được tiền. Phiếu thu gắn đơn → sale của đơn (cố định lúc lập); không gắn đơn → sale đang phụ trách khách.
+    : (await one(env, "SELECT COALESCE(SUM(t.so_tien),0) AS v FROM sx_thu_chi t LEFT JOIN sx_don_hang d ON d.id=t.don_id LEFT JOIN sx_khach k ON k.id=t.khach_id WHERE t.tenant_id=? AND t.deleted=0 AND t.hang_muc='thu-khach' AND substr(t.ngay,1,7)=? AND COALESCE(d.sale_id, k.sale_id) IN (?,?)", tid, thang, nv.id, nv.ma)).v
   return tinhLuong({ nv, cong: cc.reduce((a, r) => a + (r.cong || 0), 0), sanLuong: sl, donGia: dg, khoan: kh, ung, doanhSo: ds, cfg: cfg.luong })
 }
 
@@ -51,23 +58,21 @@ export async function nsRoute(req, env, ctx, m, name, id, body, url, J, E) {
   if (name === 'cau-hinh') {
     if (m === 'GET') return J(req, await docCauHinh(env, tid))
     if (m === 'POST') {
-      if (!MGR.includes(me.role) && me.role !== 'accountant') return E(req, 'Bạn không có quyền sửa cấu hình', 403)
-      const k = String(body.k || ''); if (!['luong', 'ca', 'tham-so', 'hoa-don'].includes(k) || typeof body.v !== 'object' || !body.v) return E(req, 'Cấu hình không hợp lệ')
-      const v = JSON.stringify(body.v); if (v.length > 4000) return E(req, 'Cấu hình quá dài')
+      const k = String(body.k || ''); if (!['luong', 'ca', 'tham-so', 'hoa-don', 'thong-bao', 'mang'].includes(k) || typeof body.v !== 'object' || !body.v) return E(req, 'Cấu hình không hợp lệ')
+      const v = JSON.stringify(k === 'thong-bao' ? chuanHoaThongBao(body.v) : body.v); if (v.length > 4000) return E(req, 'Cấu hình quá dài')
       await nhatKy(env, ctx, 'cau-hinh', k, 'sua', null, body.v)
       await env.DB.prepare('INSERT INTO sx_cau_hinh(tenant_id,k,v,updated_at) VALUES(?,?,?,?) ON CONFLICT(tenant_id,k) DO UPDATE SET v=excluded.v, updated_at=excluded.updated_at').bind(tid, k, v, now).run()
       return J(req, await docCauHinh(env, tid))
     }
   }
   if (name === 'luong-tam-tinh' && m === 'GET') {
-    if (!KT.includes(me.role)) return E(req, 'Bạn không có quyền xem lương', 403)
     const th = url.searchParams.get('thang') || gioVN().thang; if (!/^\d{4}-\d{2}$/.test(th)) return E(req, 'Tháng dạng YYYY-MM')
-    const cfg = await docCauHinh(env, tid), nvs = await all(env, 'SELECT * FROM sx_nhan_vien WHERE tenant_id=? AND deleted=0 AND active=1 ORDER BY ma', tid)
+    const [fp, ap] = sqlQuaNv(ctx.pv, 'id')   // chỉ NV thuộc mảng người xem quản lý
+    const cfg = await docCauHinh(env, tid), nvs = await all(env, `SELECT * FROM sx_nhan_vien WHERE tenant_id=? AND deleted=0 AND active=1${fp} ORDER BY ma`, tid, ...ap)
     const items = []; for (const nv of nvs) items.push({ nhan_vien_id: nv.id, ma: nv.ma, ten: nv.ten, bo_phan: nv.bo_phan, ...(await luongThang(env, tid, nv, th, cfg)), dong_sl: undefined })
     return J(req, { thang: th, items, ky: await one(env, 'SELECT * FROM sx_ky_luong WHERE tenant_id=? AND thang=?', tid, th) })
   }
   if (name === 'nhat-ky' && m === 'GET') {   // xem nhật ký (chỉ đọc) — màn xem đầy đủ làm ở đợt giám sát
-    if (me.role !== 'owner') return E(req, 'Chỉ giám đốc xem nhật ký', 403)
     const bang = url.searchParams.get('bang')
     return J(req, { items: await all(env, `SELECT * FROM sx_nhat_ky WHERE tenant_id=?${bang ? ' AND bang=?' : ''} ORDER BY at DESC LIMIT 200`, tid, ...(bang ? [bang] : [])) })
   }
@@ -117,7 +122,9 @@ export async function nsRoute(req, env, ctx, m, name, id, body, url, J, E) {
   if (m === 'GET' && sub === 'luong') {
     const th = url.searchParams.get('thang') || vn.thang; if (!/^\d{4}-\d{2}$/.test(th)) return E(req, 'Tháng dạng YYYY-MM')
     const l = await luongThang(env, tid, nv, th, cfg)
-    return J(req, { thang: th, ...l, dong_sl: l.dong_sl.map((x) => ({ ngay: x.ngay, sl_dat: x.sl_dat, kg_can: x.kg_can, don_vi: x.don_vi, don_gia: x.don_gia, tien: x.tien })) })
+    // Phiếu lương đã chốt (bản chụp) nếu kỳ đã chốt — nhân viên chỉ xem phiếu của chính mình
+    const phieu = await one(env, 'SELECT thang, cong, tien_cong, tien_sl, phu_cap, thuong, phat, ung, bhxh, thuc_linh, luong_co_ban, hoa_hong, doanh_so, da_chi FROM sx_bang_luong WHERE tenant_id=? AND nhan_vien_id=? AND thang=? AND deleted=0', tid, nv.id, th)
+    return J(req, { thang: th, phieu, ...l, dong_sl: l.dong_sl.map((x) => ({ ngay: x.ngay, sl_dat: x.sl_dat, kg_can: x.kg_can, don_vi: x.don_vi, don_gia: x.don_gia, tien: x.tien })) })
   }
   if (sub === 'ung') {
     if (m === 'GET') return J(req, { items: await all(env, 'SELECT id, ngay, so_tien, ly_do, trang_thai, thang_tru, ghi_chu_duyet FROM sx_ung_tien WHERE tenant_id=? AND nhan_vien_id=? AND deleted=0 ORDER BY ngay DESC LIMIT 50', tid, nv.id) })
@@ -126,7 +133,8 @@ export async function nsRoute(req, env, ctx, m, name, id, body, url, J, E) {
       const cho = await one(env, "SELECT COUNT(*) AS n FROM sx_ung_tien WHERE tenant_id=? AND nhan_vien_id=? AND trang_thai='cho' AND deleted=0", tid, nv.id)
       if (cho.n >= 3) return E(req, 'Bạn đang có 3 yêu cầu chờ duyệt', 409)
       const nid = rid(); await nhatKy(env, ctx, 'ung-tien', nid, 'tao', null, { so_tien: tien })
-      await env.DB.prepare("INSERT INTO sx_ung_tien(id,tenant_id,nhan_vien_id,ngay,so_tien,ly_do,trang_thai,thang_tru,updated_at) VALUES(?,?,?,?,?,?,'cho',?,?)").bind(nid, tid, nv.id, vn.ngay, tien, str(body.ly_do, 200), vn.thang, now).run()
+      await env.DB.prepare("INSERT INTO sx_ung_tien(id,tenant_id,nhan_vien_id,ngay,so_tien,ly_do,trang_thai,thang_tru,nguoi_tao,updated_at) VALUES(?,?,?,?,?,?,'cho',?,?,?)").bind(nid, tid, nv.id, vn.ngay, tien, str(body.ly_do, 200), vn.thang, me.id, now).run()
+      await taoDuyet(env, ctx, 'ung-luong', 'ung-tien', nid, tien, str(body.ly_do, 200))
       return J(req, { item: await one(env, 'SELECT * FROM sx_ung_tien WHERE id=?', nid) }, 201)
     }
   }

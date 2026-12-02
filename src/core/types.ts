@@ -13,7 +13,7 @@ export interface Params { notifyEmail: string; notifyInApp: boolean; notifyEmail
 export interface Tenant { id: ID; name: string; plan: 'free' | 'basic' | 'pro' | 'enterprise'; createdAt: string; profile?: CompanyProfile; params?: Params; perms?: Partial<Record<Role, string[]>> }
 /** Mã vai trò giữ như khung gốc (máy chủ dùng lại được); nhãn tiếng Việt ở perm.ts. */
 export type Role = 'owner' | 'manager' | 'accountant' | 'dispatcher' | 'driver'
-export interface User extends Base { phone?: string; email: string; password: string; name: string; role: Role; driverId?: ID; branch?: string; active?: boolean }
+export interface User extends Base { phone?: string; email: string; password: string; name: string; role: Role; driverId?: ID; branch?: string; active?: boolean; mustChange?: boolean; vaiTroId?: string }
 
 export type NoticeLevel = 'khan' | 'cao' | 'thuong'
 export interface Notice extends Base { userId?: ID; role?: Role; driverId?: ID; level: NoticeLevel; title: string; body: string; to?: string; at: number; read?: boolean; photoId?: string }

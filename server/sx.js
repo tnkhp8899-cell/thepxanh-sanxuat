@@ -5,7 +5,7 @@
 //   GET  /api/sx/ton-day[?gop=loai-ma]   GET /api/sx/so-gc?khach=<id>   GET /api/sx/chenh-lech?thang=YYYY-MM
 //   GET  /api/sx/xuat-hoa-don?tu=&den=   CSV phiếu xuất thành phẩm để đẩy sang phần mềm hoá đơn
 // tenant_id luôn lấy từ phiên. Chỉ prepared statement; tên bảng/cột lấy từ danh sách trắng bên dưới.
-import { gopTheoLoaiMa, soGiaCong, chenhLechCuoiThang, saleChoDonMoi, duocSuaSaleDon } from '../shared/sx-logic.js'
+import { gopTheoLoaiMa, chenhLechCuoiThang, saleChoDonMoi } from '../shared/sx-logic.js'
 import { rid, clean, one, all, str } from './db.js'
 import { ghiKhoDay, baoSanLuong } from './kho.js'
 import { ghiThuChi, congNoDong } from './thu-chi.js'
@@ -13,6 +13,16 @@ import { T_NS, nsRoute, thangDaChot } from './nhan-su.js'
 import { tinhCong } from '../shared/sx-logic.js'
 import { nganhOf, MAC_DINH } from '../shared/nganh/index.js'
 import { nhatKy } from './audit.js'
+import { napQuyen, kiemQuyen, locDuLieu, phanQuyen, LUONG_NV } from './quyen.js'
+import { coDacBiet } from '../shared/quyen.js'
+import { khoaSoRoute, soDaKhoa, KHOA_COT } from './khoa-so.js'
+import { luongRoute } from './luong.js'
+import { T_KQ, kqkdThang, dauTuTongHop } from './kqkd.js'
+import { T_NK, nkRoute } from './nhap-khau.js'
+import { soGcDayDu, kiemTraTraDay } from './gia-cong.js'
+import { chiSo, thongBao } from './chi-so.js'
+import { phamVi, chanMang, sqlPhamVi, ganMang } from './pham-vi.js'
+import { gioVN } from './nhan-su.js'
 
 const MGR = ['owner', 'manager'], OPS = ['owner', 'manager', 'dispatcher'], KHO = ['owner', 'manager', 'accountant'], KT = ['owner', 'accountant'], TC = ['owner', 'manager', 'accountant']
 // ng: bảng tách theo ngành (cột nganh_id). r: vai trò được đọc (mặc định: mọi vai trò quản trị).
@@ -35,12 +45,12 @@ const T = {
   'kho-day': { t: 'sx_kho_day_phieu', ng: 1, ro: true, order: 'ngay DESC, updated_at DESC' },
   'san-luong': { t: 'sx_san_luong', ng: 1, ro: true, order: 'ngay DESC, updated_at DESC' },
   ncc: { t: 'sx_ncc', req: ['ma', 'ten'], w: KHO, cols: { ma: 's', ten: 's', mst: 's', dia_chi: 's', dien_thoai: 's', ghi_chu: 's' }, order: 'ma' },
-  quy: { t: 'sx_quy', req: ['ma', 'ten'], w: KT, r: TC, cols: { ma: 's', ten: 's', so_du_dau: 'i', ngay_dau: 'd' }, order: 'ma' },
+  quy: { t: 'sx_quy', req: ['ma', 'ten'], w: KT, r: TC, cols: { ma: 's', ten: 's', so_du_dau: 'i', ngay_dau: 'd', nganh_id: 's' }, order: 'ma' },   // nganh_id NULL = quỹ chung
   'thu-chi': { t: 'sx_thu_chi', ro: true, r: TC, order: 'ngay DESC, updated_at DESC' },   // ghi qua POST /sx/thu-chi (kiểm tra hạng mục + đối tượng)
 }
-Object.assign(T, T_NS)   // tầng chung: nhân sự, chấm công, giao việc, lương (server/nhan-su.js)
+Object.assign(T, T_NS, T_KQ, T_NK)   // tầng chung: nhân sự, lương (nhan-su.js); đầu tư (kqkd.js); nhập khẩu (nhap-khau.js)
 
-export async function sxRoute(req, env, me, m, [name, id], body, J, E) {
+export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
   const tid = me.tenant_id, now = Date.now(), url = new URL(req.url)
   // Công nhân chỉ dùng nhánh app nhân viên /sx/toi/* (dữ liệu của chính mình).
   if (me.role === 'driver' && name !== 'toi') return E(req, 'Bạn không có quyền', 403)
@@ -50,7 +60,21 @@ export async function sxRoute(req, env, me, m, [name, id], body, J, E) {
   const ng = tatCa ? MAC_DINH : ngQ, goi = nganhOf(ng)
   if (!goi) return E(req, 'Ngành không hợp lệ')
   const NG = (def) => (def && def.ng && !tatCa ? ' AND nganh_id=?' : ''), ngA = (def) => (def && def.ng && !tatCa ? [ng] : [])
-  const ctx = { tid, now, ng, me }
+  // Phân quyền chi tiết: chặn ở MỌI nhánh (server/quyen.js); lọc cột giá vốn / lương khi trả về.
+  const q = await napQuyen(env, me), cam = kiemQuyen(q, m, name, id, act, body)
+  if (cam) return E(req, cam, 403)
+  const J = (r, d, st) => J0(r, locDuLieu(q, name, d), st)
+  const pv = phamVi(q), chan = chanMang(pv, name, T[name], ng, tatCa); if (chan) return E(req, chan, 403)   // phạm vi mảng
+  const ctx = { tid, now, ng, me, q, pv }
+  if (name === 'quyen-cua-toi') return J(req, q)
+  if (name === 'phan-quyen') return phanQuyen(req, env, ctx, m, id, act, body, J, E)
+  if (name === 'khoa-so') return khoaSoRoute(req, env, ctx, m, body, J, E)
+  if (name === 'chi-so' && m === 'GET') return J(req, { items: await chiSo(env, ctx, q, url.searchParams.get('nhom') || 'tong-quan', pv && !pv.includes(ng) ? pv[0] : ng) })
+  if (name === 'thong-bao' && m === 'GET') return J(req, { items: await thongBao(env, ctx, q) })
+  if (name === 'kqkd' && m === 'GET') { const th = url.searchParams.get('thang') || gioVN(now).thang; return /^\d{4}-\d{2}$/.test(th) ? J(req, await kqkdThang(env, tid, th, pv, q.chu || coDacBiet(q, 'xem-chia-lai'))) : E(req, 'Tháng dạng YYYY-MM') }
+  if (name === 'dau-tu-tong-hop' && m === 'GET') { const th = url.searchParams.get('thang') || gioVN(now).thang; return /^\d{4}-\d{2}$/.test(th) ? J(req, await dauTuTongHop(env, tid, th, pv)) : E(req, 'Tháng dạng YYYY-MM') }
+  const lr = await luongRoute(req, env, ctx, m, name, id, act, body, J, E); if (lr) return lr
+  const nk = await nkRoute(req, env, ctx, m, name, id, act, body, url, J, E); if (nk) return nk
   const ns = await nsRoute(req, env, ctx, m, name, id, body, url, J, E); if (ns) return ns
   // ---- báo cáo / tính toán ----
   if (m === 'GET' && name === 'ton-day') {
@@ -59,9 +83,8 @@ export async function sxRoute(req, env, me, m, [name, id], body, J, E) {
     return J(req, url.searchParams.get('gop') === 'loai-ma' ? { items: gopTheoLoaiMa(items) } : { items })
   }
   if (m === 'GET' && name === 'so-gc') {
-    const k = url.searchParams.get('khach'); if (!k) return E(req, 'Thiếu khách')
-    const rows = await all(env, 'SELECT g.loai, g.kg, d.ma AS ma_day FROM sx_gc_so g JOIN sx_ma_day d ON d.id=g.ma_day_id WHERE g.tenant_id=? AND g.khach_id=? AND g.deleted=0', tid, k)
-    return J(req, { items: soGiaCong(rows) })
+    // Sổ riêng từng khách × mã dây; không có ?khach= → tổng hợp mọi khách (cảnh báo thiếu / dư)
+    return J(req, { items: await soGcDayDu(env, tid, url.searchParams.get('khach') || null) })
   }
   if (m === 'GET' && name === 'chenh-lech') {
     const th = url.searchParams.get('thang') || ''; if (!/^\d{4}-\d{2}$/.test(th)) return E(req, 'Tháng dạng YYYY-MM')
@@ -81,7 +104,6 @@ export async function sxRoute(req, env, me, m, [name, id], body, J, E) {
   }
   // ---- phiếu kho dây: BQ di động theo mã dây ----
   if (m === 'POST' && name === 'kho-day' && !id) {
-    if (!KHO.includes(me.role)) return E(req, 'Bạn không có quyền lập phiếu kho', 403)
     const loai = body.loai, kg = Number(body.kg), gia = body.don_gia == null ? null : Math.round(Number(body.don_gia))
     if (!['nhap', 'xuat', 'dieu-chinh'].includes(loai) || !Number.isFinite(kg) || (loai !== 'dieu-chinh' && kg <= 0)) return E(req, 'Loại phiếu / số kg không hợp lệ')
     if (loai === 'nhap' && !(gia > 0)) return E(req, 'Phiếu nhập cần đơn giá')
@@ -93,33 +115,32 @@ export async function sxRoute(req, env, me, m, [name, id], body, J, E) {
   }
   // ---- báo sản lượng: tự tách tiêu hao theo định mức ----
   if (m === 'POST' && name === 'san-luong' && !id) {
-    if (!OPS.includes(me.role)) return E(req, 'Bạn không có quyền báo sản lượng', 403)
     const r = await baoSanLuong(env, ctx, { ...body, nhan_vien_id: null, giao_viec_id: null })
     if (!r.err) await nhatKy(env, ctx, 'san-luong', r.item?.id, 'tao', null, r.item)
     return r.err ? E(req, r.err, r.status || 400) : J(req, r, 201)
   }
   // ---- sổ thu chi ----
   if (m === 'POST' && name === 'thu-chi' && !id) {
-    if (!TC.includes(me.role)) return E(req, 'Bạn không có quyền lập phiếu thu chi', 403)
+    if (pv && !pv.includes(body.mang)) body.mang = pv.includes(ng) ? ng : pv[0]   // người bị giới hạn mảng không ghi chi phí chung / mảng khác
+    if (pv && !(await one(env, `SELECT 1 FROM sx_quy WHERE tenant_id=? AND id=? AND nganh_id IN (${pv.map(() => '?').join(',')})`, tid, String(body.quy_id || ''), ...pv))) return E(req, 'Quỹ không thuộc mảng bạn quản lý', 403)
     const r = await ghiThuChi(env, ctx, body)
     if (!r.err) await nhatKy(env, ctx, 'thu-chi', r.item?.id, 'tao', null, r.item)
     return r.err ? E(req, r.err, r.status || 400) : J(req, { item: r.item }, 201)
   }
   if (m === 'GET' && name === 'so-quy') {
-    if (!TC.includes(me.role)) return E(req, 'Bạn không có quyền xem sổ quỹ', 403)
     const tu = url.searchParams.get('tu') || '0000-01-01', den = url.searchParams.get('den') || '9999-12-31'
-    const quy = await all(env, 'SELECT * FROM sx_quy WHERE tenant_id=? AND deleted=0 ORDER BY ma', tid)
-    const tong = await all(env, "SELECT quy_id, SUM(CASE WHEN loai='thu' AND ngay<? THEN so_tien ELSE 0 END) AS thu_truoc, SUM(CASE WHEN loai='chi' AND ngay<? THEN so_tien ELSE 0 END) AS chi_truoc, SUM(CASE WHEN loai='thu' AND ngay BETWEEN ? AND ? THEN so_tien ELSE 0 END) AS thu, SUM(CASE WHEN loai='chi' AND ngay BETWEEN ? AND ? THEN so_tien ELSE 0 END) AS chi FROM sx_thu_chi WHERE tenant_id=? AND deleted=0 GROUP BY quy_id", tu, tu, tu, den, tu, den, tid)
+    const [pq, pa] = sqlPhamVi(pv, 'quy', T.quy, 'sx_quy'), [pt, pta] = sqlPhamVi(pv, 'thu-chi', T['thu-chi'], 'sx_thu_chi')
+    const quy = await all(env, `SELECT * FROM sx_quy WHERE tenant_id=? AND deleted=0${pq} ORDER BY ma`, tid, ...pa)
+    const tong = await all(env, "SELECT quy_id, SUM(CASE WHEN loai='thu' AND ngay<? THEN so_tien ELSE 0 END) AS thu_truoc, SUM(CASE WHEN loai='chi' AND ngay<? THEN so_tien ELSE 0 END) AS chi_truoc, SUM(CASE WHEN loai='thu' AND ngay BETWEEN ? AND ? THEN so_tien ELSE 0 END) AS thu, SUM(CASE WHEN loai='chi' AND ngay BETWEEN ? AND ? THEN so_tien ELSE 0 END) AS chi FROM sx_thu_chi WHERE tenant_id=? AND deleted=0" + pt + " GROUP BY quy_id", tu, tu, tu, den, tu, den, tid, ...pta)
     const by = Object.fromEntries(tong.map((x) => [x.quy_id, x]))
     const items = quy.map((q) => { const t = by[q.id] || {}; const dau = q.so_du_dau + (t.thu_truoc || 0) - (t.chi_truoc || 0); return { ...q, dau_ky: dau, thu: t.thu || 0, chi: t.chi || 0, cuoi_ky: dau + (t.thu || 0) - (t.chi || 0) } })
-    const dong = await all(env, 'SELECT * FROM sx_thu_chi WHERE tenant_id=? AND deleted=0 AND ngay BETWEEN ? AND ? ORDER BY ngay DESC, updated_at DESC LIMIT 2000', tid, tu, den)
+    const dong = await all(env, `SELECT * FROM sx_thu_chi WHERE tenant_id=? AND deleted=0 AND ngay BETWEEN ? AND ?${pt} ORDER BY ngay DESC, updated_at DESC LIMIT 2000`, tid, tu, den, ...pta)
     return J(req, { items, dong })
   }
   // ---- công nợ: khách (phiếu xuất TP − phiếu thu) / NCC (phiếu nhập dây − phiếu chi NCC) ----
   if (m === 'GET' && name === 'cong-no') {
-    if (!TC.includes(me.role)) return E(req, 'Bạn không có quyền xem công nợ', 403)
     const loai = url.searchParams.get('loai') === 'ncc' ? 'ncc' : 'khach', one1 = url.searchParams.get('id')
-    const dong = await congNoDong(env, tid, loai, one1)
+    const dong = await congNoDong(env, tid, loai, one1, pv)
     if (one1) return J(req, { dong })
     const doiTac = await all(env, `SELECT id, ma, ten FROM ${loai === 'ncc' ? 'sx_ncc' : 'sx_khach'} WHERE tenant_id=? AND deleted=0 ORDER BY ma`, tid)
     const sum = {}; for (const d of dong) { const s0 = (sum[d.doi_tac_id] ||= { phat_sinh: 0, da_tra: 0 }); if (d.kieu === 'ps') s0.phat_sinh += d.so_tien; else s0.da_tra += d.so_tien }
@@ -137,13 +158,14 @@ export async function sxRoute(req, env, me, m, [name, id], body, J, E) {
 
   const def = T[name]
   if (!def) return E(req, 'Không tìm thấy', 404)
+  const [PV, pvA] = sqlPhamVi(pv, name, def, def.t, tatCa)   // lọc theo mảng người xem được phép
   if (m === 'GET') {
-    if (def.r && !def.r.includes(me.role)) return E(req, 'Bạn không có quyền xem mục này', 403)
-    if (id) { const r = await one(env, `SELECT * FROM ${def.t} WHERE tenant_id=? AND id=? AND deleted=0`, tid, id); return r ? J(req, { item: r }) : E(req, 'Không tìm thấy', 404) }
-    return J(req, { items: await all(env, `SELECT * FROM ${def.t} WHERE tenant_id=? AND deleted=0${NG(def)} ORDER BY ${def.order} LIMIT 2000`, tid, ...ngA(def)) })
+    if (id) { const r = await one(env, `SELECT * FROM ${def.t} WHERE tenant_id=? AND id=? AND deleted=0${PV}`, tid, id, ...pvA); return r ? J(req, { item: r }) : E(req, 'Không tìm thấy', 404) }
+    return J(req, { items: await all(env, `SELECT * FROM ${def.t} WHERE tenant_id=? AND deleted=0${NG(def)}${PV} ORDER BY ${def.order} LIMIT 2000`, tid, ...ngA(def), ...pvA) })
   }
   if (def.ro) return E(req, 'Mục này chỉ ghi qua nghiệp vụ riêng', 405)
-  if (!def.w.includes(me.role)) return E(req, 'Bạn không có quyền thao tác mục này', 403)
+  const kc = KHOA_COT[name]   // khoá sổ tháng theo ngày chứng từ
+  if (name === 'nhan-vien' && !coDacBiet(q, 'xem-luong')) for (const k of LUONG_NV) delete body[k]   // không xem lương thì cũng không sửa lương
   if (m === 'POST' && !id) {
     const { out, err } = clean(def, body, false); if (err) return E(req, err)
     if (name === 'san-pham') { const e = goi.kiemTraSanPham?.(out); if (e) return E(req, e) }   // quy tắc mã riêng ngành (vd LH-4.0-100x100-ĐP)
@@ -161,9 +183,12 @@ export async function sxRoute(req, env, me, m, [name, id], body, J, E) {
     }
     if (['don-hang', 'kho-tp', 'gc-so', 'lenh'].includes(name)) out.nguoi_lap = me.id
     if (def.ng) out.nganh_id = ng
+    { const e = await ganMang(env, tid, pv, name, out, ng, true); if (e) return E(req, e, 403) }
     if (def.dau) out[def.dau] = me.id
     if (name === 'cham-cong' && out.cong == null && out.vao && out.ra) out.cong = tinhCong(out.vao, out.ra)
     if (def.khoa) { const e = await thangDaChot(env, tid, out); if (e) return E(req, e, 409) }
+    if (kc) { const e = await soDaKhoa(env, tid, out[kc]); if (e) return E(req, e, 409) }
+    if (name === 'gc-so') { const e = await kiemTraTraDay(env, tid, out); if (e) return E(req, e, 409) }
     const nid = rid(), keys = Object.keys(out)
     try { await env.DB.prepare(`INSERT INTO ${def.t}(id,tenant_id,${keys.join(',')},updated_at) VALUES(?,?,${keys.map(() => '?').join(',')},?)`).bind(nid, tid, ...keys.map((k) => out[k]), now).run() }
     catch (e) { if (/UNIQUE/i.test(String(e && e.message))) return E(req, 'Mã / số chứng từ đã tồn tại', 409); throw e }
@@ -172,15 +197,17 @@ export async function sxRoute(req, env, me, m, [name, id], body, J, E) {
   }
   if (m === 'PATCH' && id) {
     const { out, err } = clean(def, body, true); if (err) return E(req, err)
-    const cur = await one(env, `SELECT * FROM ${def.t} WHERE tenant_id=? AND id=? AND deleted=0`, tid, id); if (!cur) return E(req, 'Không tìm thấy', 404)
+    const cur = await one(env, `SELECT * FROM ${def.t} WHERE tenant_id=? AND id=? AND deleted=0${PV}`, tid, id, ...pvA); if (!cur) return E(req, 'Không tìm thấy', 404)
+    { const e = await ganMang(env, tid, pv, name, out, ng); if (e) return E(req, e, 403) }
     if (name === 'don-hang' && 'sale_id' in out && out.sale_id !== cur.sale_id) {
-      if (!duocSuaSaleDon(me.role)) return E(req, 'Chỉ giám đốc hoặc kế toán được sửa sale của đơn', 403)
+      if (!coDacBiet(q, 'sua-sale-don')) return E(req, 'Bạn không có quyền sửa NV bán (sale) trên đơn', 403)
       await env.DB.prepare('INSERT INTO sx_sua_sale_ls(id,tenant_id,don_id,sale_cu,sale_moi,nguoi_sua,ly_do,at) VALUES(?,?,?,?,?,?,?,?)').bind(rid(), tid, id, cur.sale_id, out.sale_id, me.id, str(body.ly_do, 200), now).run()
     }
     if (name === 'khach' && 'sale_id' in out && out.sale_id !== cur.sale_id) // đổi sale phụ trách: đơn cũ giữ nguyên sale cũ
       await env.DB.prepare('INSERT INTO sx_khach_sale_ls(id,tenant_id,khach_id,sale_cu,sale_moi,nguoi_doi,at) VALUES(?,?,?,?,?,?,?)').bind(rid(), tid, id, cur.sale_id, out.sale_id, me.id, now).run()
     if (name === 'chi-phi-thang' && cur.da_chot && me.role !== 'owner') return E(req, 'Tháng đã chốt – chỉ giám đốc mở lại', 403)
     if (def.khoa) { const e = (await thangDaChot(env, tid, cur)) || (await thangDaChot(env, tid, { ...cur, ...out })); if (e) return E(req, e, 409) }
+    if (kc) { const e = (await soDaKhoa(env, tid, cur[kc])) || (await soDaKhoa(env, tid, out[kc])); if (e) return E(req, e, 409) }
     if (def.sua) out[def.sua] = me.id
     const keys = Object.keys(out); if (!keys.length) return E(req, 'Không có gì để sửa')
     await env.DB.prepare(`UPDATE ${def.t} SET ${keys.map((k) => k + '=?').join(',')}, updated_at=? WHERE tenant_id=? AND id=?`).bind(...keys.map((k) => out[k]), now, tid, id).run()
@@ -188,8 +215,8 @@ export async function sxRoute(req, env, me, m, [name, id], body, J, E) {
     return J(req, { item })
   }
   if (m === 'DELETE' && id) {
-    if (def.khoa) { const cur = await one(env, `SELECT * FROM ${def.t} WHERE tenant_id=? AND id=?`, tid, id); const e = cur && (await thangDaChot(env, tid, cur)); if (e) return E(req, e, 409) }
-    const r = await env.DB.prepare(`UPDATE ${def.t} SET deleted=1, updated_at=? WHERE tenant_id=? AND id=? AND deleted=0`).bind(now, tid, id).run()
+    if (def.khoa || kc) { const cur = await one(env, `SELECT * FROM ${def.t} WHERE tenant_id=? AND id=?`, tid, id); const e = cur && ((def.khoa && (await thangDaChot(env, tid, cur))) || (kc && (await soDaKhoa(env, tid, cur[kc])))); if (e) return E(req, e, 409) }
+    const r = await env.DB.prepare(`UPDATE ${def.t} SET deleted=1, updated_at=? WHERE tenant_id=? AND id=? AND deleted=0${PV}`).bind(now, tid, id, ...pvA).run()
     if (r.meta.changes) await nhatKy(env, ctx, name, id, 'xoa', null, null)
     return r.meta.changes ? J(req, { ok: true }) : E(req, 'Không tìm thấy', 404)
   }

@@ -1,6 +1,9 @@
 // Sổ thu chi + công nợ (tầng chung toàn công ty).
 import { rid, one, all, str } from './db.js'
-export const HANG_MUC = { thu: ['thu-khach', 'thu-khac'], chi: ['chi-ncc', 'chi-vat-tu', 'chi-luong', 'chi-ung', 'chi-dien', 'chi-khac'] }
+import { HANG_MUC as HM } from '../shared/kqkd.js'
+import { NGANH } from '../shared/nganh/index.js'
+import { soDaKhoa } from './khoa-so.js'
+export const HANG_MUC = { thu: HM.thu.map((x) => x[0]), chi: HM.chi.map((x) => x[0]) }
 // Phiếu thu / chi: kiểm tra hạng mục khớp loại, đối tượng thuộc công ty, quỹ tồn tại. Thu khách trừ công nợ khách; chi NCC trừ công nợ NCC.
 export async function ghiThuChi(env, ctx, b) {
   const { tid, now, me } = ctx
@@ -8,6 +11,9 @@ export async function ghiThuChi(env, ctx, b) {
   if (!HANG_MUC[loai] || !HANG_MUC[loai].includes(hm)) return { err: 'Loại phiếu / hạng mục không hợp lệ' }
   if (!(tien > 0)) return { err: 'Số tiền phải lớn hơn 0' }
   const ngay = String(b.ngay || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return { err: 'Ngày dạng YYYY-MM-DD' }
+  const ks = await soDaKhoa(env, tid, ngay); if (ks) return { err: ks, status: 409 }
+  // Mảng chịu khoản thu chi (KQKD từng mảng): 'chung' = toàn công ty; không gửi → mảng đang mở (trừ khi nganh_id: null)
+  const mang = b.mang === 'chung' || b.nganh_id === null ? null : NGANH[b.mang] ? b.mang : ctx.ng
   if (!(await one(env, 'SELECT 1 FROM sx_quy WHERE tenant_id=? AND id=? AND deleted=0', tid, String(b.quy_id || '')))) return { err: 'Chọn quỹ', status: 400 }
   const chk = async (tb, v) => !v || !!(await one(env, `SELECT 1 FROM ${tb} WHERE tenant_id=? AND id=? AND deleted=0`, tid, String(v)))
   if (hm === 'thu-khach' && !b.khach_id) return { err: 'Phiếu thu khách cần chọn khách' }
@@ -16,18 +22,19 @@ export async function ghiThuChi(env, ctx, b) {
   const th = b.thang ? String(b.thang) : null; if (th && !/^\d{4}-\d{2}$/.test(th)) return { err: 'Tháng dạng YYYY-MM' }
   const nid = rid(), so = str(b.so, 40) || `${loai === 'thu' ? 'PT' : 'PC'}-${ngay.slice(2, 4)}${ngay.slice(5, 7)}${ngay.slice(8, 10)}-${nid.slice(-4).toUpperCase()}`
   try {
-    await env.DB.prepare('INSERT INTO sx_thu_chi(id,tenant_id,so,ngay,loai,quy_id,so_tien,hang_muc,khach_id,ncc_id,nhan_vien_id,don_id,thang,noi_dung,nguoi_lap,nganh_id,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(nid, tid, so, ngay, loai, String(b.quy_id), tien, hm, b.khach_id || null, b.ncc_id || null, str(b.nhan_vien_id, 60) || null, b.don_id || null, th, str(b.noi_dung, 300), me.id, b.nganh_id === null ? null : ctx.ng, now).run()
+    await env.DB.prepare('INSERT INTO sx_thu_chi(id,tenant_id,so,ngay,loai,quy_id,so_tien,hang_muc,khach_id,ncc_id,nhan_vien_id,don_id,thang,noi_dung,nguoi_lap,nganh_id,dau_tu_id,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(nid, tid, so, ngay, loai, String(b.quy_id), tien, hm, b.khach_id || null, b.ncc_id || null, str(b.nhan_vien_id, 60) || null, b.don_id || null, th, str(b.noi_dung, 300), me.id, mang, b.dau_tu_id ? str(b.dau_tu_id, 60) : null, now).run()
   } catch (e) { if (/UNIQUE/i.test(String(e && e.message))) return { err: 'Số phiếu đã tồn tại', status: 409 }; throw e }
   return { item: await one(env, 'SELECT * FROM sx_thu_chi WHERE id=?', nid) }
 }
 // Dòng sổ công nợ: ps = phát sinh (xuất hàng / nhập hàng), tt = thanh toán (thu khách / chi NCC).
-export async function congNoDong(env, tid, loai, id) {
-  const f = id ? ' AND x=?' : '', a = id ? [id] : []
+/** Công nợ theo từng dòng; pv = phạm vi mảng (null = mọi mảng): mỗi mảng tự theo dõi phát sinh + thu/trả của mình. */
+export async function congNoDong(env, tid, loai, id, pv = null) {
+  const f = (id ? ' AND x=?' : '') + (pv ? ` AND ng IN (${pv.map(() => '?').join(',')})` : ''), a = [...(id ? [id] : []), ...(pv || [])]
   const ps = loai === 'ncc'
-    ? await all(env, `SELECT * FROM (SELECT p.ncc_id AS x, p.ngay, p.so, 'Nhập ' || d.ma || ' ' || p.kg || ' kg' AS dien_giai, p.tri_gia AS so_tien FROM sx_kho_day_phieu p JOIN sx_ma_day d ON d.id=p.ma_day_id WHERE p.tenant_id=? AND p.deleted=0 AND p.loai='nhap' AND p.ncc_id IS NOT NULL) WHERE 1=1${f}`, tid, ...a)
-    : await all(env, `SELECT * FROM (SELECT p.khach_id AS x, p.ngay, p.so, 'Xuất ' || sp.ma || ' × ' || p.so_luong AS dien_giai, CAST(ROUND(p.so_luong * COALESCE(p.don_gia,0)) AS INTEGER) AS so_tien FROM sx_kho_tp_phieu p JOIN sx_san_pham sp ON sp.id=p.san_pham_id WHERE p.tenant_id=? AND p.deleted=0 AND p.loai='xuat' AND p.khach_id IS NOT NULL) WHERE 1=1${f}`, tid, ...a)
-  const tt = await all(env, `SELECT * FROM (SELECT ${loai === 'ncc' ? 'ncc_id' : 'khach_id'} AS x, ngay, so, COALESCE(noi_dung, hang_muc) AS dien_giai, so_tien FROM sx_thu_chi WHERE tenant_id=? AND deleted=0 AND hang_muc=?) WHERE x IS NOT NULL${f}`, tid, loai === 'ncc' ? 'chi-ncc' : 'thu-khach', ...a)
+    ? await all(env, `SELECT * FROM (SELECT p.ncc_id AS x, p.nganh_id AS ng, p.ngay, p.so, 'Nhập ' || d.ma || ' ' || p.kg || ' kg' AS dien_giai, p.tri_gia AS so_tien FROM sx_kho_day_phieu p JOIN sx_ma_day d ON d.id=p.ma_day_id WHERE p.tenant_id=? AND p.deleted=0 AND p.loai='nhap' AND p.ncc_id IS NOT NULL) WHERE 1=1${f}`, tid, ...a)
+    : await all(env, `SELECT * FROM (SELECT p.khach_id AS x, p.nganh_id AS ng, p.ngay, p.so, CASE p.loai WHEN 'tra-gc' THEN 'Gia công ' ELSE 'Xuất ' END || sp.ma || ' × ' || p.so_luong AS dien_giai, CAST(ROUND(p.so_luong * COALESCE(p.don_gia,0)) AS INTEGER) AS so_tien FROM sx_kho_tp_phieu p JOIN sx_san_pham sp ON sp.id=p.san_pham_id WHERE p.tenant_id=? AND p.deleted=0 AND p.loai IN ('xuat','tra-gc') AND p.khach_id IS NOT NULL) WHERE 1=1${f}`, tid, ...a)
+  const tt = await all(env, `SELECT * FROM (SELECT ${loai === 'ncc' ? 'ncc_id' : 'khach_id'} AS x, nganh_id AS ng, ngay, so, COALESCE(noi_dung, hang_muc) AS dien_giai, so_tien FROM sx_thu_chi WHERE tenant_id=? AND deleted=0 AND hang_muc=?) WHERE x IS NOT NULL${f}`, tid, loai === 'ncc' ? 'chi-ncc' : 'thu-khach', ...a)
   return [...ps.map((r) => ({ ...r, doi_tac_id: r.x, kieu: 'ps' })), ...tt.map((r) => ({ ...r, doi_tac_id: r.x, kieu: 'tt' }))].sort((p, q) => (p.ngay < q.ngay ? -1 : p.ngay > q.ngay ? 1 : 0))
 }
 

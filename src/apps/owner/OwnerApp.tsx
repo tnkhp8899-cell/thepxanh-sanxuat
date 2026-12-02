@@ -9,10 +9,12 @@ import { logout } from '../../core/store'
 import Notifications, { noticeNotes } from '../../ui/Notifications'
 import { ErrorBoundary, ThemeButton, toast } from '../../ui/kit'
 import { SyncPill } from '../../ui/SyncPill'
-import { can, ROLE_LABEL } from '../../core/perm'
+import { ROLE_LABEL } from '../../core/perm'
 import { isDemo } from '../../core/store'
 import { autoRegisterPush, chime, installAudioUnlock, LEVEL, vibrate } from '../../core/notify'
-import { AREAS, NAV_AREAS, areaOfPath, moduleOfPath } from '../../areas'
+import { AREAS, NAV_AREAS, areaOfPath, moduleOfPath, type AreaModule } from '../../areas'
+import { hienArea, hienModule } from '../../areas/hien'
+import { napQuyen, useQuyen, xoaQuyen } from '../../core/quyen'
 import { setNganh } from '../../core/sx-api'
 import SideNav from './SideNav'
 import AreaHub from '../../areas/Hub'
@@ -40,7 +42,15 @@ const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element>> 
   'khach-hang': lazy(() => import('../../modules/khach-hang')),
   'danh-muc-hang': lazy(() => import('../../modules/danh-muc-hang')),
   'tham-so': lazy(() => import('../../modules/tham-so')),
+  'luong': lazy(() => import('../../modules/luong')),
+  'ung-tien': lazy(() => import('../../modules/ung-tien')),
+  'ket-qua': lazy(() => import('../../modules/ket-qua')),
+  'dau-tu': lazy(() => import('../../modules/dau-tu')),
+  'nk-lo': lazy(() => import('../../modules/nk-lo')),
+  'phan-quyen': lazy(() => import('../../modules/phan-quyen')),
+  'mang': lazy(() => import('../../modules/mang')),
 }
+const DoiMatKhau = lazy(() => import('../../modules/doi-mat-khau'))
 const SettingsHub = lazy(() => import('../../modules/cai-dat'))
 
 /** Menu chính lấy từ src/areas (mục lớn). Cài đặt ở menu tài khoản góc phải. */
@@ -51,6 +61,11 @@ export default function OwnerApp() {
 }
 
 function OwnerShell() {
+  const { user } = useOwnerCtx()
+  if (user.mustChange) return <Suspense fallback={<PageLoading />}><DoiMatKhau /></Suspense>
+  return <OwnerMain />
+}
+function OwnerMain() {
   const { s, user } = useOwnerCtx()
   const loc = useLocation(), nav = useNavigate()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(sk('collapsed')) === '1')
@@ -59,8 +74,9 @@ function OwnerShell() {
   const [notesOpen, setNotesOpen] = useState(false)
   useEffect(() => { setMobileOpen(false); setMenu(false) }, [loc.pathname])
   useEffect(() => { localStorage.setItem(sk('collapsed'), collapsed ? '1' : '0') }, [collapsed])
-  useEffect(() => { installAudioUnlock(); autoRegisterPush() }, [])
-  const items = useMemo(() => NAV_AREAS.filter((n) => n.perm.some((p) => can(s.tenant, user, p))), [s.tenant, user])
+  useEffect(() => { installAudioUnlock(); autoRegisterPush(); void napQuyen(true) }, [])
+  const q = useQuyen(), hc = { tenant: s.tenant, user, q }
+  const items = useMemo(() => NAV_AREAS.filter((a) => hienArea(a, hc)), [s.tenant, user, q]) // eslint-disable-line react-hooks/exhaustive-deps
   const flat = items
   const hit = moduleOfPath(loc.pathname)
   const area = areaOfPath(loc.pathname)
@@ -77,9 +93,9 @@ function OwnerShell() {
   }, [s.notices.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const alertCount = mine.filter((n) => !n.read).length
   const home = flat[0]?.to ?? '/owner/cai-dat'
-  const allowed = (perm: string[], el: React.ReactNode) => (perm.some((p) => can(s.tenant, user, p)) ? el : <Navigate to={home} replace />)
-  const P = (to: string) => NAV_AREAS.find((n) => n.to === to)?.perm ?? ['m:tong-quan']
-  const Pm = (to: string) => AREAS.flatMap((a) => a.modules ?? []).find((m) => m.to === to)!.perm
+  const allowed = (ok: boolean, el: React.ReactNode) => (ok ? el : <Navigate to={home} replace />)
+  const P = (to: string) => { const a = NAV_AREAS.find((n) => n.to === to); return !!a && hienArea(a, hc) }
+  const Pm = (to: string) => { const m = AREAS.flatMap((a) => a.modules ?? []).find((x) => x.to === to) as AreaModule | undefined; return !m || hienModule(m, hc) }
 
   const side = (
     <aside className={`bg-navy text-white flex flex-col h-full transition-[width] duration-200 ${collapsed ? 'w-[60px]' : 'w-[212px] xl:w-[228px]'}`}>
@@ -89,7 +105,7 @@ function OwnerShell() {
         {collapsed && <button onClick={() => setCollapsed(false)} aria-label="Mở rộng menu" className="w-10 h-10 flex items-center justify-center rounded-full shrink-0"><Menu className="w-6 h-6" /></button>}
       </div>
       <nav className="flex-1 min-h-0 overflow-y-auto scroll-thin px-[5px] pb-2" aria-label="Menu chính">
-        <SideNav items={items} path={loc.pathname} collapsed={collapsed} canSee={(perm) => perm.some((p) => can(s.tenant, user, p))} />
+        <SideNav items={items} path={loc.pathname} collapsed={collapsed} canSee={(m) => hienModule(m, hc)} />
       </nav>
       <button onClick={() => setCollapsed(!collapsed)} className={`hidden lg:flex items-center gap-3 h-12 mb-2 text-[14px] text-white/90 ${collapsed ? 'justify-center' : 'px-4'}`}>{collapsed ? <ChevronRight className="w-5 h-5" /> : <><ChevronLeft className="w-5 h-5" />Thu gọn</>}</button>
     </aside>
@@ -115,8 +131,9 @@ function OwnerShell() {
               </button>
               {menu && <div className="glass pop absolute right-0 mt-2 w-60 rounded-2xl p-1.5 z-50 text-sm">
                 <div className="px-3 py-2 text-muted border-b border-line">{s.tenant.name}</div>
-                {can(s.tenant, user, 'm:cai-dat') && <button onClick={() => nav('/owner/cai-dat', { viewTransition: true })} className="w-full text-left px-3 min-h-11 rounded-xl hover:bg-bg flex items-center gap-2"><Settings className="w-4 h-4" />Cài đặt (quản trị)</button>}
-                <button onClick={async () => { await logout(); nav('/login', { replace: true, viewTransition: true }) }} className="w-full text-left px-3 min-h-11 rounded-xl hover:bg-bg text-[#d9262c] flex items-center gap-2"><LogOut className="w-4 h-4" />Đăng xuất</button>
+                <button onClick={() => nav('/owner/cai-dat', { viewTransition: true })} className="w-full text-left px-3 min-h-11 rounded-xl hover:bg-bg flex items-center gap-2"><Settings className="w-4 h-4" />Giao diện & tài khoản</button>
+                {q?.vai_tro && <div className="px-3 py-1.5 text-[12px] text-muted">Vai trò: {q.vai_tro.ten}{q.mang?.length && !q.chu ? ' · Mảng: ' + q.mang.join(', ') : ''}</div>}
+                <button onClick={async () => { xoaQuyen(); await logout(); nav('/login', { replace: true, viewTransition: true }) }} className="w-full text-left px-3 min-h-11 rounded-xl hover:bg-bg text-[#d9262c] flex items-center gap-2"><LogOut className="w-4 h-4" />Đăng xuất</button>
               </div>}
             </div>
           </div>
@@ -126,12 +143,10 @@ function OwnerShell() {
           {hit && <div className="pt-2"><button type="button" onClick={() => nav(hit.area.to, { viewTransition: true })} className="inline-flex items-center gap-1.5 min-h-11 text-[13.5px] text-primary font-semibold"><ArrowLeft className="w-4 h-4" />{hit.area.label}</button></div>}
           <ErrorBoundary resetKey={loc.pathname}><Suspense fallback={<PageLoading />}><Routes>
             <Route index element={allowed(P('/owner'), <SxHome />)} />
-            <Route path="san-xuat" element={allowed(P('/owner/san-xuat'), <AreaHub id="san-xuat" />)} />
+            {NAV_AREAS.filter((a) => a.modules).map((a) => <Route key={a.id} path={a.to.replace('/owner/', '')} element={allowed(P(a.to), <AreaHub id={a.id} />)} />)}
             {Object.entries(PAGES).map(([k, Pg]) => <Route key={k} path={k + '/*'} element={allowed(Pm('/owner/' + k), <Pg />)} />)}
-            <Route path="nhan-su" element={allowed(P('/owner/nhan-su'), <AreaHub id="nhan-su" />)} />
-            <Route path="tai-chinh" element={allowed(P('/owner/tai-chinh'), <AreaHub id="tai-chinh" />)} />
             <Route path="nhan-cong/*" element={<Navigate to="/owner/nhan-vien" replace />} />
-            <Route path="cai-dat/*" element={allowed(['m:cai-dat', 'm:nhap-du-lieu', 'm:tong-quan'], <SettingsHub />)} />
+            <Route path="cai-dat/*" element={<SettingsHub />} />
             <Route path="*" element={<Navigate to={home} replace />} />
           </Routes></Suspense></ErrorBoundary>
         </main>

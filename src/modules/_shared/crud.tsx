@@ -6,6 +6,8 @@ import { sx } from '../../core/sx-api'
 import { DataTable, Field, Toolbar, type Col } from '../../ui/ops'
 import { ErrorState, Sheet, explainError, toast } from '../../ui/kit'
 import { todayISO } from '../../core/format'
+import { MANG_OPTS } from '../../core/mang'
+import { tyLeMang } from '../../../shared/quyen.js'
 
 // Phiên bản dữ liệu chung: ghi xong ở đâu thì mọi danh sách tải lại.
 let ver = 0; const subs = new Set<() => void>()
@@ -32,16 +34,17 @@ export function useOpts(table: string, label: (r: Row) => string = (r) => r.ma ?
 }
 export const nameOf = (opts: { v: string; l: string }[], id?: string | null) => (id ? opts.find((o) => o.v === id)?.l ?? '—' : '—')
 
-export type FieldSpec = { k: string; label: string; type?: 'text' | 'number' | 'date' | 'month' | 'time' | 'select' | 'check' | 'area'; opts?: { v: string; l: string }[]; req?: boolean; full?: boolean; hint?: string; empty?: string }
+export type FieldSpec = { k: string; label: string; type?: 'text' | 'number' | 'date' | 'month' | 'time' | 'select' | 'check' | 'area' | 'mang'; opts?: { v: string; l: string }[]; req?: boolean; full?: boolean; hint?: string; empty?: string }
 export function Fields({ fields, f, set }: { fields: FieldSpec[]; f: Row | Record<string, any>; set: (k: string, v: unknown) => void }) {
   return <div className="grid sm:grid-cols-2 gap-3">{fields.map((x) => {
     const v = f[x.k]
     const el = x.type === 'select'
       ? <select className="input" value={v ?? ''} onChange={(e) => set(x.k, e.target.value || null)}><option value="">{x.empty ?? '— chọn —'}</option>{(x.opts ?? []).map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
       : x.type === 'check' ? <span className="flex items-center gap-2 min-h-11"><input type="checkbox" className="w-5 h-5" checked={!!v} onChange={(e) => set(x.k, e.target.checked ? 1 : 0)} />{x.hint}</span>
+      : x.type === 'mang' ? <MangTyLe v={v} on={(nv) => set(x.k, nv)} />
       : x.type === 'area' ? <textarea className="input min-h-20" value={v ?? ''} onChange={(e) => set(x.k, e.target.value)} />
       : <input className="input" type={x.type ?? 'text'} inputMode={x.type === 'number' ? 'decimal' : undefined} value={v ?? ''} onChange={(e) => set(x.k, x.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)} />
-    return <Field key={x.k} label={x.label + (x.req ? ' *' : '')} className={x.full || x.type === 'area' ? 'sm:col-span-2' : ''}>{el}{x.hint && x.type !== 'check' && <span className="text-[12px] text-muted">{x.hint}</span>}</Field>
+    return <Field key={x.k} label={x.label + (x.req ? ' *' : '')} className={x.full || x.type === 'area' || x.type === 'mang' ? 'sm:col-span-2' : ''}>{el}{x.hint && x.type !== 'check' && <span className="text-[12px] text-muted">{x.hint}</span>}</Field>
   })}</div>
 }
 /** Form trong Sheet: gửi body (chỉ các trường đã khai báo) qua onSubmit; lỗi máy chủ hiện toast. */
@@ -93,3 +96,14 @@ export const monthNow = () => todayISO().slice(0, 7)
 /** Số phiếu gợi ý: TIENTO-yymmdd-xxxx (máy chủ vẫn kiểm trùng). */
 export const soPhieu = (p: string) => `${p}-${todayISO().slice(2).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 export const Live = ({ text }: { text?: ReactNode }) => <p className="text-[12.5px] text-muted mb-2" role="note">Dữ liệu thật trên máy chủ.{text && <> {text}</>}</p>
+/** Mảng của nhân viên + tỷ lệ chia công/lương: tick mảng, nhập % (trống = chia đều). Lưu JSON ["a"] hoặc {"a":60,"b":40}. */
+function MangTyLe({ v, on }: { v: unknown; on: (v: string) => void }) {
+  let o: unknown = v; try { if (typeof v === 'string') o = JSON.parse(v || '[]') } catch { o = [] }
+  const pct: Record<string, number | ''> = Array.isArray(o) ? Object.fromEntries(o.map((k) => [String(k), ''])) : o && typeof o === 'object' ? { ...(o as Record<string, number>) } : {}
+  const ghi = (p: Record<string, number | ''>) => { const ks = Object.keys(p); on(ks.some((k) => p[k] !== '' && p[k] != null) ? JSON.stringify(Object.fromEntries(ks.map((k) => [k, Number(p[k]) || 0]))) : JSON.stringify(ks)) }
+  const tl = tyLeMang(o)
+  return <span className="flex flex-col gap-1">{MANG_OPTS.map((m) => { const on1 = m.v in pct; return <span key={m.v} className="flex items-center gap-2 min-h-11">
+    <label className="flex items-center gap-1.5 min-w-40"><input type="checkbox" className="w-5 h-5" checked={on1} onChange={(e) => { const p = { ...pct }; if (e.target.checked) p[m.v] = ''; else delete p[m.v]; ghi(p) }} />{m.l}</label>
+    {on1 && <><input className="input !w-24" type="number" inputMode="decimal" placeholder="%" aria-label={`Tỷ lệ ${m.l} (%)`} value={pct[m.v] ?? ''} onChange={(e) => ghi({ ...pct, [m.v]: e.target.value === '' ? '' : Number(e.target.value) })} /><span className="text-[12px] text-muted">= {Math.round((tl.find(([k]) => k === m.v)?.[1] ?? 0) * 100)}% công/lương</span></>}
+  </span> })}</span>
+}

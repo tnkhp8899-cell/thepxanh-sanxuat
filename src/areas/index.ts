@@ -1,10 +1,11 @@
 // Một file cấu hình mọi "mục lớn" (khu vực) trên menu. Tổng quan là trang; các mục còn lại là hub + ô con.
-import { Factory, House, Landmark, Ship, Store, UsersRound } from 'lucide-react'
+import { Factory, FileBadge, House, Landmark, Receipt, Settings, Ship, Store, UsersRound, Warehouse } from 'lucide-react'
 import { SX_MODULES } from './san-xuat'
 import { NK_MODULES } from './nhap-khau'
 import { SALE_MODULES } from './sale'
 import { NS_MODULES } from './nhan-su'
 import { TC_MODULES } from './tai-chinh'
+import { KHO_MODULES, CD_MODULES } from './he-thong'
 import type { Area, AreaModule } from './types'
 import { PROJECT } from '../project'
 const KSX = PROJECT.khuSanXuat
@@ -12,16 +13,20 @@ export type { Area, AreaModule }
 
 const perms = (mods: AreaModule[]) => [...new Set(mods.flatMap((m) => m.perm))]
 
+// Thứ tự menu (anh Phong): Tổng quan, Nhân sự, Tài chính, Thuế & hoá đơn, Sale, Nhập khẩu, Kho chung, Hồ sơ pháp lý, Sản xuất Rọ đá, Cài đặt chung.
+// tang 'mang' + nganh = mảng kinh doanh (business unit): người chỉ thuộc mảng khác không thấy mục đó.
 export const AREAS: Area[] = [
-  { id: 'tong-quan', to: '/owner', label: 'Tổng quan', title: 'Tổng quan sản xuất', icon: House, end: true, enabled: true, perm: ['m:tong-quan'] },
+  { id: 'tong-quan', to: '/owner', label: 'Tổng quan', title: 'Tổng quan', icon: House, end: true, enabled: true, perm: ['m:tong-quan'] },
+  { id: 'nhan-su', to: '/owner/nhan-su', label: 'Nhân sự', title: 'Nhân sự toàn công ty', icon: UsersRound, enabled: true, tang: 'chung', modules: NS_MODULES, perm: perms(NS_MODULES) },
+  { id: 'tai-chinh', to: '/owner/tai-chinh', label: 'Tài chính', title: 'Tài chính: lãi lỗ, đầu tư, thu chi, đối tác', icon: Landmark, enabled: true, tang: 'chung', modules: TC_MODULES, perm: perms(TC_MODULES) },
+  { id: 'thue', to: '/owner/thue', label: 'Thuế & hoá đơn', title: 'Thuế & hoá đơn', icon: Receipt, enabled: false, soon: true, tang: 'chung', perm: ['m:thu-chi'] },   // đợt Thuế (sau giám sát)
+  { id: 'sale', to: '/owner/sale', label: 'Sale bán hàng', title: 'Sale bán hàng', icon: Store, enabled: false, soon: true, tang: 'mang', nganh: 'sale', modules: SALE_MODULES, perm: perms(SALE_MODULES).length ? perms(SALE_MODULES) : ['m:tong-quan'] },
+  { id: 'nhap-khau', to: '/owner/nhap-khau', label: 'Nhập khẩu', title: 'Nhập khẩu', icon: Ship, enabled: true, tang: 'mang', nganh: 'nhap-khau', modules: NK_MODULES, perm: perms(NK_MODULES) },
+  { id: 'kho-chung', to: '/owner/kho-chung', label: 'Kho chung', title: 'Kho chung & danh mục mã hàng', icon: Warehouse, enabled: true, tang: 'chung', modules: KHO_MODULES, perm: perms(KHO_MODULES) },
+  { id: 'ho-so', to: '/owner/ho-so', label: 'Hồ sơ pháp lý', title: 'Hồ sơ pháp lý & an toàn', icon: FileBadge, enabled: false, soon: true, tang: 'chung', perm: ['m:tong-quan'] },   // sau giám sát
   // Tên + ngành của mục lớn sản xuất lấy từ project.config.json › khuSanXuat (dự án khác = ngành khác).
   { id: 'san-xuat', to: '/owner/san-xuat', label: KSX.ten, title: KSX.ten, icon: Factory, enabled: true, tang: 'mang', nganh: KSX.nganh, modules: SX_MODULES, perm: perms(SX_MODULES) },
-  // Hai mục dưới đã khai báo sẵn, enabled: false → chưa hiện menu. Bật = đổi thành true (+ làm hub/module).
-  { id: 'nhap-khau', to: '/owner/nhap-khau', label: 'Nhập khẩu', title: 'Nhập khẩu', icon: Ship, enabled: false, soon: true, tang: 'mang', nganh: 'nhap-khau', modules: NK_MODULES, perm: perms(NK_MODULES).length ? perms(NK_MODULES) : ['m:tong-quan'] },
-  { id: 'sale', to: '/owner/sale', label: 'Sale bán hàng', title: 'Sale bán hàng', icon: Store, enabled: false, soon: true, tang: 'mang', modules: SALE_MODULES, perm: perms(SALE_MODULES).length ? perms(SALE_MODULES) : ['m:tong-quan'] },
-  // TẦNG CHUNG toàn công ty (không theo mảng): nhân sự; đối tác, tiền, danh mục mã hàng.
-  { id: 'nhan-su', to: '/owner/nhan-su', label: 'Nhân sự', title: 'Nhân sự toàn công ty', icon: UsersRound, enabled: true, tang: 'chung', modules: NS_MODULES, perm: perms(NS_MODULES) },
-  { id: 'tai-chinh', to: '/owner/tai-chinh', label: 'Đối tác & tài chính', title: 'Khách hàng, NCC, thu chi & danh mục', icon: Landmark, enabled: true, tang: 'chung', modules: TC_MODULES, perm: perms(TC_MODULES) },
+  { id: 'cai-dat-chung', to: '/owner/cai-dat-chung', label: 'Cài đặt chung', title: 'Cài đặt chung', icon: Settings, enabled: true, tang: 'chung', modules: CD_MODULES, perm: perms(CD_MODULES) },
 ]
 
 export const NAV_AREAS = AREAS.filter((a) => a.enabled)

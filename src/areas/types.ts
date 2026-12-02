@@ -9,6 +9,8 @@ export interface AreaModule {
   icon: LucideIcon
   perm: string[]
   group: string
+  /** Mục phân quyền mới (shared/quyen.js › MUC). Bỏ trống = đoạn cuối đường dẫn; 'chu' = chỉ chủ công ty. */
+  muc?: string
 }
 
 /** Mục lớn trên menu (khu vực). Thêm mục mới: khai báo trong areas/index.ts + file danh sách con. */

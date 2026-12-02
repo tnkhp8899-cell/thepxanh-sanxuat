@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { tinhCong, coChamCong, gopTheoLoaiMa, soGiaCong, tieuHao, tinhLuong, tieuHaoTheoSp, kgThanhPham, dayTheoLoaiMa, binhQuanDiDong } from '../shared/sx-logic.js'
 import { NGANH, nganhOf } from '../shared/nganh/index.js'
+import { tyLeMang } from '../shared/quyen.js'
+import { phanBoChung, chiaLai, tinhKqkd } from '../shared/kqkd.js'
 let n = 0; const t = (ten, f) => { f(); n++; console.log('ĐẠT', ten) }
 t('công: 07:00–17:00 = 1 công', () => assert.equal(tinhCong('07:00', '17:00'), 1))
 t('công: 07:00–11:00 = 0,5 công', () => assert.equal(tinhCong('07:00', '11:00'), 0.5))
@@ -23,4 +25,9 @@ t('Excel VD03: dây tiêu hao 2.797,9 kg (hao hụt 2%)', () => assert.equal(Mat
 t('Excel: SP mạ NN dùng dây NN cùng cỡ', () => assert.equal(dayTheoLoaiMa({ ma: 'DV_27_DP', loai_ma: 'ĐP', duong_kinh_mm: 2.7 }, 'NN', [{ ma: 'DV_27_NN', loai_ma: 'NN', duong_kinh_mm: 2.7 }]).ma, 'DV_27_NN'))
 t('Excel: thép khung không đổi theo loại mạ SP', () => assert.equal(dayTheoLoaiMa({ ma: 'DV_Phi6', loai_ma: 'Thép đen', duong_kinh_mm: 6 }, 'BN', []).ma, 'DV_Phi6'))
 t('Excel VD01: giá BQ di động 19.721,67', () => { const r = binhQuanDiDong([{ loai: 'nhap', kg: 5000, don_gia: 19866 }], { ton_kg: 1000, gia_bq: 19000 }); const g = r.gia_bq ?? r.at?.(-1)?.gia_bq_sau ?? r; assert.ok(Math.abs(Number(g.gia_bq ?? g) - 19721.67) < 1, JSON.stringify(r)) })
+t('mảng: NV ["a","b"] chia đều', () => assert.deepEqual(tyLeMang('["ro-da","nhap-khau"]'), [['ro-da', 0.5], ['nhap-khau', 0.5]]))
+t('mảng: NV {"ro-da":60,"nhap-khau":40} chia theo %', () => assert.deepEqual(tyLeMang({ 'ro-da': 60, 'nhap-khau': 40 }), [['ro-da', 0.6], ['nhap-khau', 0.4]]))
+t('phân bổ chi phí chung 70/30 (lỗ chung 10tr)', () => { const r = phanBoChung(-10_000_000, { 'ro-da': 70, 'nhap-khau': 30 }); assert.deepEqual(r, { theoMang: { 'ro-da': 7_000_000, 'nhap-khau': 3_000_000 }, conLaiPct: 0 }) })
+t('KQKD trừ chi phí chung phân bổ', () => assert.equal(tinhKqkd({ dt_ban: 100, gia_von: 50, cp_chung_pb: 20 }, 0).lntt, 30))
+t('chia lãi 60/40', () => assert.deepEqual(chiaLai(1000, [{ ten: 'A', pct: 60 }, { ten: 'B', pct: 40 }]).map((x) => x.so_tien), [600, 400]))
 console.log(`${n} kiểm thử logic đạt`)
