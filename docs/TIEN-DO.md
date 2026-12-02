@@ -9,7 +9,7 @@ Cập nhật mỗi bước làm việc. **Không ghi mật khẩu, token, khóa 
 
 ## Giai đoạn hiện tại
 
-Khung app quản lý sản xuất rọ đá đã chạy trên VPS. Bước này: menu 2 mục lớn + logo Thép Xanh, tài liệu, commit/push, deploy.
+Khung app quản lý sản xuất rọ đá trên VPS. Bước menu 2 mục lớn + logo Thép Xanh **đã deploy** (2/12/2026 23:36, giờ Việt Nam / Asia/Saigon). Việc tiếp theo: app nhân viên, chấm công, lương, nối API thật (chưa bắt đầu trong bước này).
 
 ## Đã xong
 
@@ -20,10 +20,11 @@ Khung app quản lý sản xuất rọ đá đã chạy trên VPS. Bước này:
 - Logo Thép Xanh (từ `brand-src/thepxanh-mark-full.png`) ở sidebar, trang đăng nhập, favicon, icon PWA 192/512/maskable/apple-touch, manifest. Sinh lại: `python3 brand-src/make_icons.py`.
 - `tsc` + `npm run build` + 16 bước `api-smoke` đạt. Ảnh: `docs/screens/02-tong-quan.png`, `docs/screens/11-san-xuat-hub.png` (thêm bản điện thoại `12-san-xuat-hub-dien-thoai.png`).
 - Tài liệu cổng: máy dev **3820**, VPS **3821**.
+- Deploy 2/12/2026 23:36 (Asia/Saigon): `https://vkwebapp.com/thepxanh/` trả **HTTP 200**; icon/favicon/manifest/API health 200. Dịch vụ `thepxanh-sx` active. Commit `1313c44` đã push lên `origin/master`. Không đụng dữ liệu.
 
 ## Đang làm
 
-- Commit + push bước menu/logo; deploy lên https://vkwebapp.com/thepxanh/ bằng script VPS (không đụng dữ liệu).
+- Không có hạng mục dở (bước menu + logo đã xong). Sẵn sàng nhận việc tiếp theo (app nhân viên / chấm công / lương).
 
 ## Việc tiếp theo
 
