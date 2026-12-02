@@ -16,7 +16,7 @@ export default function NkLoPage() {
     <CrudTab table="nk-lo" title="Lô hàng" addLabel="Thêm lô" defaults={{ ngay: today(), tien_te: 'USD', ty_gia: 25000, phan_bo: 'gia-tri' }}
       cols={[{ h: 'Số lô', r: (r) => <b>{r.so}</b> }, { h: 'Ngày', r: (r) => viDate(r.ngay) }, { h: 'NCC', r: (r) => nameOf(ncc, r.ncc_id) }, { h: 'Tiền tệ', r: (r) => `${r.tien_te} × ${num(r.ty_gia)}` },
         { h: 'Trạng thái', r: (r) => <span className={`pill ${(TT[r.trang_thai] ?? TT.dat)[1]}`}>{(TT[r.trang_thai] ?? TT.dat)[0]}</span> }, { h: '', r: (r) => <button type="button" className="btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); setLo(r) }}>Hàng & giá vốn</button> }]}
-      fields={[{ k: 'so', label: 'Số lô', req: true }, { k: 'ngay', label: 'Ngày', type: 'date', req: true }, { k: 'ncc_id', label: 'Nhà cung cấp', type: 'select', opts: ncc }, { k: 'tien_te', label: 'Tiền tệ' }, { k: 'ty_gia', label: 'Tỷ giá', type: 'number' },
+      fields={[{ k: 'ngay', label: 'Ngày', type: 'date', req: true }, { k: 'ncc_id', label: 'Nhà cung cấp', type: 'select', opts: ncc }, { k: 'tien_te', label: 'Tiền tệ' }, { k: 'ty_gia', label: 'Tỷ giá', type: 'number' },
         { k: 'phan_bo', label: 'Phân bổ chi phí theo', type: 'select', opts: [{ v: 'gia-tri', l: 'Giá trị hàng' }, { v: 'so-luong', l: 'Số lượng' }] }, { k: 'ghi_chu', label: 'Ghi chú', full: true }]} />
     <Sheet open={!!lo} onClose={() => setLo(null)} title={`Lô ${lo?.so ?? ''}`}>{lo && <ChiTiet lo={lo} />}</Sheet></>
 }

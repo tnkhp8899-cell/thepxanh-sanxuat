@@ -1,6 +1,6 @@
 // Tham số chung (giá trị mặc định lấy từ Excel xưởng – THAM_SO), định mức chi phí SX đ/kg theo nhóm, loại mạ, hoá đơn điện tử.
 import { useEffect, useState } from 'react'
-import { Coins, FileText, Layers, SlidersHorizontal } from 'lucide-react'
+import { Coins, FileText, Hash, Layers, SlidersHorizontal } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { Field } from '../../ui/ops'
 import { num } from '../../core/format'
@@ -15,6 +15,7 @@ export default function ThamSoPage() {
     { k: 'chung', label: 'Tham số chung', icon: SlidersHorizontal, el: () => <ThamSo /> },
     { k: 'dinh-muc-cp', label: 'Định mức CP sản xuất', icon: Coins, el: () => <DinhMucCp /> },
     { k: 'loai-ma', label: 'Loại mạ dây', icon: Layers, el: () => <LoaiMa /> },
+    { k: 'ma-so', label: 'Mã tự sinh', icon: Hash, el: () => <MaSo /> },
     { k: 'hoa-don', label: 'Hoá đơn điện tử', icon: FileText, el: () => <HoaDon /> },
   ]} />
 }
@@ -33,6 +34,19 @@ function ThamSo() {
     <div className="grid sm:grid-cols-2 gap-3">{TS.map(([k, l]) => <Field key={k} label={l}><input className="input" type="number" step="any" value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value === '' ? null : +e.target.value })} /></Field>)}
       <Field label="CSKH: cần chăm sóc / nguy cơ / ngừng mua (ngày)"><input className="input" value={(v.cskh ?? []).join(' / ')} onChange={(e) => setV({ ...v, cskh: e.target.value.split('/').map((x) => +x.trim() || 0) })} /></Field></div>
     <div className="flex justify-end mt-3"><button type="button" className="btn-primary btn-md" disabled={busy} onClick={() => void save(v)}>Lưu tham số</button></div>
+  </div>
+}
+const MS: [string, string][] = [['nhanVien', 'Nhân viên'], ['khach', 'Khách hàng'], ['ncc', 'Nhà cung cấp'], ['may', 'Máy'], ['dauTu', 'Hạng mục đầu tư'], ['quy', 'Quỹ / tài khoản']]
+/** Tiền tố mã danh mục do máy chủ tự cấp (NV0001…). Chứng từ đánh số theo tháng: DH2612-0001, LSX…, NTP/PX, PND/PXD, PT/PC, LO. */
+function MaSo() {
+  const { v, setV, save, busy } = useK('tham-so')
+  if (!v) return <Live text="Đang tải…" />
+  const ms = v.maSo ?? {}
+  return <div className="card p-4 max-w-3xl">
+    <p className="text-[12.5px] text-muted mb-3">Mã do hệ thống tự cấp theo thứ tự trong công ty (vd NV0001, NV0002…), không cần gõ tay; nhập Excel cũng tự cấp. Chỉ quản trị sửa được mã đã cấp, mọi lần sửa ghi nhật ký. Đổi tiền tố chỉ áp cho mã cấp sau.</p>
+    <div className="grid sm:grid-cols-3 gap-3">{MS.map(([k, l]) => <Field key={k} label={l}><input className="input" maxLength={8} value={ms[k] ?? ''} onChange={(e) => setV({ ...v, maSo: { ...ms, [k]: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '') } })} /></Field>)}</div>
+    <p className="text-[12px] text-muted mt-3">Số chứng từ: đơn DH, lệnh LSX, nhập/xuất thành phẩm NTP/PX, kho dây PND/PXD/PDC, thu/chi PT/PC, lô nhập khẩu LO – kèm năm tháng (vd DH2612-0001).</p>
+    <div className="flex justify-end mt-3"><button type="button" className="btn-primary btn-md" disabled={busy} onClick={() => void save(v)}>Lưu tiền tố</button></div>
   </div>
 }
 function LoaiMa() {

@@ -5,7 +5,7 @@ import Hub from '../../ui/Hub'
 import { DataTable, Toolbar } from '../../ui/ops'
 import { num, viDate } from '../../core/format'
 import { Pill } from '../_shared/bits'
-import { CrudTab, FormSheet, Live, Loader, nameOf, soPhieu, today, useOpts, useSx, type Row } from '../_shared/crud'
+import { CrudTab, FormSheet, Live, Loader, nameOf, today, useOpts, useSx, type Row } from '../_shared/crud'
 import { sx } from '../../core/sx-api'
 
 export const TT: Record<string, [string, string]> = { moi: ['Mới', 'pill-mute'], 'da-duyet': ['Đã duyệt', 'pill-info'], 'dang-sx': ['Đang SX', 'pill-warn'], 'tam-dung': ['Tạm dừng', 'pill-mute'], 'hoan-thanh': ['Hoàn thành', 'pill-ok'], huy: ['Huỷ', 'pill-bad'] }
@@ -24,11 +24,11 @@ function useDaLam() {
 }
 function DanhSach() {
   const qc = useOpts('quy-cach'), sp = useOpts('san-pham'), dh = useOpts('don-hang', (r) => r.so), kh = useOpts('khach'), da = useDaLam()
-  return <CrudTab table="lenh" title="Lệnh sản xuất" addLabel="Tạo lệnh" defaults={{ so: soPhieu('LSX'), ngay_bat_dau: today(), trang_thai: 'moi', uu_tien: 'thuong', gia_cong: 0 }} cols={[
+  return <CrudTab table="lenh" title="Lệnh sản xuất" addLabel="Tạo lệnh" defaults={{ ngay_bat_dau: today(), trang_thai: 'moi', uu_tien: 'thuong', gia_cong: 0 }} cols={[
     { h: 'Số lệnh', r: (r) => <b>{r.so}</b> }, { h: 'Sản phẩm / quy cách', r: (r) => r.san_pham_id ? nameOf(sp, r.san_pham_id) : nameOf(qc, r.quy_cach_id) }, { h: 'Đơn', r: (r) => nameOf(dh, r.don_id) },
     { h: 'SL', num: true, r: (r) => `${num(r.so_luong)} ${r.dvt ?? ''}` }, { h: 'Đã làm', num: true, r: (r) => { const d = da[r.id] ?? 0; return `${num(d)} (${num(r.so_luong ? (d / r.so_luong) * 100 : 0)}%)` } },
     { h: 'Hạn', r: (r) => viDate(r.han_hoan_thanh) }, { h: 'Loại', r: (r) => (r.gia_cong ? `Gia công – ${nameOf(kh, r.khach_gc_id)}` : 'Hàng công ty') }, { h: 'Trạng thái', r: (r) => { const t = TT[r.trang_thai] ?? [r.trang_thai, 'pill-mute']; return <Pill cls={t[1]}>{t[0]}</Pill> } },
-  ]} fields={[{ k: 'so', label: 'Số lệnh', req: true }, { k: 'don_id', label: 'Đơn hàng', type: 'select', opts: dh, empty: '— không theo đơn —' }, { k: 'san_pham_id', label: 'Sản phẩm', type: 'select', opts: sp, hint: 'Có sản phẩm thì báo sản lượng tự nhập kho thành phẩm' }, { k: 'quy_cach_id', label: 'Quy cách (định mức dây)', type: 'select', opts: qc }, { k: 'so_luong', label: 'Số lượng', type: 'number', req: true }, { k: 'dvt', label: 'Đơn vị' }, { k: 'ngay_bat_dau', label: 'Bắt đầu', type: 'date' }, { k: 'han_hoan_thanh', label: 'Hạn hoàn thành', type: 'date' }, { k: 'trang_thai', label: 'Trạng thái', type: 'select', opts: TTO }, { k: 'uu_tien', label: 'Ưu tiên', type: 'select', opts: [{ v: 'thuong', l: 'Thường' }, { v: 'cao', l: 'Cao' }, { v: 'khan', l: 'Khẩn' }] }, { k: 'gia_cong', label: 'Gia công', type: 'check', hint: 'Dây của khách → trừ sổ gia công, không trừ kho' }, { k: 'khach_gc_id', label: 'Khách gia công', type: 'select', opts: kh }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' }]} />
+  ]} fields={[{ k: 'don_id', label: 'Đơn hàng', type: 'select', opts: dh, empty: '— không theo đơn —' }, { k: 'san_pham_id', label: 'Sản phẩm', type: 'select', opts: sp, hint: 'Có sản phẩm thì báo sản lượng tự nhập kho thành phẩm' }, { k: 'quy_cach_id', label: 'Quy cách (định mức dây)', type: 'select', opts: qc }, { k: 'so_luong', label: 'Số lượng', type: 'number', req: true }, { k: 'dvt', label: 'Đơn vị' }, { k: 'ngay_bat_dau', label: 'Bắt đầu', type: 'date' }, { k: 'han_hoan_thanh', label: 'Hạn hoàn thành', type: 'date' }, { k: 'trang_thai', label: 'Trạng thái', type: 'select', opts: TTO }, { k: 'uu_tien', label: 'Ưu tiên', type: 'select', opts: [{ v: 'thuong', l: 'Thường' }, { v: 'cao', l: 'Cao' }, { v: 'khan', l: 'Khẩn' }] }, { k: 'gia_cong', label: 'Gia công', type: 'check', hint: 'Dây của khách → trừ sổ gia công, không trừ kho' }, { k: 'khach_gc_id', label: 'Khách gia công', type: 'select', opts: kh }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' }]} />
 }
 function BaoSanLuong() {
   const { items, loading, err, reload } = useSx<Row>('san-luong'), le = useOpts('lenh', (r) => r.so), cd = useOpts('cong-doan', (r) => r.ten), [open, setOpen] = useState(false), [kq, setKq] = useState<Row | null>(null)

@@ -6,7 +6,7 @@ import Hub from '../../ui/Hub'
 import { DataTable, Toolbar } from '../../ui/ops'
 import { num, viDate, todayISO } from '../../core/format'
 import { kg } from '../_shared/bits'
-import { FormSheet, Live, Loader, nameOf, soPhieu, today, useOpts, useSx, type Row } from '../_shared/crud'
+import { FormSheet, Live, Loader, nameOf, today, useOpts, useSx, type Row } from '../_shared/crud'
 import { sx } from '../../core/sx-api'
 import { fetchBlob } from '../../core/api'
 import { toast, explainError } from '../../ui/kit'
@@ -41,8 +41,8 @@ function Phieu({ xuat = false }: { xuat?: boolean }) {
       ...(xuat ? [{ h: 'Khách', r: (p: Row) => nameOf(kh, p.khach_id) }, { h: 'Đơn', r: (p: Row) => nameOf(dh, p.don_id) }, { h: 'Thành tiền', num: true, r: (p: Row) => num((p.don_gia ?? 0) * p.so_luong) }, { h: 'Xe', r: (p: Row) => p.xe ?? '' },
         { h: '', r: (p: Row) => <button type="button" className="btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); nav(`/in/sx/xuat-kho/${p.id}`) }}><Printer className="w-4 h-4" />In</button> }] : [{ h: 'Nguồn', r: (p: Row) => (p.san_luong_id ? 'Báo sản lượng' : p.ncc_id ? 'Mua: ' + nameOf(ncc, p.ncc_id) : p.nk_lo_id ? 'Lô nhập khẩu' : 'Nhập tay') }]),
     ]} /></Loader>
-    <FormSheet open={open} title={xuat ? 'Phiếu xuất kho kiêm giao hàng' : 'Nhập thành phẩm'} init={{ so: soPhieu(xuat ? 'PX' : 'NTP'), ngay: today(), loai: xuat ? 'xuat' : 'nhap' }} onClose={() => setOpen(false)} submitLabel="Ghi phiếu"
-      fields={[{ k: 'so', label: 'Số phiếu', req: true }, { k: 'ngay', label: 'Ngày', type: 'date', req: true }, ...(xuat ? [{ k: 'don_id', label: 'Đơn hàng', type: 'select' as const, opts: dh, req: true }] : []), { k: 'san_pham_id', label: 'Sản phẩm', type: 'select', opts: sp, req: true }, { k: 'so_luong', label: 'Số lượng', type: 'number', req: true }, { k: 'kg_can', label: 'Kg cân', type: 'number' },
+    <FormSheet open={open} title={xuat ? 'Phiếu xuất kho kiêm giao hàng' : 'Nhập thành phẩm'} init={{ ngay: today(), loai: xuat ? 'xuat' : 'nhap' }} onClose={() => setOpen(false)} submitLabel="Ghi phiếu"
+      fields={[{ k: 'ngay', label: 'Ngày', type: 'date', req: true }, ...(xuat ? [{ k: 'don_id', label: 'Đơn hàng', type: 'select' as const, opts: dh, req: true }] : []), { k: 'san_pham_id', label: 'Sản phẩm', type: 'select', opts: sp, req: true }, { k: 'so_luong', label: 'Số lượng', type: 'number', req: true }, { k: 'kg_can', label: 'Kg cân', type: 'number' },
         ...(xuat ? [{ k: 'don_gia', label: 'Đơn giá (để trống = theo đơn)', type: 'number' as const }, { k: 'xe', label: 'Xe / biển số' }, { k: 'nguoi_nhan', label: 'Người nhận' }] : [{ k: 'ncc_id', label: 'Nhà cung cấp (hàng mua về bán)', type: 'select' as const, opts: ncc, empty: '— tự sản xuất / tồn đầu —' }, { k: 'gia_von', label: 'Giá mua / giá vốn mỗi đơn vị (đ)', type: 'number' as const }]), { k: 'ghi_chu', label: 'Ghi chú', full: true }]}
       onSubmit={(b) => sx.create('kho-tp', { ...b, loai: xuat ? 'xuat' : 'nhap' })} />
   </>

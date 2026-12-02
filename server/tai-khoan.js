@@ -4,6 +4,7 @@ import { hashKey, verifyKey, keyOk } from './mat-khau.js'
 import { rid, one, all, str } from './db.js'
 import { nhatKy } from './audit.js'
 import { mangHopLe, taoMau } from './quyen.js'
+import { capSo, tienToCho } from './ma-so.js'
 
 const normPhone = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.startsWith('84') && d.length >= 11 ? '0' + d.slice(2) : d }
 const KIEU = ['sx', 'co-dinh', 'sale']
@@ -33,7 +34,6 @@ export async function taiKhoan(req, env, me, m, sub, body, J, E) {
     await taoMau(env, tid)
     const vts = await all(env, 'SELECT id, ma, ten, co_so, mang FROM sx_vai_tro WHERE tenant_id=? AND deleted=0', tid)
     const nvs = await all(env, 'SELECT id, ma, sdt, user_id FROM sx_nhan_vien WHERE tenant_id=? AND deleted=0', tid)
-    let so = Math.max(0, ...nvs.map((n) => Number((/^NV(\d+)$/.exec(n.ma) || [])[1]) || 0))
     const kq = []
     for (const [i, r] of rows.entries()) {
       const ten = str(r.ten, 80), sdt = normPhone(r.sdt), key = r.key, vtx = String(r.vai_tro || '').trim().toLowerCase()
@@ -47,7 +47,7 @@ export async function taiKhoan(req, env, me, m, sub, body, J, E) {
       let nvId = nv?.id
       if (nv) st.push(env.DB.prepare("UPDATE sx_nhan_vien SET user_id=?, bo_phan=COALESCE(NULLIF(bo_phan,''),?), chuc_vu=COALESCE(NULLIF(chuc_vu,''),?), updated_at=? WHERE id=?").bind(uid, str(r.bo_phan, 60) || null, str(r.chuc_vu, 60) || null, now, nv.id))
       else {
-        nvId = rid(); const ma = str(r.ma, 20) || 'NV' + String(++so).padStart(3, '0')
+        nvId = rid(); const ma = str(r.ma, 20) || (await capSo(env, tid, await tienToCho(env, tid, 'nhan-vien', {}), 'sx_nhan_vien', 'ma'))   // nhập hàng loạt cũng tự cấp NV0001…
         st.push(env.DB.prepare('INSERT INTO sx_nhan_vien(id,tenant_id,ma,ten,sdt,mang,bo_phan,chuc_vu,kieu_luong,user_id,active,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,1,?)').bind(nvId, tid, ma, ten, sdt, mangNv, str(r.bo_phan, 60) || 'san-xuat', str(r.chuc_vu, 60) || null, KIEU.includes(r.kieu_luong) ? r.kieu_luong : vt.co_so === 'driver' ? 'sx' : 'co-dinh', uid, now))
         nvs.push({ id: nvId, ma, sdt, user_id: uid })
       }

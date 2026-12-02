@@ -8,6 +8,7 @@ import { ErrorState, Sheet, explainError, toast } from '../../ui/kit'
 import { todayISO } from '../../core/format'
 import { MANG_OPTS } from '../../core/mang'
 import { tyLeMang } from '../../../shared/quyen.js'
+import { laChu } from '../../core/quyen'
 
 // Phiên bản dữ liệu chung: ghi xong ở đâu thì mọi danh sách tải lại.
 let ver = 0; const subs = new Set<() => void>()
@@ -34,7 +35,7 @@ export function useOpts(table: string, label: (r: Row) => string = (r) => r.ma ?
 }
 export const nameOf = (opts: { v: string; l: string }[], id?: string | null) => (id ? opts.find((o) => o.v === id)?.l ?? '—' : '—')
 
-export type FieldSpec = { k: string; label: string; type?: 'text' | 'number' | 'date' | 'month' | 'time' | 'select' | 'check' | 'area' | 'mang'; opts?: { v: string; l: string }[]; req?: boolean; full?: boolean; hint?: string; empty?: string }
+export type FieldSpec = { k: string; label: string; type?: 'text' | 'number' | 'date' | 'month' | 'time' | 'select' | 'check' | 'area' | 'mang' | 'nhieu'; opts?: { v: string; l: string }[]; req?: boolean; full?: boolean; hint?: string; empty?: string }
 export function Fields({ fields, f, set }: { fields: FieldSpec[]; f: Row | Record<string, any>; set: (k: string, v: unknown) => void }) {
   return <div className="grid sm:grid-cols-2 gap-3">{fields.map((x) => {
     const v = f[x.k]
@@ -42,9 +43,10 @@ export function Fields({ fields, f, set }: { fields: FieldSpec[]; f: Row | Recor
       ? <select className="input" value={v ?? ''} onChange={(e) => set(x.k, e.target.value || null)}><option value="">{x.empty ?? '— chọn —'}</option>{(x.opts ?? []).map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
       : x.type === 'check' ? <span className="flex items-center gap-2 min-h-11"><input type="checkbox" className="w-5 h-5" checked={!!v} onChange={(e) => set(x.k, e.target.checked ? 1 : 0)} />{x.hint}</span>
       : x.type === 'mang' ? <MangTyLe v={v} on={(nv) => set(x.k, nv)} />
+      : x.type === 'nhieu' ? <span className="flex flex-wrap gap-x-4 gap-y-1 min-h-11 items-center">{(x.opts ?? []).map((o) => { const ds: string[] = Array.isArray(v) ? v : []; return <label key={o.v} className="flex items-center gap-1.5 text-[13.5px]"><input type="checkbox" className="w-4 h-4" checked={ds.includes(o.v)} onChange={(e) => set(x.k, e.target.checked ? [...ds, o.v] : ds.filter((d) => d !== o.v))} />{o.l}</label> })}</span>
       : x.type === 'area' ? <textarea className="input min-h-20" value={v ?? ''} onChange={(e) => set(x.k, e.target.value)} />
       : <input className="input" type={x.type ?? 'text'} inputMode={x.type === 'number' ? 'decimal' : undefined} value={v ?? ''} onChange={(e) => set(x.k, x.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)} />
-    return <Field key={x.k} label={x.label + (x.req ? ' *' : '')} className={x.full || x.type === 'area' || x.type === 'mang' ? 'sm:col-span-2' : ''}>{el}{x.hint && x.type !== 'check' && <span className="text-[12px] text-muted">{x.hint}</span>}</Field>
+    return <Field key={x.k} label={x.label + (x.req ? ' *' : '')} className={x.full || x.type === 'area' || x.type === 'mang' || x.type === 'nhieu' ? 'sm:col-span-2' : ''}>{el}{x.hint && x.type !== 'check' && <span className="text-[12px] text-muted">{x.hint}</span>}</Field>
   })}</div>
 }
 /** Form trong Sheet: gửi body (chỉ các trường đã khai báo) qua onSubmit; lỗi máy chủ hiện toast. */
@@ -93,6 +95,8 @@ export function CrudTab({ table, title, cols, fields, defaults = {}, addLabel = 
 }
 export const today = todayISO
 export const monthNow = () => todayISO().slice(0, 7)
+/** Ô mã danh mục: máy chủ tự cấp (NV0001, KH0001…; tiền tố trong Tham số) – chỉ quản trị thấy ô để sửa (có nhật ký). */
+export const maTuCap = (label: string): FieldSpec[] => (laChu() ? [{ k: 'ma', label: `${label} (tự cấp – chỉ quản trị sửa)`, hint: 'Để trống khi thêm mới: hệ thống tự cấp mã kế tiếp' }] : [])
 /** Số phiếu gợi ý: TIENTO-yymmdd-xxxx (máy chủ vẫn kiểm trùng). */
 export const soPhieu = (p: string) => `${p}-${todayISO().slice(2).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 export const Live = ({ text }: { text?: ReactNode }) => <p className="text-[12.5px] text-muted mb-2" role="note">Dữ liệu thật trên máy chủ.{text && <> {text}</>}</p>

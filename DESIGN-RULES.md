@@ -286,6 +286,15 @@ Mỗi module tải lười **BẮT BUỘC** bọc `ErrorBoundary` có `resetKey`
 - Lỗi = nguyên nhân + cách sửa. Không hiện mã lỗi thô hay stack cho lái xe.
 - Không viết tắt khó hiểu ngoài "tr", "đ", "km", "T11".
 
+## 11a. Hệ thống tự sinh – không bắt gõ tay (anh Phong, 3/12)
+
+Cái gì hệ thống tính / sinh được thì **tự tạo**, form không có ô bắt người dùng gõ:
+- **Mã danh mục** (nhân viên, khách, NCC, máy, quỹ, hạng mục đầu tư): máy chủ cấp theo thứ tự trong từng công ty `NV0001, KH0001, NCC0001…`; tiền tố đặt ở **Tham số › Mã tự sinh**; an toàn khi tạo đồng thời (`server/ma-so.js`, bảng `sx_ma_dem`); nhập Excel / hàng loạt cũng tự cấp. Ô mã chỉ hiện cho **quản trị** (sửa có nhật ký) – dùng `maTuCap()` trong `_shared/crud.tsx`.
+- **Số chứng từ** (đơn, lệnh, phiếu kho, thu/chi, lô NK): tự cấp `DH2612-0001, LSX…, NTP/PX, PND/PXD, PT/PC, LO` theo tháng chứng từ. Form không có ô "Số".
+- **Ngày giờ, người tạo, công ty / hạng mục theo phiên**: mặc định hôm nay (giờ VN), người lập = người đăng nhập, hạng mục = hạng mục đang chọn.
+- **Thành tiền, tổng, tồn kho, giá vốn, giá thành, lương, công nợ, định mức tiêu hao, cảnh báo, báo cáo**: luôn tính ở máy chủ từ chứng từ gốc, chỉ hiển thị – không có ô nhập.
+- Chỉ có ô nhập cho thứ con người mới biết (tên, số lượng, đơn giá thoả thuận, ghi chú…). Ô "để trống = tự tính" chỉ dùng khi thật cần ghi đè, và ghi đè phải có nhật ký.
+
 ## 12. Hiệu năng (ràng buộc thiết kế)
 - Bundle khởi động (bản live 26/11): JS `index-*.js` 288 KB thô / **89 KB brotli**, CSS 105 KB thô / **20 KB brotli**. **BẮT BUỘC** không tăng quá **+10%** mỗi PR nếu không có lý do. Thư viện > 30 KB gzip **BẮT BUỘC** tải lười.
 - `.glass` (backdrop-filter) chỉ cho header, sheet, menu nổi, tối đa khoảng 3 phần tử cùng lúc trên màn.
@@ -461,6 +470,7 @@ Nếu chưa có CI thì chạy tay 3 lệnh `oxlint`, `tools/check-design.sh`, `
 - [ ] Thư viện nặng tải lười. Bundle khởi động không tăng quá 10%.
 - [ ] `oxlint`, `tsc -b`, (Playwright + axe nếu đã cài) đều qua.
 - [ ] Ảnh chụp trước/sau cho thay đổi giao diện đính kèm trong PR / ghi chú deploy.
+- [ ] Form mới không bắt gõ tay thứ hệ thống tự sinh được (mã, số chứng từ, ngày, người tạo, tổng, tồn, giá vốn, lương, công nợ – §11a).
 
 ---
 

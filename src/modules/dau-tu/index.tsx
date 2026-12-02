@@ -4,7 +4,7 @@ import { BarChart3, CalendarRange, PiggyBank } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { DataTable, Field, Toolbar } from '../../ui/ops'
 import { num } from '../../core/format'
-import { CrudTab, Live, Loader, monthNow, nameOf, today, useOpts, useSx, type Row } from '../_shared/crud'
+import { CrudTab, Live, Loader, monthNow, nameOf, today, useOpts, useSx, type Row, maTuCap } from '../_shared/crud'
 import { MANG_OPTS, tenMang } from '../../core/mang'
 
 const LOAI = [{ v: 'may', l: 'Máy móc' }, { v: 'nha-xuong', l: 'Nhà xưởng' }, { v: 'xe', l: 'Xe' }, { v: 'lo-hang', l: 'Lô hàng' }, { v: 'khac', l: 'Khác' }]
@@ -30,7 +30,7 @@ function DanhMuc() {
   const may = useOpts('may?nganh=tat-ca')
   return <CrudTab table="dau-tu" title="Khoản đầu tư" addLabel="Thêm khoản đầu tư" defaults={{ ngay_bat_dau: today(), so_thang_khau_hao: 60, loai: 'may', mang: 'ro-da', trang_thai: 'dang-chay' }}
     cols={[{ h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Tên', r: (r) => r.ten }, { h: 'Loại', r: (r) => nameOf(LOAI, r.loai) }, { h: 'Hạng mục', r: (r) => tenMang(r.mang) }, { h: 'Vốn', num: true, r: (r) => num(r.von) }, { h: 'Bắt đầu', r: (r) => r.ngay_bat_dau }, { h: 'Khấu hao (tháng)', num: true, r: (r) => r.so_thang_khau_hao }]}
-    fields={[{ k: 'ma', label: 'Mã', req: true }, { k: 'ten', label: 'Tên', req: true }, { k: 'loai', label: 'Loại', type: 'select', opts: LOAI }, { k: 'mang', label: 'Thuộc hạng mục', type: 'select', opts: MANG_OPTS, req: true },
+    fields={[...maTuCap('Mã'), { k: 'ten', label: 'Tên', req: true }, { k: 'loai', label: 'Loại', type: 'select', opts: LOAI }, { k: 'mang', label: 'Thuộc hạng mục', type: 'select', opts: MANG_OPTS, req: true },
       { k: 'von', label: 'Vốn đầu tư (đ)', type: 'number', req: true }, { k: 'ngay_bat_dau', label: 'Ngày bắt đầu', type: 'date', req: true }, { k: 'so_thang_khau_hao', label: 'Số tháng khấu hao', type: 'number' },
       { k: 'gia_tri_thu_hoi', label: 'Giá trị thu hồi cuối kỳ (đ)', type: 'number' }, { k: 'may_id', label: 'Gắn máy (tuỳ chọn)', type: 'select', opts: may },
       { k: 'trang_thai', label: 'Trạng thái', type: 'select', opts: [{ v: 'dang-chay', l: 'Đang chạy' }, { v: 'tam-dung', l: 'Tạm dừng' }, { v: 'thanh-ly', l: 'Thanh lý' }] }, { k: 'ghi_chu', label: 'Ghi chú', full: true }]} />

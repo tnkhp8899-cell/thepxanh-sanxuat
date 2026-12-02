@@ -4,7 +4,7 @@ import { BookOpen, Landmark, ReceiptText } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { DataTable, Field, Toolbar } from '../../ui/ops'
 import { num, viDate, todayISO } from '../../core/format'
-import { CrudTab, FormSheet, Live, Loader, nameOf, today, useOpts, useSx, type Row } from '../_shared/crud'
+import { CrudTab, FormSheet, Live, Loader, nameOf, today, useOpts, useSx, type Row, maTuCap } from '../_shared/crud'
 import { sx, getNganh } from '../../core/sx-api'
 import { HANG_MUC } from '../../../shared/kqkd.js'
 import { MANG_CHUNG, MANG_OPTS, tenMang } from '../../core/mang'
@@ -15,7 +15,7 @@ export default function ThuChiPage() {
   return <Hub base="/owner/thu-chi" label="Thu chi" sections={[
     { k: 'so-quy', label: 'Sổ quỹ', icon: BookOpen, el: () => <SoQuy /> },
     { k: 'phieu', label: 'Phiếu thu / chi', icon: ReceiptText, el: () => <Phieu /> },
-    { k: 'quy', label: 'Quỹ / tài khoản', icon: Landmark, el: () => <CrudTab table="quy" title="Quỹ" addLabel="Thêm quỹ" defaults={{ ngay_dau: today(), so_du_dau: 0 }} cols={[{ h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Tên', r: (r) => r.ten }, { h: 'Hạng mục', r: (r) => tenMang(r.nganh_id) }, { h: 'Số dư đầu', num: true, r: (r) => num(r.so_du_dau ?? 0) }, { h: 'Từ ngày', r: (r) => viDate(r.ngay_dau) }]} fields={[{ k: 'ma', label: 'Mã quỹ', req: true, hint: 'vd TM, NH-VCB' }, { k: 'ten', label: 'Tên', req: true }, { k: 'nganh_id', label: 'Quỹ của hạng mục', type: 'select', opts: MANG_OPTS, empty: 'Quỹ chung toàn công ty' }, { k: 'so_du_dau', label: 'Số dư đầu (đ)', type: 'number' }, { k: 'ngay_dau', label: 'Từ ngày', type: 'date' }]} /> },
+    { k: 'quy', label: 'Quỹ / tài khoản', icon: Landmark, el: () => <CrudTab table="quy" title="Quỹ" addLabel="Thêm quỹ" defaults={{ ngay_dau: today(), so_du_dau: 0 }} cols={[{ h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Tên', r: (r) => r.ten }, { h: 'Hạng mục', r: (r) => tenMang(r.nganh_id) }, { h: 'Số dư đầu', num: true, r: (r) => num(r.so_du_dau ?? 0) }, { h: 'Từ ngày', r: (r) => viDate(r.ngay_dau) }]} fields={[...maTuCap('Mã quỹ'), { k: 'ten', label: 'Tên', req: true }, { k: 'nganh_id', label: 'Quỹ của hạng mục', type: 'select', opts: MANG_OPTS, empty: 'Quỹ chung toàn công ty' }, { k: 'so_du_dau', label: 'Số dư đầu (đ)', type: 'number' }, { k: 'ngay_dau', label: 'Từ ngày', type: 'date' }]} /> },
   ]} />
 }
 function SoQuy() {

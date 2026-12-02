@@ -4,7 +4,7 @@ import { Handshake, ReceiptText } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { DataTable, Toolbar } from '../../ui/ops'
 import { num, viDate } from '../../core/format'
-import { Fields, FormSheet, Loader, nameOf, refreshAll, soPhieu, today, useOpts, useSx, type Row } from '../_shared/crud'
+import { Fields, FormSheet, Loader, nameOf, refreshAll, today, useOpts, useSx, type Row } from '../_shared/crud'
 import { Sheet, explainError, toast } from '../../ui/kit'
 import { sx } from '../../core/sx-api'
 
@@ -21,7 +21,7 @@ function Don() {
     <Loader loading={loading} err={err} reload={reload}><DataTable rows={items} onRow={setCur} empty="Chưa có đơn hàng." cols={[
       { h: 'Số đơn', r: (r) => <b>{r.so}</b> }, { h: 'Ngày', r: (r) => viDate(r.ngay) }, { h: 'Khách', r: (r) => nameOf(kh, r.khach_id) }, { h: 'Loại', r: (r) => (r.loai === 'gia-cong' ? 'Gia công' : 'Bán') }, { h: 'Sale', r: (r) => r.sale_id ?? '—' }, { h: 'Giá trị', num: true, r: (r) => num(tong(r.id)) }, { h: 'Trạng thái', r: (r) => TTD.find((t) => t.v === r.trang_thai)?.l ?? r.trang_thai ?? 'Mới' },
     ]} /></Loader>
-    <FormSheet open={moi} title="Tạo đơn hàng" init={{ so: soPhieu('DH'), ngay: today(), loai: 'ban', trang_thai: 'moi' }} onClose={() => setMoi(false)} fields={[{ k: 'so', label: 'Số đơn', req: true }, { k: 'ngay', label: 'Ngày', type: 'date', req: true }, { k: 'khach_id', label: 'Khách', type: 'select', opts: kh, req: true }, { k: 'loai', label: 'Loại', type: 'select', opts: [{ v: 'ban', l: 'Bán hàng' }, { v: 'gia-cong', l: 'Gia công' }] }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' }]} onSubmit={(b) => sx.create('don-hang', b)} />
+    <FormSheet open={moi} title="Tạo đơn hàng" init={{ ngay: today(), loai: 'ban', trang_thai: 'moi' }} onClose={() => setMoi(false)} fields={[{ k: 'ngay', label: 'Ngày', type: 'date', req: true }, { k: 'khach_id', label: 'Khách', type: 'select', opts: kh, req: true }, { k: 'loai', label: 'Loại', type: 'select', opts: [{ v: 'ban', l: 'Bán hàng' }, { v: 'gia-cong', l: 'Gia công' }] }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' }]} onSubmit={(b) => sx.create('don-hang', b)} />
     {cur && <ChiTiet don={cur} dong={dong.items.filter((d) => d.don_id === cur.id)} onClose={() => setCur(null)} />}</>
 }
 function ChiTiet({ don, dong, onClose }: { don: Row; dong: Row[]; onClose: () => void }) {

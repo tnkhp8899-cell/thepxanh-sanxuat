@@ -3,6 +3,7 @@ import { rid, one, all, str } from './db.js'
 import { HANG_MUC as HM } from '../shared/kqkd.js'
 import { NGANH } from '../shared/nganh/index.js'
 import { soDaKhoa } from './khoa-so.js'
+import { capSo } from './ma-so.js'
 export const HANG_MUC = { thu: HM.thu.map((x) => x[0]), chi: HM.chi.map((x) => x[0]) }
 // Phiếu thu / chi: kiểm tra khoản mục khớp loại, đối tượng thuộc công ty, quỹ tồn tại. Thu khách trừ công nợ khách; chi NCC trừ công nợ NCC.
 export async function ghiThuChi(env, ctx, b) {
@@ -20,7 +21,7 @@ export async function ghiThuChi(env, ctx, b) {
   if (hm === 'chi-ncc' && !b.ncc_id) return { err: 'Phiếu chi NCC cần chọn nhà cung cấp' }
   if (!(await chk('sx_khach', b.khach_id)) || !(await chk('sx_ncc', b.ncc_id)) || !(await chk('sx_don_hang', b.don_id))) return { err: 'Không tìm thấy khách / NCC / đơn', status: 404 }
   const th = b.thang ? String(b.thang) : null; if (th && !/^\d{4}-\d{2}$/.test(th)) return { err: 'Tháng dạng YYYY-MM' }
-  const nid = rid(), so = str(b.so, 40) || `${loai === 'thu' ? 'PT' : 'PC'}-${ngay.slice(2, 4)}${ngay.slice(5, 7)}${ngay.slice(8, 10)}-${nid.slice(-4).toUpperCase()}`
+  const nid = rid(), so = str(b.so, 40) || (await capSo(env, tid, `${loai === 'thu' ? 'PT' : 'PC'}${ngay.slice(2, 4)}${ngay.slice(5, 7)}-`, 'sx_thu_chi', 'so'))   // số phiếu tự cấp theo tháng
   try {
     await env.DB.prepare('INSERT INTO sx_thu_chi(id,tenant_id,so,ngay,loai,quy_id,so_tien,hang_muc,khach_id,ncc_id,nhan_vien_id,don_id,thang,noi_dung,nguoi_lap,nganh_id,dau_tu_id,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .bind(nid, tid, so, ngay, loai, String(b.quy_id), tien, hm, b.khach_id || null, b.ncc_id || null, str(b.nhan_vien_id, 60) || null, b.don_id || null, th, str(b.noi_dung, 300), me.id, mang, b.dau_tu_id ? str(b.dau_tu_id, 60) : null, now).run()

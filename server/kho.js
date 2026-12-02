@@ -2,6 +2,7 @@
 import { binhQuanDiDong, dayTheoLoaiMa, kgThanhPham, tieuHaoTheoSp } from '../shared/sx-logic.js'
 import { rid, one, all, str } from './db.js'
 import { soDaKhoa } from './khoa-so.js'
+import { capSo } from './ma-so.js'
 
 // Ghi 1 phiếu kho dây + cập nhật tồn/giá BQ của mã dây. Phiếu ghi lùi ngày: BQ tính theo thứ tự ghi (đợt 2: tính lại theo ngày).
 export async function ghiKhoDay(env, me, p, nguon) {
@@ -13,7 +14,7 @@ export async function ghiKhoDay(env, me, p, nguon) {
   const row = r.dong[0], nid = rid()
   await env.DB.batch([
     env.DB.prepare('INSERT INTO sx_kho_day_phieu(id,tenant_id,so,ngay,loai,ma_day_id,kg,don_gia,tri_gia,gia_bq_sau,ton_sau,nguon,doi_tac,ghi_chu,nguoi_lap,ncc_id,nganh_id,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(nid, tid, str(p.so, 40) || 'PK-' + nid.slice(-6), p.ngay, p.loai, d.id, p.kg, p.don_gia ?? null, row.tri_gia, r.gia_bq, r.ton_kg, nguon, str(p.doi_tac, 120), str(p.ghi_chu, 300), me.id, p.ncc_id || null, p.nganh_id || d.nganh_id, now),
+      .bind(nid, tid, str(p.so, 40) || (await capSo(env, tid, (p.loai === 'nhap' ? 'PND' : p.loai === 'xuat' ? 'PXD' : 'PDC') + p.ngay.slice(2, 4) + p.ngay.slice(5, 7) + '-', 'sx_kho_day_phieu', 'so')), p.ngay, p.loai, d.id, p.kg, p.don_gia ?? null, row.tri_gia, r.gia_bq, r.ton_kg, nguon, str(p.doi_tac, 120), str(p.ghi_chu, 300), me.id, p.ncc_id || null, p.nganh_id || d.nganh_id, now),
     env.DB.prepare('UPDATE sx_ma_day SET ton_kg=?, gia_bq=?, updated_at=? WHERE id=?').bind(r.ton_kg, r.gia_bq, now, d.id),
   ])
   return { item: await one(env, 'SELECT * FROM sx_kho_day_phieu WHERE id=?', nid), am: r.am }

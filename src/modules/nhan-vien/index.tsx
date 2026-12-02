@@ -11,7 +11,7 @@ import { addStaff } from '../../core/store'
 import { Sheet, explainError, toast } from '../../ui/kit'
 import { Field } from '../../ui/ops'
 import { Pill } from '../_shared/bits'
-import { CrudTab, refreshAll, useOpts, type Row } from '../_shared/crud'
+import { CrudTab, refreshAll, useOpts, type Row, maTuCap } from '../_shared/crud'
 import { sx } from '../../core/sx-api'
 const ChiTietNv = lazy(() => import('./ChiTiet'))
 
@@ -37,7 +37,7 @@ function HoSo() {
         { h: 'Trạng thái', r: (r) => (r.active ? <Pill cls="pill-ok">Đang làm</Pill> : <Pill cls="pill-mute">Nghỉ</Pill>) },
       ]}
       fields={[
-        { k: 'ma', label: 'Mã nhân viên', req: true }, { k: 'ten', label: 'Họ tên', req: true }, { k: 'sdt', label: 'Số điện thoại (đăng nhập app)' }, { k: 'chuc_vu', label: 'Chức vụ' },
+        ...maTuCap('Mã nhân viên'), { k: 'ten', label: 'Họ tên', req: true }, { k: 'sdt', label: 'Số điện thoại (đăng nhập app)' }, { k: 'chuc_vu', label: 'Chức vụ' },
         { k: 'bo_phan', label: 'Bộ phận', type: 'select', opts: BO_PHAN, req: true }, { k: 'mang', label: 'Hạng mục chính (lương tính thẳng vào đây) – làm nhiều hạng mục thì nhập tỷ lệ', type: 'mang', hint: 'Làm nhiều hạng mục: nhập % cho từng hạng mục (trống = chia đều). Lãi lỗ từng hạng mục tính lương theo tỷ lệ này.' },
         { k: 'kieu_luong', label: 'Kiểu lương', type: 'select', opts: KIEU_LUONG, req: true }, { k: 'luong_ngay', label: 'Đơn giá 1 công (đ) – kiểu sản xuất', type: 'number' },
         { k: 'luong_co_ban', label: 'Lương cố định / lương cứng tháng (đ)', type: 'number' }, { k: 'hoa_hong_pct', label: 'Hoa hồng % doanh số (sale)', type: 'number' },

@@ -15,7 +15,7 @@ const BANG = {
   'nhan-vien': ['nhan-vien'], ca: ['cai-dat-ns'], xuong: ['cai-dat-ns'], 'don-gia-sl': ['cai-dat-ns'], 'giao-viec': ['giao-viec'], 'cham-cong': ['cham-cong'],
   'khoan-luong': ['luong'], 'bang-luong': ['luong'], 'luong-tam-tinh': ['luong'], 'ky-luong': ['luong'], 'ung-tien': ['ung-tien'],
   'dau-tu': ['dau-tu'], 'dau-tu-thang': ['dau-tu'], 'dau-tu-tong-hop': ['dau-tu'], kqkd: ['tong-quan'], 'chi-so': ['tong-quan'], 'nhat-ky': ['nhat-ky'],
-  'nhom-hang': ['danh-muc-hang'], dvt: ['danh-muc-hang'], 'lai-gop': ['tong-quan', 'ket-qua'], 'gia-thanh': ['bao-cao'], 'ai-lam-gi': ['bao-cao', 'giao-viec'], 'bao-cao-nv': ['luong'], anh: ['nhan-vien'], 'lich-su-nv': ['nhan-vien'],
+  'doi-tac-hm': ['khach-hang', 'ncc', 'thu-chi'], 'nhom-hang': ['danh-muc-hang'], dvt: ['danh-muc-hang'], 'lai-gop': ['tong-quan', 'ket-qua'], 'gia-thanh': ['bao-cao'], 'ai-lam-gi': ['bao-cao', 'giao-viec'], 'bao-cao-nv': ['luong'], anh: ['nhan-vien'], 'lich-su-nv': ['nhan-vien'],
   'nk-lo': ['nhap-khau'], 'nk-dong': ['nhap-khau'], 'nk-chi-phi': ['nhap-khau'], 'nk-gia-von': ['nhap-khau'], 'khoa-so': ['tong-quan', 'thu-chi', 'luong'],
 }
 /** Danh mục tham chiếu (ô chọn trong nhiều trang): ai có ít nhất 1 quyền xem đều ĐỌC được; ghi vẫn theo mục. */
