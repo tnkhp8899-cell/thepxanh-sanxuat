@@ -26,7 +26,7 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
   - `npm run check`: tsc + 18 test logic (có ví dụ Excel VD01/VD03) + 47 bước api-smoke + build.
 
 ## Đang làm
-- Đợt 2: xem mục “Deploy” bên dưới cho trạng thái live.
+- **Đợt 2 đã deploy** 3/12/2026 00:34 (Asia/Saigon) bằng `vk-deploy thepxanh` (commit `3764dfe`): health 200, migration 0005–0007 áp trên VPS, đăng nhập admin 200; live có 27 mã dây, 148 quy cách, 138 mã SP, 4 ĐM CP. Sao lưu DB trước deploy: `/var/backups/thepxanh-sx/db-*-truoc-dot2.sqlite`. Chờ anh Phong xem rồi làm đợt 3.
 
 ## Việc tiếp theo
 - **Đợt 3 — lương & KQKD & đầu tư:** trang Lương (bảng tạm tính theo bộ phận/kiểu lương, khoản thưởng/phạt, CHỐT lương → `sx_bang_luong` + khoá tháng + phiếu chi lương tự động), duyệt ứng tiền (duyệt/từ chối/đã chi → phiếu chi, trừ lương), Tổng quan KQKD (toàn công ty + từng mảng, theo LAI_LO Excel: DT, giá vốn ĐM, lãi gộp, chênh lệch lương+điện, CP…; lọc ngày/tháng/năm; số thật), Quản lý đầu tư (vốn, khấu hao (vốn − thu hồi)/số tháng, ROI, hoàn vốn, % thu hồi, xanh/vàng/đỏ). Nhập khẩu/Sale khung nếu kịp.
@@ -36,7 +36,8 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
 
 ## Deploy (từ đợt 2)
 - Cách chuẩn VPS: push Gitea → `ssh vps vk-deploy thepxanh --dry-run` → `ssh vps vk-deploy thepxanh`; hoàn tác `ssh vps vk-deploy rollback thepxanh`. Đọc `/workspace/VPS-HUONG-DAN-CHUNG.md`, `ssh vps cat /root/HE-THONG.md`.
-- Cách cũ (dự phòng): `bash scripts/deploy-vps.sh` (build ở box, rsync).
+- Cách cũ (dự phòng): `bash scripts/deploy-vps.sh` (build ở box, rsync). vk-deploy khớp cấu hình (base /thepxanh/, cổng 3821, dữ liệu /var/lib/thepxanh-sx không đụng) nên không dùng cách cũ nữa.
+- Trước migration sửa dữ liệu: sao lưu `sqlite3 /var/lib/thepxanh-sx/db.sqlite ".backup /var/backups/thepxanh-sx/…"` (chmod 600).
 
 ## Quyết định của anh Phong
 - Live `vkwebapp.com/thepxanh`; VPS API cổng 3821, dữ liệu `/var/lib/thepxanh-sx`; deploy bằng `vk-deploy` (không đụng dữ liệu, có rollback). Bí mật ở `/etc/thepxanh-sx/*.env` chmod 600.
