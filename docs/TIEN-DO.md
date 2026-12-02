@@ -34,7 +34,7 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
   - Sao lưu CSDL VPS hằng ngày 02:00, giữ 14 bản (`scripts/vps/`, timer đang chạy).
   - Kiểm thử: 23 test logic + 114 bước API (api-smoke, api-smoke-3, api-smoke-mang). Ảnh: `docs/screens/30-…44-*.png`.
 
-- **Sửa gấp A/B/C + lõi mở rộng** (3/12, anh Phong t51u/t53u/t54u):
+- **Sửa gấp A/B/C + lõi mở rộng — đã deploy** 3/12 01:53 (Asia/Saigon), `vk-deploy thepxanh` commit `c290a40`: health 200, migration 0009 áp trên VPS, công ty mặc định "Thép Xanh", 6 vai trò mẫu (không còn Đối tác), API `/cong-ty` chặn khi chưa đăng nhập (401). Sao lưu DB trước: `/var/backups/thepxanh-sx/db-20261203-0152-truoc-cong-ty.sqlite`; bản live cũ: `/var/backups/vk-deploy/thepxanh/20261203-015303-0413846.tar.gz`.
   - (A) BỎ góp vốn, chia lãi, vai trò Đối tác, quyền "xem chia lãi" (Rọ đá không làm chung). "Mảng & chia lãi" → **Hạng mục kinh doanh** (bật/tắt hạng mục theo công ty + % phân bổ chi phí chung). Giữ lãi lỗ từng hạng mục. Loại thu chi đổi tên **khoản mục** cho khỏi lẫn. Vai trò mẫu Đối tác đã gán người → đổi thành vai trò thường "Xem báo cáo Rọ đá" (không nâng quyền), chưa gán → xoá.
   - (B) Nhân viên bắt buộc **hạng mục chính** (mặc định hạng mục đang xem), lương tính thẳng vào đó; nhiều hạng mục nhập tỷ lệ.
   - (C) **Đa công ty** (migration 0009, chỉ thêm cột/bảng): công ty = `tenants` cùng `nhom_id`; dữ liệu hiện có = công ty **Thép Xanh**. Mỗi công ty sổ sách riêng (lọc `tenant_id` ở mọi API, lấy từ phiên). Bộ chọn công ty trên header (đổi = phiên mới). Chủ: Tổng quan **hợp nhất** (DT, lãi gộp, LNST, tồn quỹ, phải thu, NV từng công ty → mở từng hạng mục → "Mở" vào công ty). Cài đặt chung › **Các công ty**: thêm/sửa/ẩn, MST/địa chỉ để trống chờ anh nhập (logo ở Thông tin công ty từng công ty); người làm nhiều công ty (quyền + hạng mục theo từng công ty; gỡ → mất phiên ngay).
@@ -42,7 +42,7 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
   - Kiểm thử: 23 test logic + 149 bước API (thêm `api-smoke-cong-ty.mjs`: tách sổ 2 công ty, chặn đổi sang công ty không phải thành viên, gỡ thành viên mất quyền, ẩn công ty, hợp nhất, bật/tắt hạng mục). Ảnh `docs/screens/36,37,45–48-*.png`.
 
 ## Đang làm
-- Deploy A/B/C rồi báo anh Phong; tiếp theo: **đợt Sale mọi mặt hàng** (đề xuất làm trước giám sát) → đợt giám sát (bản nháp ở `/workspace/thepxanh-wip-giam-sat/`, migration đổi số thành 0010+).
+- Đã deploy A/B/C, chờ anh Phong xem; tiếp theo: **đợt Sale mọi mặt hàng** (đề xuất làm trước giám sát) → đợt giám sát (bản nháp ở `/workspace/thepxanh-wip-giam-sat/`, migration đổi số thành 0010+).
 
 ## Việc tiếp theo
 - **Sale bán mọi mặt hàng** (anh Phong 3/12 01:39) — KHÔNG tạo module mới, mở rộng `danh-muc-hang` + `don-hang` + Sale: `sx_san_pham` thêm `nguon` (tự SX / nhập khẩu / mua về bán lại), `gia_von` (hàng mua), `thuoc_tinh` JSON; bảng nhóm hàng + đơn vị tính tự thêm (cấu hình), thuộc tính tuỳ chọn theo nhóm; giá bán ≠ giá vốn; đơn trộn nhiều loại (đã có `don-hang-dong`); nhập hàng mua bán lại qua phiếu nhập TP có giá vốn + NCC; lãi gộp theo mặt hàng / nhóm / hạng mục / công ty (báo cáo + thẻ KQKD).
