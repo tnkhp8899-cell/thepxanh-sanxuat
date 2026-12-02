@@ -44,22 +44,33 @@ export function HomNay({ d, reload }: { d: HomNayData; reload: () => void }) {
     </section>
   </div>
 }
+type LenhNv = { id: string; so: string; nganh_id?: string; sp_ma?: string; sp_ten?: string }
+type DmNv = { items: LenhNv[]; cong_doan: { id: string; ten: string; nganh_id?: string }[]; may: { id: string; ma: string; ten: string; nganh_id?: string; cong_doan_id?: string }[] }
 export function BaoSl({ d, reload }: { d: HomNayData; reload: () => void }) {
-  const viec = d.viec.filter((v) => v.lenh_id && v.trang_thai !== 'xong'), [lenhs, setLenhs] = useState<{ id: string; so: string }[]>([])
-  const [f, setF] = useState({ giao_viec_id: viec[0]?.id ?? '', lenh_id: '', sl_dat: '', sl_loi: '', kg_can: '' }), [busy, setBusy] = useState(false)
-  useEffect(() => { if (!viec.length) sx.getPath<{ items: { id: string; so: string }[] }>('toi/lenh').then((r) => setLenhs(r.items)).catch(() => {}) }, [viec.length])
+  // Gán đúng việc: lệnh (→ sản phẩm), công đoạn, máy, giờ làm → tính giá thành thật từng lệnh / sản phẩm / hạng mục.
+  const viec = d.viec.filter((v) => v.lenh_id && v.trang_thai !== 'xong'), [dm, setDm] = useState<DmNv>({ items: [], cong_doan: [], may: [] })
+  const [f, setF] = useState({ giao_viec_id: viec[0]?.id ?? '', lenh_id: '', cong_doan_id: '', may_id: '', sl_dat: '', sl_loi: '', kg_can: '', gio_lam: '' }), [busy, setBusy] = useState(false)
+  useEffect(() => { sx.getPath<DmNv>('toi/lenh').then(setDm).catch(() => {}) }, [])
   const set = (k: string, v: string) => setF((o) => ({ ...o, [k]: v }))
+  const gv = viec.find((v) => v.id === f.giao_viec_id), lenhId = gv?.lenh_id || f.lenh_id, lenh = dm.items.find((l) => l.id === lenhId)
+  const cds = dm.cong_doan.filter((c) => !lenh?.nganh_id || !c.nganh_id || c.nganh_id === lenh.nganh_id), mays = dm.may.filter((m) => (!lenh?.nganh_id || !m.nganh_id || m.nganh_id === lenh.nganh_id) && (!f.cong_doan_id || !m.cong_doan_id || m.cong_doan_id === f.cong_doan_id))
   const gui = async () => {
     if (!(+f.sl_dat > 0) && !(+f.kg_can > 0)) return toast('Nhập số lượng đạt hoặc số kg', 'err')
+    if (!lenhId) return toast('Chọn lệnh sản xuất', 'err')
     setBusy(true)
-    try { await sx.postPath('toi/san-luong', { giao_viec_id: f.giao_viec_id || undefined, lenh_id: f.lenh_id || undefined, sl_dat: +f.sl_dat || 0, sl_loi: +f.sl_loi || 0, kg_can: +f.kg_can || undefined }); toast('Đã báo sản lượng'); setF((o) => ({ ...o, sl_dat: '', sl_loi: '', kg_can: '' })); reload() }
+    try { await sx.postPath('toi/san-luong', { giao_viec_id: f.giao_viec_id || undefined, lenh_id: f.giao_viec_id ? undefined : f.lenh_id || undefined, cong_doan_id: f.cong_doan_id || undefined, may_id: f.may_id || undefined, gio_lam: +f.gio_lam || undefined, sl_dat: +f.sl_dat || 0, sl_loi: +f.sl_loi || 0, kg_can: +f.kg_can || undefined }); toast('Đã báo sản lượng'); setF((o) => ({ ...o, sl_dat: '', sl_loi: '', kg_can: '', gio_lam: '' })); reload() }
     catch (e) { toast(explainError(e), 'err') } finally { setBusy(false) }
   }
   return <div className="space-y-3"><section className="card p-4 space-y-3">
     <b className="text-[15px]">Báo sản lượng</b>
-    {viec.length ? <label className="block text-[13px]">Việc<select className="input mt-1" value={f.giao_viec_id} onChange={(e) => set('giao_viec_id', e.target.value)}>{viec.map((v) => <option key={v.id} value={v.id}>{[v.lenh_so, v.cong_doan].filter(Boolean).join(' · ')}</option>)}</select></label>
-      : <label className="block text-[13px]">Lệnh sản xuất<select className="input mt-1" value={f.lenh_id} onChange={(e) => set('lenh_id', e.target.value)}><option value="">— chọn lệnh —</option>{lenhs.map((l) => <option key={l.id} value={l.id}>{l.so}</option>)}</select></label>}
-    <div className="grid grid-cols-3 gap-2">{([['sl_dat', 'SL đạt'], ['sl_loi', 'SL lỗi'], ['kg_can', 'Kg cân']] as const).map(([k, l]) => <label key={k} className="block text-[13px]">{l}<input className="input mt-1 text-[18px]" inputMode="decimal" type="number" min="0" value={f[k]} onChange={(e) => set(k, e.target.value)} /></label>)}</div>
+    {viec.length > 0 && <label className="block text-[13px]">Việc được giao<select className="input mt-1" value={f.giao_viec_id} onChange={(e) => set('giao_viec_id', e.target.value)}>{viec.map((v) => <option key={v.id} value={v.id}>{[v.lenh_so, v.cong_doan].filter(Boolean).join(' · ')}</option>)}<option value="">— việc khác (chọn lệnh) —</option></select></label>}
+    {!f.giao_viec_id && <label className="block text-[13px]">Lệnh sản xuất<select className="input mt-1" value={f.lenh_id} onChange={(e) => set('lenh_id', e.target.value)}><option value="">— chọn lệnh —</option>{dm.items.map((l) => <option key={l.id} value={l.id}>{l.so}{l.sp_ma ? ` · ${l.sp_ma}` : ''}</option>)}</select></label>}
+    {lenh && <p className="text-[12.5px] text-muted -mt-1">Sản phẩm: <b className="text-ink">{lenh.sp_ma ? `${lenh.sp_ma} – ${lenh.sp_ten}` : 'lệnh chưa gắn sản phẩm'}</b></p>}
+    <div className="grid grid-cols-2 gap-2">
+      <label className="block text-[13px]">Công đoạn<select className="input mt-1" value={f.cong_doan_id} onChange={(e) => set('cong_doan_id', e.target.value)}><option value="">{gv?.cong_doan ? `Theo việc: ${gv.cong_doan}` : '— chọn —'}</option>{cds.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
+      <label className="block text-[13px]">Máy<select className="input mt-1" value={f.may_id} onChange={(e) => set('may_id', e.target.value)}><option value="">— không dùng máy —</option>{mays.map((m) => <option key={m.id} value={m.id}>{m.ma} · {m.ten}</option>)}</select></label>
+    </div>
+    <div className="grid grid-cols-2 gap-2">{([['sl_dat', 'SL đạt'], ['sl_loi', 'SL lỗi'], ['kg_can', 'Kg cân'], ['gio_lam', 'Giờ làm']] as const).map(([k, l]) => <label key={k} className="block text-[13px]">{l}<input className="input mt-1 text-[18px]" inputMode="decimal" type="number" min="0" value={f[k]} onChange={(e) => set(k, e.target.value)} /></label>)}</div>
     <button type="button" disabled={busy} className="btn-primary w-full min-h-12 text-[15px] flex items-center justify-center gap-2" onClick={() => void gui()}>{busy ? 'Đang gửi…' : 'Gửi sản lượng'}</button>
   </section>
   <section className="card p-4"><b className="text-[14px]">Đã báo hôm nay</b>{!d.san_luong.length ? <p className="text-muted text-[13px] mt-1">Chưa có.</p> : <ul className="mt-2 text-[13.5px] divide-y divide-line">{d.san_luong.map((s) => <li key={s.id} className="py-1.5 flex items-center gap-2"><span className="flex-1 min-w-0">{s.lenh_so}<span className="block text-[12.5px] text-muted">{num(s.sl_dat)} đạt{s.sl_loi ? ` · ${num(s.sl_loi)} lỗi` : ''}{s.kg_can ? ` · ${num(s.kg_can, 1)} kg` : ''}</span></span><ChupAnh bang="san-luong" banGhiId={s.id} nhan="Ảnh" /></li>)}</ul>}</section></div>
