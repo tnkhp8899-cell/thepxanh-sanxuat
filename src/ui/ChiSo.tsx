@@ -1,5 +1,5 @@
 // Thẻ chỉ số thật (GET /api/sx/chi-so?nhom=…): xanh / vàng / đỏ, bấm đi thẳng tới trang chi tiết. Dùng cho Tổng quan + trang chủ mọi nhóm.
-// GỌN (3/12): tối đa 4 thẻ chính (thứ tự máy chủ = chỉ số chính), các thẻ còn lại + "Cần xử lý" gom vào nút bấm mở (nút đỏ khi có thẻ đỏ bị gom).
+// GỌN (3/12): tối đa 4 thẻ chính — thẻ đỏ rồi vàng luôn lên đầu (anh Phong 04:11), sau đó theo thứ tự máy chủ; còn lại + "Cần xử lý" gom vào nút Xem thêm.
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react'
@@ -9,8 +9,12 @@ import { ErrorState } from './kit'
 export type The = { k: string; nhan: string; so: string | number; phu?: string; mau: 'xanh' | 'vang' | 'do' | 'xam'; canh?: string; to?: string }
 const MAU: Record<The['mau'], [string, string]> = { xanh: ['#16a34a', 'Ổn'], vang: ['#d97706', 'Cần chú ý'], do: ['#dc2626', 'Cần xử lý'], xam: ['#94a3b8', 'Chưa có số liệu'] }
 export const CHINH = 4
-/** 4 thẻ chính theo thứ tự máy chủ; phần còn lại gom vào "Xem thêm". */
-export const chiaThe = <T,>(items: T[], n = CHINH): [T[], T[]] => [items.slice(0, n), items.slice(n)]
+const UU: Record<string, number> = { do: 0, vang: 1 }
+/** Đỏ → vàng → còn lại (giữ thứ tự máy chủ trong cùng mức); 4 thẻ đầu là thẻ chính, phần còn lại gom vào "Xem thêm". */
+export function chiaThe<T extends { mau?: string }>(items: T[], n = CHINH): [T[], T[]] {
+  const xep = items.map((t, i) => [t, i] as const).sort((a, b) => (UU[a[0].mau ?? ''] ?? 2) - (UU[b[0].mau ?? ''] ?? 2) || a[1] - b[1]).map((x) => x[0])
+  return [xep.slice(0, n), xep.slice(n)]
+}
 
 export function ChiSoGrid({ nhom }: { nhom: string }) {
   const nav = useNavigate(), { items, loading, err, reload } = useSx<The & { id: string }>('chi-so?nhom=' + nhom), [mo, setMo] = useState(false)

@@ -133,7 +133,7 @@ Dùng trong TSX: `z-(--z-sheet)` (cú pháp Tailwind 4). **KHÔNG ĐƯỢC** dù
 
 ## 2.0 Gọn (anh Phong 3/12 — "làm gọn đi") — ƯU TIÊN hơn số đo cũ ở 2.1/2.2
 - Nút `.btn-md` 36px, `.btn-sm` 30px (trong bảng 26px); vùng chạm bù bằng `::after`. Ô nhập 36px (chữ vẫn 16px trên màn chạm). Tab 30px. Bảng: ô 4×8px, chữ 12.5px. Chế độ Người cao tuổi giữ cỡ lớn.
-- Mỗi trang **tối đa 4 thẻ KPI** (`StatRow`, `ChiSoGrid` dùng `chiaThe`): thẻ thứ 5 trở đi + "Cần xử lý" gom vào nút **Xem thêm** (nút đỏ khi có thẻ đỏ bị gom). Điện thoại: 2 cột.
+- Mỗi trang **tối đa 4 thẻ KPI** (`StatRow`, `ChiSoGrid` dùng `chiaThe`): thẻ **đỏ rồi vàng luôn lên đầu**, thẻ thứ 5 trở đi + "Cần xử lý" gom vào nút **Xem thêm** (nút đỏ khi có thẻ đỏ bị gom). Điện thoại: 2 cột.
 - Thẻ KPI: viền trái 3px, số 17–19px, nhãn/phụ 1 dòng (cắt, xem đủ khi rê chuột).
 - Text hướng dẫn: dùng `<Note>` (`src/ui/Note.tsx`) — 1 dòng mờ, bấm mở. Không viết đoạn giải thích dài trên trang.
 - Tiêu đề đầu trang = nhãn ngắn của mục (tiêu đề dài chỉ ở tooltip).
