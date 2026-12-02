@@ -66,6 +66,7 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
   - **Nhật ký thao tác** chỉ đọc (trigger chặn sửa/xoá): lọc ngày (giờ VN), bảng, hành động, từ khoá; hiện cột đổi trước → sau; ẩn cột lương khi không có quyền.
   - Kiểm thử `api-smoke-7.mjs` (27 bước) + test cũ đều đạt. Ảnh `docs/screens/giam-sat/` (trang mới, không có ảnh trước).
   - Chưa làm trong đợt này: duyệt "xuất kho vượt định mức" (tiêu hao dây tự trừ theo định mức nên chỉ còn cảnh báo dây vượt định mức), cảnh báo qua Zalo (để sau).
+  - **Đã deploy** 3/12 03:52 (Asia/Saigon), `vk-deploy thepxanh` commit `7f0accc`: health 200, migration 0013 + 0014 áp trên VPS, API chặn khi chưa đăng nhập (401, cả `/api/sx/duyet`). Sao lưu DB trước: `/var/backups/thepxanh-sx/db-20261203-0338-truoc-giam-sat.sqlite`; bản live cũ: `/var/backups/vk-deploy/thepxanh/20261203-035214-dbb7a8c.tar.gz`. Hoàn tác: `vk-deploy rollback thepxanh`.
 
 ## Việc tiếp theo
 - **Hồ sơ pháp lý & an toàn** (sau giám sát, gần đợt thuế) — KHÔNG trùng mục: kiểm định thiết bị → Máy móc; BHXH/BHYT/BHTN, HĐLĐ (hạn, báo tăng/giảm), khám sức khoẻ, huấn luyện/thẻ an toàn → hồ sơ NV; điện (chỉ số tháng, chi phí theo SL, nối đất) → Chi phí/Định mức; cấp phát BHLĐ, sổ tai nạn → Kho/Nhân sự. Module Hồ sơ pháp lý chỉ: PCCC (phương án, đội, bình, diễn tập), giấy tờ công ty, môi trường + trang tổng hợp hạn (chỉ đọc) gom mọi module. Danh mục nhóm cấu hình được; file đính kèm lưu VPS; ngày cấp/hết hạn, người phụ trách, nhắc trước 30 ngày qua thông báo.
