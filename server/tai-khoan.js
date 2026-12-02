@@ -42,7 +42,7 @@ export async function taiKhoan(req, env, me, m, sub, body, J, E) {
       if (loi) { kq.push({ dong: i + 1, ten, sdt, loi }); continue }
       if (await one(env, 'SELECT 1 FROM users WHERE phone=?', sdt)) { kq.push({ dong: i + 1, ten, sdt, loi: 'SĐT đã có tài khoản – bỏ qua (dùng Đặt lại mật khẩu nếu cần)' }); continue }
       const uid = rid(), nv = nvs.find((n) => n.sdt === sdt)
-      const mgU = mangHopLe(r.mang), mangNv = JSON.stringify(mgU || mangHopLe(vt.mang) || ['ro-da'])   // mảng: theo dòng nhập → theo vai trò → Rọ đá
+      const mgU = mangHopLe(r.mang), mangNv = JSON.stringify(mgU || mangHopLe(vt.mang) || ['ro-da'])   // hạng mục: theo dòng nhập → theo vai trò → Rọ đá
       const st = [env.DB.prepare('INSERT INTO users(id,tenant_id,phone,pw,name,role,vai_tro_id,mang,active,doi_mk,updated_at) VALUES(?,?,?,?,?,?,?,?,1,1,?)').bind(uid, tid, sdt, await hashKey(key), ten, vt.co_so, vt.id, mgU ? JSON.stringify(mgU) : null, now)]
       let nvId = nv?.id
       if (nv) st.push(env.DB.prepare("UPDATE sx_nhan_vien SET user_id=?, bo_phan=COALESCE(NULLIF(bo_phan,''),?), chuc_vu=COALESCE(NULLIF(chuc_vu,''),?), updated_at=? WHERE id=?").bind(uid, str(r.bo_phan, 60) || null, str(r.chuc_vu, 60) || null, now, nv.id))

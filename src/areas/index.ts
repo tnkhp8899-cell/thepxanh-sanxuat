@@ -7,6 +7,8 @@ import { NS_MODULES } from './nhan-su'
 import { TC_MODULES } from './tai-chinh'
 import { KHO_MODULES, CD_MODULES } from './he-thong'
 import type { Area, AreaModule } from './types'
+import { MODULES_CAM } from '../modules/registry'
+import { NGANH } from '../../shared/nganh/index.js'
 import { PROJECT } from '../project'
 const KSX = PROJECT.khuSanXuat
 export type { Area, AreaModule }
@@ -14,8 +16,8 @@ export type { Area, AreaModule }
 const perms = (mods: AreaModule[]) => [...new Set(mods.flatMap((m) => m.perm))]
 
 // Thứ tự menu (anh Phong): Tổng quan, Nhân sự, Tài chính, Thuế & hoá đơn, Sale, Nhập khẩu, Kho chung, Hồ sơ pháp lý, Sản xuất Rọ đá, Cài đặt chung.
-// tang 'mang' + nganh = mảng kinh doanh (business unit): người chỉ thuộc mảng khác không thấy mục đó.
-export const AREAS: Area[] = [
+// tang 'mang' + nganh = hạng mục kinh doanh (business unit): người chỉ thuộc hạng mục khác không thấy mục đó.
+const AREAS_GOC: Area[] = [
   { id: 'tong-quan', to: '/owner', label: 'Tổng quan', title: 'Tổng quan', icon: House, end: true, enabled: true, perm: ['m:tong-quan'] },
   { id: 'nhan-su', to: '/owner/nhan-su', label: 'Nhân sự', title: 'Nhân sự toàn công ty', icon: UsersRound, enabled: true, tang: 'chung', modules: NS_MODULES, perm: perms(NS_MODULES) },
   { id: 'tai-chinh', to: '/owner/tai-chinh', label: 'Tài chính', title: 'Tài chính: lãi lỗ, đầu tư, thu chi, đối tác', icon: Landmark, enabled: true, tang: 'chung', modules: TC_MODULES, perm: perms(TC_MODULES) },
@@ -29,6 +31,16 @@ export const AREAS: Area[] = [
   { id: 'cai-dat-chung', to: '/owner/cai-dat-chung', label: 'Cài đặt chung', title: 'Cài đặt chung', icon: Settings, enabled: true, tang: 'chung', modules: CD_MODULES, perm: perms(CD_MODULES) },
 ]
 
+// Hạng mục kinh doanh mới (gói shared/nganh chưa có mục lớn riêng) → tự tạo mục lớn 'hm-<id>' trước Sản xuất; hiện khi có module cắm vào.
+const tuDong: Area[] = Object.values(NGANH).filter((g) => !AREAS_GOC.some((a) => a.nganh === g.id)).map((g) => ({ id: 'hm-' + g.id, to: '/owner/hm-' + g.id, label: g.ten, title: g.ten, icon: Store, enabled: true, tang: 'mang', nganh: g.id, modules: [], perm: [] }))
+const viTriSx = AREAS_GOC.findIndex((a) => a.id === 'san-xuat')
+/** Mục lớn cuối cùng = mục gốc + mục tự tạo của hạng mục mới, mỗi mục gộp thêm module cắm (src/modules/registry.ts). */
+export const AREAS: Area[] = [...AREAS_GOC.slice(0, viTriSx), ...tuDong, ...AREAS_GOC.slice(viTriSx)].map((a) => {
+  const them = MODULES_CAM.filter((m) => m.area === a.id).map(({ area: _a, page: _p, ...m }) => m as AreaModule)
+  if (!them.length) return a
+  const modules = [...(a.modules ?? []), ...them]
+  return { ...a, modules, perm: perms(modules), enabled: a.enabled || a.soon === true }
+}).filter((a) => a.id.startsWith('hm-') ? !!a.modules?.length : true)
 export const NAV_AREAS = AREAS.filter((a) => a.enabled)
 export const areaById = (id: string) => AREAS.find((a) => a.id === id)
 export const matchPath = (to: string, path: string, end?: boolean) => end ? path === to || path === to + '/' : path === to || path.startsWith(to + '/')

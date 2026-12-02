@@ -70,7 +70,7 @@ ok((await a('POST', '/sx/cham-cong', { nhan_vien_id: nv.id, ngay: '2025-03-06', 
 ok((await q(QD, 'GET', '/sx/ky-luong')).s === 401 || (await q(QD, 'GET', '/sx/ky-luong')).s === 403, 'quản đốc không xem kỳ lương')
 const mo = await a('POST', '/sx/ky-luong/2025-03/mo'); ok(mo.j.huy_phieu_chi >= 1, 'mở lại kỳ lương → huỷ phiếu chi lương đã sinh')
 // ---- KQKD, đầu tư, nhập khẩu, gia công, thẻ chỉ số ----
-const kq = await q(KT, 'GET', '/sx/kqkd?thang=2026-12'); ok(kq.s === 200 && kq.j.mang.length === 4 && typeof kq.j.cong_ty.lnst === 'number', 'KQKD tháng: toàn công ty + 4 mảng (rọ đá, nhập khẩu, sale, chung)', kq.j)
+const kq = await q(KT, 'GET', '/sx/kqkd?thang=2026-12'); ok(kq.s === 200 && kq.j.mang.length === 4 && typeof kq.j.cong_ty.lnst === 'number', 'KQKD tháng: toàn công ty + 4 hạng mục (rọ đá, nhập khẩu, sale, chung)', kq.j)
 const dt = (await a('POST', '/sx/dau-tu', { ma: 'DT-' + stamp, ten: 'Máy đan thử', von: 120_000_000, ngay_bat_dau: '2026-01-01', so_thang_khau_hao: 60, mang: 'ro-da' })).j.item
 await a('POST', '/sx/dau-tu-thang', { dau_tu_id: dt.id, thang: '2026-06', doanh_thu: 10_000_000, chi_phi: 4_000_000 })
 const th = (await a('GET', '/sx/dau-tu-tong-hop?thang=2026-12')).j.items.find((x) => x.id === dt.id)

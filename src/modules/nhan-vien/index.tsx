@@ -1,4 +1,4 @@
-// Hồ sơ nhân viên (TẦNG CHUNG): bộ phận, mảng phụ trách, kiểu lương; tạo tài khoản app nhân viên (đăng nhập SĐT).
+// Hồ sơ nhân viên (TẦNG CHUNG): bộ phận, hạng mục phụ trách, kiểu lương; tạo tài khoản app nhân viên (đăng nhập SĐT).
 import { useState } from 'react'
 import { KeyRound, UserRound } from 'lucide-react'
 import Hub from '../../ui/Hub'
@@ -28,14 +28,14 @@ function HoSo() {
       toolbar={<span className="text-[12.5px] text-muted">Bấm 1 dòng để sửa.</span>}
       cols={[
         { h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Họ tên', r: (r) => r.ten }, { h: 'SĐT', r: (r) => r.sdt ?? '' },
-        { h: 'Bộ phận', r: (r) => BO_PHAN.find((b) => b.v === r.bo_phan)?.l ?? r.bo_phan }, { h: 'Mảng phụ trách', r: (r) => mangText(r.mang) },
+        { h: 'Bộ phận', r: (r) => BO_PHAN.find((b) => b.v === r.bo_phan)?.l ?? r.bo_phan }, { h: 'Hạng mục phụ trách', r: (r) => mangText(r.mang) },
         { h: 'Kiểu lương', r: (r) => (r.kieu_luong === 'sx' ? `Công ${num(r.luong_ngay)}đ + SL` : r.kieu_luong === 'sale' ? `Cứng ${num(r.luong_co_ban)}đ + ${num(r.hoa_hong_pct, 2)}%` : `Cố định ${num(r.luong_co_ban)}đ`) },
         { h: 'App', r: (r) => <button type="button" className="btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); setTk(r) }}><KeyRound className="w-4 h-4" />{r.user_id ? 'Đã có' : 'Tạo tài khoản'}</button> },
         { h: 'Trạng thái', r: (r) => (r.active ? <Pill cls="pill-ok">Đang làm</Pill> : <Pill cls="pill-mute">Nghỉ</Pill>) },
       ]}
       fields={[
         { k: 'ma', label: 'Mã nhân viên', req: true }, { k: 'ten', label: 'Họ tên', req: true }, { k: 'sdt', label: 'Số điện thoại (đăng nhập app)' }, { k: 'chuc_vu', label: 'Chức vụ' },
-        { k: 'bo_phan', label: 'Bộ phận', type: 'select', opts: BO_PHAN, req: true }, { k: 'mang', label: 'Mảng làm việc + tỷ lệ chia công/lương', type: 'mang', hint: 'Làm nhiều mảng: nhập % cho từng mảng (trống = chia đều). Lãi lỗ từng mảng tính lương theo tỷ lệ này.' },
+        { k: 'bo_phan', label: 'Bộ phận', type: 'select', opts: BO_PHAN, req: true }, { k: 'mang', label: 'Hạng mục chính (lương tính thẳng vào đây) – làm nhiều hạng mục thì nhập tỷ lệ', type: 'mang', hint: 'Làm nhiều hạng mục: nhập % cho từng hạng mục (trống = chia đều). Lãi lỗ từng hạng mục tính lương theo tỷ lệ này.' },
         { k: 'kieu_luong', label: 'Kiểu lương', type: 'select', opts: KIEU_LUONG, req: true }, { k: 'luong_ngay', label: 'Đơn giá 1 công (đ) – kiểu sản xuất', type: 'number' },
         { k: 'luong_co_ban', label: 'Lương cố định / lương cứng tháng (đ)', type: 'number' }, { k: 'hoa_hong_pct', label: 'Hoa hồng % doanh số (sale)', type: 'number' },
         { k: 'phu_cap_thang', label: 'Phụ cấp tháng (đ)', type: 'number' }, { k: 'bhxh_luong', label: 'Mức lương đóng BHXH (đ)', type: 'number', hint: 'Chỉ trừ khi bật BHXH trong cài đặt' },

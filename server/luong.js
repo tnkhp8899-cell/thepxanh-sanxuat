@@ -23,7 +23,7 @@ export async function luongRoute(req, env, ctx, m, name, id, act, body, J, E) {
   if (name === 'ung-tien' && m === 'POST') {
     if (!id) {   // quản lý lập hộ
       const [fp, ap] = sqlQuaNv(ctx.pv, 'id')
-      const nv = await one(env, `SELECT id, ten FROM sx_nhan_vien WHERE tenant_id=? AND id=? AND deleted=0${fp}`, tid, String(body.nhan_vien_id || ''), ...ap); if (!nv) return E(req, 'Chọn nhân viên (thuộc mảng bạn quản lý)', 404)
+      const nv = await one(env, `SELECT id, ten FROM sx_nhan_vien WHERE tenant_id=? AND id=? AND deleted=0${fp}`, tid, String(body.nhan_vien_id || ''), ...ap); if (!nv) return E(req, 'Chọn nhân viên (thuộc hạng mục bạn quản lý)', 404)
       const tien = Math.round(Number(body.so_tien)); if (!(tien > 0) || tien > 100_000_000) return E(req, 'Số tiền không hợp lệ')
       const ngay = /^\d{4}-\d{2}-\d{2}$/.test(String(body.ngay)) ? body.ngay : gioVN(now).ngay, nid = rid()
       await env.DB.prepare("INSERT INTO sx_ung_tien(id,tenant_id,nhan_vien_id,ngay,so_tien,ly_do,trang_thai,thang_tru,nguoi_tao,updated_at) VALUES(?,?,?,?,?,?,'cho',?,?,?)").bind(nid, tid, nv.id, ngay, tien, str(body.ly_do, 200), ngay.slice(0, 7), me.id, now).run()

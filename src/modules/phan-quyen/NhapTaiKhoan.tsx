@@ -1,4 +1,4 @@
-// Nhập tài khoản nhân viên hàng loạt: dán danh sách (Họ tên; SĐT; Bộ phận; Chức vụ; Vai trò; Mảng) → mật khẩu ban đầu NGẪU NHIÊN
+// Nhập tài khoản nhân viên hàng loạt: dán danh sách (Họ tên; SĐT; Bộ phận; Chức vụ; Vai trò; Hạng mục) → mật khẩu ban đầu NGẪU NHIÊN
 // sinh trên máy này (chỉ hiện 1 lần cho chủ in/gửi tay), bắt đổi ở lần đăng nhập đầu. Mật khẩu gốc không gửi lên máy chủ.
 import { useState } from 'react'
 import { Printer, Upload } from 'lucide-react'
@@ -24,7 +24,7 @@ export default function NhapTaiKhoan() {
     } catch (e) { toast(explainError(e), 'err') } finally { setBusy(false) }
   }
   return <>
-    <p className="text-[13px] text-muted mb-2">Mỗi dòng một người, cách nhau bằng dấu chấm phẩy hoặc Tab (dán thẳng từ Excel): <b>Họ tên; SĐT; Bộ phận; Chức vụ; Vai trò; Mảng</b>. Vai trò: giam-doc, ke-toan, quan-doc, thu-kho, sale, cong-nhan, doi-tac (hoặc tên vai trò). Mảng: ro-da, nhap-khau, sale (trống = theo vai trò, mặc định Rọ đá).</p>
+    <p className="text-[13px] text-muted mb-2">Mỗi dòng một người, cách nhau bằng dấu chấm phẩy hoặc Tab (dán thẳng từ Excel): <b>Họ tên; SĐT; Bộ phận; Chức vụ; Vai trò; Hạng mục</b>. Vai trò: giam-doc, ke-toan, quan-doc, thu-kho, sale, cong-nhan, doi-tac (hoặc tên vai trò). Hạng mục: ro-da, nhap-khau, sale (trống = theo vai trò, mặc định Rọ đá).</p>
     <textarea className="input min-h-40 font-mono text-[13px]" value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={'Nguyễn Văn A; 0912345678; san-xuat; Thợ hàn; cong-nhan; ro-da'} />
     <Toolbar><button type="button" disabled={busy} className="btn-primary btn-md" onClick={chay}><Upload className="w-4 h-4" />{busy ? 'Đang tạo…' : 'Tạo tài khoản'}</button>
       {kq.some((x) => x.mk) && <button type="button" className="btn-ghost btn-md" onClick={() => window.print()}><Printer className="w-4 h-4" />In danh sách mật khẩu</button>}</Toolbar>

@@ -11,6 +11,7 @@ import { MAC_DINH } from '../shared/nganh/index.js'
 import { congNoDong } from './thu-chi.js'
 import { sqlQuaNv, sqlCot } from './pham-vi.js'
 import { sqlNvMang } from './quyen.js'
+import { moDunChiSo } from './mo-dun/index.js'
 
 const tr = (n) => (Math.abs(n) >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' tỷ' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' tr' : Math.round(n).toLocaleString('vi-VN') + ' đ')
 const kgT = (n) => (Math.abs(n) >= 1000 ? (n / 1000).toFixed(2).replace('.', ',') + ' tấn' : Math.round(n * 10) / 10 + ' kg')
@@ -26,7 +27,7 @@ async function noKhach(env, tid, han, hom, pv) {
 export async function chiSo(env, ctx, q, nhom, ng) {
   const { tid, pv } = ctx, vn = gioVN(ctx.now), hom = vn.ngay, th = vn.thang, cfg = await docCauHinh(env, tid), ts = cfg['tham-so'], tb = chuanHoaThongBao(cfg['thong-bao'])
   const the = [], xem = (m) => coQuyen(q, m), them = (o) => the.push(o)
-  if (nhom === 'tong-quan') ng = MAC_DINH   // thẻ sản xuất ở Tổng quan = mảng sản xuất chính
+  if (nhom === 'tong-quan') ng = MAC_DINH   // thẻ sản xuất ở Tổng quan = hạng mục sản xuất chính
   if ((nhom === 'san-xuat' || nhom === 'tong-quan') && (!pv || pv.includes(ng))) {
     if (xem('kho-day')) {
       const ds = await all(env, 'SELECT ma, loai_ma, ton_kg, gia_bq, ton_toi_thieu_kg FROM sx_ma_day WHERE tenant_id=? AND nganh_id=? AND deleted=0', tid, ng)
@@ -68,8 +69,8 @@ export async function chiSo(env, ctx, q, nhom, ng) {
     them({ k: 'cong-no', nhan: 'Công nợ phải thu', so: tr(n.con), phu: n.qua ? `Quá hạn ${tr(n.qua)} · ${n.soKh} khách` : 'Không có nợ quá hạn', mau: n.qua > (ts.congNoLe ?? 0) ? 'do' : n.qua ? 'vang' : 'xanh', canh: n.qua ? `${n.soKh} khách quá hạn` : '', to: '/owner/khach-hang' })
   }
   if (coDacBiet(q, 'xem-gia-von') && xem('tong-quan') && nhom !== 'nhan-su') {
-    const k = await kqkdThang(env, tid, th, pv, false), x = nhom === 'san-xuat' ? k.mang.find((m) => m.id === ng) : k.cong_ty
-    them({ k: 'kqkd', nhan: nhom === 'san-xuat' ? 'Doanh thu / lãi gộp mảng (tháng)' : 'Doanh thu / lợi nhuận (tháng)', so: tr(x.dt), phu: nhom === 'san-xuat' ? `Lãi gộp ${tr(x.lai_gop)} (${String(x.bien_lai_gop).replace('.', ',')}%)` : `LN sau thuế ${tr(x.lnst)}`, mau: (nhom === 'san-xuat' ? x.lai_gop : x.lnst) < 0 ? 'do' : x.dt && x.bien_lai_gop < (ts.bienLaiThap ?? 5) ? 'vang' : 'xanh', to: '/owner/ket-qua' })
+    const k = await kqkdThang(env, tid, th, pv), x = nhom === 'san-xuat' ? k.mang.find((m) => m.id === ng) : k.cong_ty
+    them({ k: 'kqkd', nhan: nhom === 'san-xuat' ? 'Doanh thu / lãi gộp hạng mục (tháng)' : 'Doanh thu / lợi nhuận (tháng)', so: tr(x.dt), phu: nhom === 'san-xuat' ? `Lãi gộp ${tr(x.lai_gop)} (${String(x.bien_lai_gop).replace('.', ',')}%)` : `LN sau thuế ${tr(x.lnst)}`, mau: (nhom === 'san-xuat' ? x.lai_gop : x.lnst) < 0 ? 'do' : x.dt && x.bien_lai_gop < (ts.bienLaiThap ?? 5) ? 'vang' : 'xanh', to: '/owner/ket-qua' })
   }
   if (nhom === 'tai-chinh' && xem('thu-chi')) {
     const [fq, aq] = sqlCot(pv, 'nganh_id'), [ft, at] = sqlCot(pv, 'quy_id IN (SELECT id FROM sx_quy WHERE nganh_id'); const ft2 = pv ? ft + ')' : ''
@@ -105,6 +106,7 @@ export async function chiSo(env, ctx, q, nhom, ng) {
     const l = await one(env, "SELECT SUM(trang_thai='dat') AS dat, SUM(trang_thai='ve-kho' AND substr(ngay_ve,1,7)=?) AS ve FROM sx_nk_lo WHERE tenant_id=? AND deleted=0", th, tid)
     them({ k: 'nk-lo', nhan: 'Lô hàng đang về', so: l?.dat || 0, phu: `${l?.ve || 0} lô về kho tháng này`, mau: 'xanh', to: '/owner/nhap-khau-lo' })
   }
+  the.push(...(await moDunChiSo(env, ctx, q, nhom, ng)))   // thẻ của module cắm thêm
   return the
 }
 /** Chuông thông báo: các thẻ đang vàng/đỏ thuộc sự kiện đã bật mà vai trò của người xem được nhận. */

@@ -1,3 +1,3 @@
 # mang
-Mảng & chia lãi: % phân bổ chi phí chung, tỷ lệ góp vốn từng mảng. Lưu /sx/cau-hinh k=mang (chỉ chủ).
-Dữ liệu thật; quyền + mảng do máy chủ lọc (server/quyen.js, server/pham-vi.js).
+Hạng mục kinh doanh: % phân bổ chi phí chung cho từng hạng mục. Lưu /sx/cau-hinh k=mang (chỉ chủ).
+Dữ liệu thật; quyền + hạng mục do máy chủ lọc (server/quyen.js, server/pham-vi.js).

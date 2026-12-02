@@ -1,4 +1,4 @@
-// Chụp màn hình đợt 3 (mảng, phân quyền, lương, lãi lỗ…). npm run dev + npm run api:local; mật khẩu từ SHOT_PASSWORD.
+// Chụp màn hình đợt 3 (hạng mục, phân quyền, lương, lãi lỗ…). npm run dev + npm run api:local; mật khẩu từ SHOT_PASSWORD.
 import { chromium } from 'playwright-core'
 import fs from 'node:fs'
 import { DU_AN, prefix } from './du-an.mjs'
@@ -16,8 +16,8 @@ const run = async (vp, list) => {
 }
 await run({ width: 1440, height: 900 }, [
   ['/owner', '30-tong-quan-that'], ['/owner/san-xuat', '31-ro-da-hub-chi-so'], ['/owner/nhan-su', '32-nhan-su-hub'], ['/owner/tai-chinh', '33-tai-chinh-hub'],
-  ['/owner/phan-quyen', '34-phan-quyen'], ['/owner/phan-quyen/gan', '35-gan-vai-tro-mang'], ['/owner/mang', '36-mang-chia-lai'],
-  ['/owner/ket-qua', '37-lai-lo-theo-mang'], ['/owner/ket-qua/chia-lai', '38-chia-lai'], ['/owner/luong', '39-luong-thang'], ['/owner/ung-tien', '40-ung-tien'],
+  ['/owner/phan-quyen', '34-phan-quyen'], ['/owner/phan-quyen/gan', '35-gan-vai-tro-mang'], ['/owner/mang', '36-hang-muc-kinh-doanh'],
+  ['/owner/ket-qua', '37-lai-lo-theo-mang'], ['/owner/luong', '39-luong-thang'], ['/owner/ung-tien', '40-ung-tien'],
   ['/owner/dau-tu', '41-dau-tu'], ['/owner/nk-lo', '42-lo-nhap-khau'], ['/owner/cai-dat-chung', '43-cai-dat-chung'],
 ])
 await run({ width: 390, height: 844 }, [['/owner/san-xuat', '44-mobile-ro-da', async (p) => { await p.click('button[aria-label="Mở menu"]'); await p.waitForTimeout(400) }]])

@@ -1,5 +1,5 @@
 // Lương tháng (tầng chung): tạm tính từ chấm công + sản lượng + khoản lương + ứng; chốt → bảng lương (bản chụp) + phiếu chi lương tự sinh.
-// NV nhiều mảng: lương chia theo tỷ lệ mảng ở hồ sơ NV khi tính lãi lỗ từng mảng. Máy chủ chỉ trả NV thuộc mảng người xem.
+// NV nhiều hạng mục: lương chia theo tỷ lệ hạng mục ở hồ sơ NV khi tính lãi lỗ từng hạng mục. Máy chủ chỉ trả NV thuộc hạng mục người xem.
 import { useState } from 'react'
 import { Lock, LockOpen, Wallet, Gift, FileSpreadsheet } from 'lucide-react'
 import Hub from '../../ui/Hub'

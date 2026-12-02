@@ -21,6 +21,8 @@ import AreaHub from '../../areas/Hub'
 import { sk } from '../../project'
 
 const SxHome = lazy(() => import('../../modules/tong-quan'))
+import CongTyChon from '../../ui/CongTyChon'
+import { MODULES_CAM } from '../../modules/registry'
 /** Trang module: đường dẫn /owner/<k> → modules/<k>; quyền lấy từ khai báo vùng (src/areas). */
 const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element>> = {
   'don-hang': lazy(() => import('../../modules/don-hang')),
@@ -49,7 +51,9 @@ const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element>> 
   'nk-lo': lazy(() => import('../../modules/nk-lo')),
   'phan-quyen': lazy(() => import('../../modules/phan-quyen')),
   'mang': lazy(() => import('../../modules/mang')),
+  'cong-ty': lazy(() => import('../../modules/cong-ty')),
 }
+for (const m of MODULES_CAM) PAGES[m.to.replace('/owner/', '')] = m.page   // module cắm thêm (src/modules/registry.ts)
 const DoiMatKhau = lazy(() => import('../../modules/doi-mat-khau'))
 const SettingsHub = lazy(() => import('../../modules/cai-dat'))
 
@@ -118,6 +122,7 @@ function OwnerMain() {
       <div className="flex-1 min-w-0 flex flex-col h-full">
         <header className="safe-top glass-bar shrink-0 relative z-30"><div className="h-[52px] xl:h-[58px] flex items-center gap-2 px-3 lg:px-[17px]">
           <button className="lg:hidden -ml-1 icon-btn" onClick={() => setMobileOpen(true)} aria-label="Mở menu"><Menu className="w-6 h-6" /></button>
+          <CongTyChon chu={!!q?.chu} tenHienTai={s.tenant.name} />
           <h1 className="min-w-0 text-[17px] min-[400px]:text-[19px] xl:text-[22px] font-semibold text-ink truncate" title={cur?.title}><span className="lg:hidden">{cur?.label ?? BRAND.name}</span><span className="hidden lg:inline">{cur?.title ?? BRAND.name}</span></h1>
           <div className="ml-auto flex items-center gap-0.5 sm:gap-2 lg:gap-3 shrink-0">
             <SyncPill compact />
@@ -132,7 +137,7 @@ function OwnerMain() {
               {menu && <div className="glass pop absolute right-0 mt-2 w-60 rounded-2xl p-1.5 z-50 text-sm">
                 <div className="px-3 py-2 text-muted border-b border-line">{s.tenant.name}</div>
                 <button onClick={() => nav('/owner/cai-dat', { viewTransition: true })} className="w-full text-left px-3 min-h-11 rounded-xl hover:bg-bg flex items-center gap-2"><Settings className="w-4 h-4" />Giao diện & tài khoản</button>
-                {q?.vai_tro && <div className="px-3 py-1.5 text-[12px] text-muted">Vai trò: {q.vai_tro.ten}{q.mang?.length && !q.chu ? ' · Mảng: ' + q.mang.join(', ') : ''}</div>}
+                {q?.vai_tro && <div className="px-3 py-1.5 text-[12px] text-muted">Vai trò: {q.vai_tro.ten}{q.mang?.length && !q.chu ? ' · Hạng mục: ' + q.mang.join(', ') : ''}</div>}
                 <button onClick={async () => { xoaQuyen(); await logout(); nav('/login', { replace: true, viewTransition: true }) }} className="w-full text-left px-3 min-h-11 rounded-xl hover:bg-bg text-[#d9262c] flex items-center gap-2"><LogOut className="w-4 h-4" />Đăng xuất</button>
               </div>}
             </div>

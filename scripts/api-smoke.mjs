@@ -89,7 +89,7 @@ const wf = await call('GET', '/sx/ton-day'); ok(wf.s === 403, 'công nhân khôn
 tok = adminTok
 // ===== Đợt 2: nhân sự (tầng chung) + app nhân viên =====
 const wtok = wl.j.token
-const nv = await call('POST', '/sx/nhan-vien', { ma: 'NV-T-' + stamp, ten: 'Công nhân thử', sdt: ph, bo_phan: 'san-xuat', mang: ['san-xuat'], kieu_luong: 'sx', luong_ngay: 300000 }); ok(nv.s === 201, 'tạo hồ sơ nhân viên (tầng chung)', nv)
+const nv = await call('POST', '/sx/nhan-vien', { ma: 'NV-T-' + stamp, ten: 'Công nhân thử', sdt: ph, bo_phan: 'san-xuat', mang: ['ro-da'], kieu_luong: 'sx', luong_ngay: 300000 }); ok(nv.s === 201, 'tạo hồ sơ nhân viên (tầng chung)', nv)
 await call('POST', '/sx/xuong', { ten: 'Xưởng thử ' + stamp, lat: 10.8, lng: 106.6, ban_kinh_m: 300 })
 await call('POST', '/sx/don-gia-sl', { cong_doan_id: cdDan.j.item.id, don_vi: 'kg', don_gia: 500, tu_ngay: '2026-01-01' })
 const gv = await call('POST', '/sx/giao-viec', { ngay: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), nhan_vien_id: nv.j.item.id, lenh_id: le3.j.item.id, cong_doan_id: cdDan.j.item.id, sl_giao: 10 }); ok(gv.s === 201 && gv.j.item.nguoi_giao, 'giao việc cho nhân viên (ghi người giao)')

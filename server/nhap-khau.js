@@ -1,4 +1,4 @@
-// Mảng Nhập khẩu: lô hàng (đơn nhập ngoại tệ × tỷ giá) + chi phí nhập → giá vốn từng mặt hàng; "Về kho" lập phiếu nhập kho có giá vốn.
+// Hạng mục Nhập khẩu: lô hàng (đơn nhập ngoại tệ × tỷ giá) + chi phí nhập → giá vốn từng mặt hàng; "Về kho" lập phiếu nhập kho có giá vốn.
 import { giaVonLo } from '../shared/kqkd.js'
 import { rid, one, all } from './db.js'
 import { nhatKy } from './audit.js'

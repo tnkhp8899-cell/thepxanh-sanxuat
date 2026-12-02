@@ -96,7 +96,7 @@ export const monthNow = () => todayISO().slice(0, 7)
 /** Số phiếu gợi ý: TIENTO-yymmdd-xxxx (máy chủ vẫn kiểm trùng). */
 export const soPhieu = (p: string) => `${p}-${todayISO().slice(2).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 export const Live = ({ text }: { text?: ReactNode }) => <p className="text-[12.5px] text-muted mb-2" role="note">Dữ liệu thật trên máy chủ.{text && <> {text}</>}</p>
-/** Mảng của nhân viên + tỷ lệ chia công/lương: tick mảng, nhập % (trống = chia đều). Lưu JSON ["a"] hoặc {"a":60,"b":40}. */
+/** Hạng mục của nhân viên + tỷ lệ chia công/lương: tick hạng mục, nhập % (trống = chia đều). Lưu JSON ["a"] hoặc {"a":60,"b":40}. */
 function MangTyLe({ v, on }: { v: unknown; on: (v: string) => void }) {
   let o: unknown = v; try { if (typeof v === 'string') o = JSON.parse(v || '[]') } catch { o = [] }
   const pct: Record<string, number | ''> = Array.isArray(o) ? Object.fromEntries(o.map((k) => [String(k), ''])) : o && typeof o === 'object' ? { ...(o as Record<string, number>) } : {}

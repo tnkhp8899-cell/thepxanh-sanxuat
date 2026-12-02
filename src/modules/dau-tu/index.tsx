@@ -1,4 +1,4 @@
-// Quản lý đầu tư: vốn, khấu hao tháng, LN luỹ kế, ROI, % thu hồi, tháng hoàn vốn, màu xanh/vàng/đỏ. Mỗi khoản gắn 1 mảng.
+// Quản lý đầu tư: vốn, khấu hao tháng, LN luỹ kế, ROI, % thu hồi, tháng hoàn vốn, màu xanh/vàng/đỏ. Mỗi khoản gắn 1 hạng mục.
 import { useState } from 'react'
 import { BarChart3, CalendarRange, PiggyBank } from 'lucide-react'
 import Hub from '../../ui/Hub'
@@ -21,7 +21,7 @@ function TongHop() {
   return <><Live text="LN = doanh thu − chi phí ghi theo tháng + thu/chi gắn khoản đầu tư. ROI = (LN luỹ kế − khấu hao luỹ kế) ÷ vốn." />
     <Toolbar><Field label="Đến tháng"><input className="input" type="month" value={th} onChange={(e) => setTh(e.target.value)} /></Field></Toolbar>
     <Loader loading={loading} err={err} reload={reload}><DataTable foot rows={items} empty="Chưa có khoản đầu tư." cols={[
-      { h: 'Khoản', r: (r) => <b>{r.ma} – {r.ten}</b>, f: 'Cộng' }, { h: 'Mảng', r: (r) => tenMang(r.mang) }, { h: 'Vốn', num: true, r: (r) => num(r.von), f: num(t.von ?? 0) },
+      { h: 'Khoản', r: (r) => <b>{r.ma} – {r.ten}</b>, f: 'Cộng' }, { h: 'Hạng mục', r: (r) => tenMang(r.mang) }, { h: 'Vốn', num: true, r: (r) => num(r.von), f: num(t.von ?? 0) },
       { h: 'Khấu hao tháng', num: true, r: (r) => num(r.khau_hao_thang), f: num(t.khau_hao_thang ?? 0) }, { h: 'LN luỹ kế', num: true, r: (r) => num(r.ln_luy_ke), f: num(t.ln_luy_ke ?? 0) },
       { h: 'ROI', num: true, r: (r) => `${num(r.roi_pct, 1)}%` }, { h: 'Thu hồi', num: true, r: (r) => `${num(r.thu_hoi_pct, 1)}%` }, { h: 'Hoàn vốn', num: true, r: (r) => (r.hoan_von_thang ? `${r.hoan_von_thang} th` : '—') },
       { h: 'Còn lại', num: true, r: (r) => num(r.gia_tri_con_lai), f: num(t.gia_tri_con_lai ?? 0) }, { h: 'Đánh giá', r: (r) => <span className={`pill ${(MAU[r.mau] ?? MAU.xam)[0]}`}>{(MAU[r.mau] ?? MAU.xam)[1]}</span> }]} /></Loader></>
@@ -29,8 +29,8 @@ function TongHop() {
 function DanhMuc() {
   const may = useOpts('may?nganh=tat-ca')
   return <CrudTab table="dau-tu" title="Khoản đầu tư" addLabel="Thêm khoản đầu tư" defaults={{ ngay_bat_dau: today(), so_thang_khau_hao: 60, loai: 'may', mang: 'ro-da', trang_thai: 'dang-chay' }}
-    cols={[{ h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Tên', r: (r) => r.ten }, { h: 'Loại', r: (r) => nameOf(LOAI, r.loai) }, { h: 'Mảng', r: (r) => tenMang(r.mang) }, { h: 'Vốn', num: true, r: (r) => num(r.von) }, { h: 'Bắt đầu', r: (r) => r.ngay_bat_dau }, { h: 'Khấu hao (tháng)', num: true, r: (r) => r.so_thang_khau_hao }]}
-    fields={[{ k: 'ma', label: 'Mã', req: true }, { k: 'ten', label: 'Tên', req: true }, { k: 'loai', label: 'Loại', type: 'select', opts: LOAI }, { k: 'mang', label: 'Thuộc mảng', type: 'select', opts: MANG_OPTS, req: true },
+    cols={[{ h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Tên', r: (r) => r.ten }, { h: 'Loại', r: (r) => nameOf(LOAI, r.loai) }, { h: 'Hạng mục', r: (r) => tenMang(r.mang) }, { h: 'Vốn', num: true, r: (r) => num(r.von) }, { h: 'Bắt đầu', r: (r) => r.ngay_bat_dau }, { h: 'Khấu hao (tháng)', num: true, r: (r) => r.so_thang_khau_hao }]}
+    fields={[{ k: 'ma', label: 'Mã', req: true }, { k: 'ten', label: 'Tên', req: true }, { k: 'loai', label: 'Loại', type: 'select', opts: LOAI }, { k: 'mang', label: 'Thuộc hạng mục', type: 'select', opts: MANG_OPTS, req: true },
       { k: 'von', label: 'Vốn đầu tư (đ)', type: 'number', req: true }, { k: 'ngay_bat_dau', label: 'Ngày bắt đầu', type: 'date', req: true }, { k: 'so_thang_khau_hao', label: 'Số tháng khấu hao', type: 'number' },
       { k: 'gia_tri_thu_hoi', label: 'Giá trị thu hồi cuối kỳ (đ)', type: 'number' }, { k: 'may_id', label: 'Gắn máy (tuỳ chọn)', type: 'select', opts: may },
       { k: 'trang_thai', label: 'Trạng thái', type: 'select', opts: [{ v: 'dang-chay', l: 'Đang chạy' }, { v: 'tam-dung', l: 'Tạm dừng' }, { v: 'thanh-ly', l: 'Thanh lý' }] }, { k: 'ghi_chu', label: 'Ghi chú', full: true }]} />

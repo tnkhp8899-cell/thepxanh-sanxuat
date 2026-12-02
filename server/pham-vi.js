@@ -1,5 +1,5 @@
-// Phạm vi MẢNG (business unit) phía máy chủ: người có q.mang chỉ đọc/ghi dữ liệu các mảng đó. Chủ / vai trò không giới hạn: pv = null.
-// Bảng gắn mảng: cột nganh_id (bảng ng:1, thu chi, quỹ), dau_tu.mang, nhân viên (cột mang JSON) và bảng theo nhân viên.
+// Phạm vi HẠNG MỤC (business unit) phía máy chủ: người có q.mang chỉ đọc/ghi dữ liệu các hạng mục đó. Chủ / vai trò không giới hạn: pv = null.
+// Bảng gắn hạng mục: cột nganh_id (bảng ng:1, thu chi, quỹ), dau_tu.mang, nhân viên (cột mang JSON) và bảng theo nhân viên.
 import { phamVi, tyLeMang } from '../shared/quyen.js'
 import { sqlNvMang } from './quyen.js'
 import { one } from './db.js'
@@ -8,15 +8,15 @@ import { one } from './db.js'
 /** Bảng con theo bản ghi cha có nganh_id: [bảng cha, cột khoá]. */
 const CHA = { 'nk-dong': ['sx_nk_lo', 'lo_id'], 'nk-chi-phi': ['sx_nk_lo', 'lo_id'], 'don-hang-dong': ['sx_don_hang', 'don_id'] }
 const KIEU = { 'thu-chi': 'ng', quy: 'ng', 'dau-tu': 'mang', 'nhan-vien': 'nv', 'cham-cong': 'qua-nv', 'giao-viec': 'qua-nv', 'khoan-luong': 'qua-nv', 'ung-tien': 'qua-nv', 'bang-luong': 'qua-nv', 'dau-tu-thang': 'qua-dt' }
-/** Nhánh đọc theo mảng đang chọn (?nganh=) ngoài bảng ng:1. */
+/** Nhánh đọc theo hạng mục đang chọn (?nganh=) ngoài bảng ng:1. */
 const NG_EP = new Set(['ton-day', 'so-gc', 'chenh-lech', 'kho-day', 'san-luong', 'xuat-hoa-don', 'ton-tp', 'tien-do', 'nk-gia-von'])
 const dsQ = (a) => a.map(() => '?').join(',')
 export { phamVi }
 
-/** Chặn khi xem/ghi một mảng ngoài phạm vi. */
+/** Chặn khi xem/ghi một hạng mục ngoài phạm vi. */
 export function chanMang(pv, name, def, ng, tatCa) {
   if (!pv || tatCa) return null
-  if ((def?.ng || NG_EP.has(name)) && !pv.includes(ng)) return 'Bạn không có quyền với mảng này'
+  if ((def?.ng || NG_EP.has(name)) && !pv.includes(ng)) return 'Bạn không có quyền với hạng mục này'
   return null
 }
 /** Điều kiện SQL thêm vào WHERE (không bí danh) cho bảng `name`. */
@@ -32,7 +32,7 @@ export function sqlPhamVi(pv, name, def, t, tatCa) {
   if (k === 'qua-dt') return [` AND ${t}.dau_tu_id IN (SELECT d.id FROM sx_dau_tu d WHERE d.mang IN (${dsQ(pv)}))`, pv]
   return ['', []]
 }
-/** Chuẩn hoá bản ghi mới / sửa của người bị giới hạn mảng: gán mảng hợp lệ, chặn tham chiếu NV / đầu tư ngoài phạm vi. */
+/** Chuẩn hoá bản ghi mới / sửa của người bị giới hạn hạng mục: gán hạng mục hợp lệ, chặn tham chiếu NV / đầu tư ngoài phạm vi. */
 export async function ganMang(env, tid, pv, name, out, ng, moi = false) {
   if (!pv) return null
   const k = KIEU[name], mac = pv.includes(ng) ? ng : pv[0]
@@ -42,10 +42,10 @@ export async function ganMang(env, tid, pv, name, out, ng, moi = false) {
   if (k === 'nv' && (out.mang !== undefined || moi)) { const ds = tyLeMang(out.mang); if (!ds.length || ds.some(([m]) => !pv.includes(m))) out.mang = JSON.stringify([mac]) }
   if (k === 'qua-nv' && out.nhan_vien_id) {
     const [c, a] = sqlNvMang(pv, 'n')
-    if (!(await one(env, `SELECT 1 FROM sx_nhan_vien n WHERE n.tenant_id=? AND n.id=? AND ${c}`, tid, out.nhan_vien_id, ...a))) return 'Nhân viên không thuộc mảng bạn quản lý'
+    if (!(await one(env, `SELECT 1 FROM sx_nhan_vien n WHERE n.tenant_id=? AND n.id=? AND ${c}`, tid, out.nhan_vien_id, ...a))) return 'Nhân viên không thuộc hạng mục bạn quản lý'
   }
-  if (CHA[name] && out[CHA[name][1]] && !(await one(env, `SELECT 1 FROM ${CHA[name][0]} WHERE tenant_id=? AND id=? AND nganh_id IN (${dsQ(pv)})`, tid, out[CHA[name][1]], ...pv))) return 'Chứng từ gốc không thuộc mảng bạn quản lý'
-  if (k === 'qua-dt' && out.dau_tu_id && !(await one(env, `SELECT 1 FROM sx_dau_tu WHERE tenant_id=? AND id=? AND mang IN (${dsQ(pv)})`, tid, out.dau_tu_id, ...pv))) return 'Hạng mục đầu tư không thuộc mảng bạn quản lý'
+  if (CHA[name] && out[CHA[name][1]] && !(await one(env, `SELECT 1 FROM ${CHA[name][0]} WHERE tenant_id=? AND id=? AND nganh_id IN (${dsQ(pv)})`, tid, out[CHA[name][1]], ...pv))) return 'Chứng từ gốc không thuộc hạng mục bạn quản lý'
+  if (k === 'qua-dt' && out.dau_tu_id && !(await one(env, `SELECT 1 FROM sx_dau_tu WHERE tenant_id=? AND id=? AND mang IN (${dsQ(pv)})`, tid, out.dau_tu_id, ...pv))) return 'Hạng mục đầu tư không thuộc hạng mục bạn quản lý'
   return null
 }
 /** ' AND <cot> IN (NV thuộc phạm vi)' cho truy vấn tự viết; pv null → rỗng. */

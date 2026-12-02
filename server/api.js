@@ -1,3 +1,4 @@
+import { apCongTy, congTyRoute } from './cong-ty.js';
 import { sxRoute } from './sx.js';
 import { SRV_ITER, b64, hashKey, verifyKey, keyOk } from './mat-khau.js';
 import { taiKhoan } from './tai-khoan.js';
@@ -72,8 +73,8 @@ async function newSession(env, u) {
 async function auth(req, env) {
   const m = /^Bearer\s+([A-Za-z0-9_-]{20,})$/.exec(req.headers.get('authorization') || '');
   if (!m) return null;
-  const r = await env.DB.prepare('SELECT u.*, s.token AS tok FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token=? AND s.expires>? AND u.active=1').bind(await sha(m[1]), Date.now()).first();
-  return r || null;
+  const r = await env.DB.prepare('SELECT u.*, s.token AS tok, s.tenant_id AS s_tid FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token=? AND s.expires>? AND u.active=1').bind(await sha(m[1]), Date.now()).first();
+  return r ? await apCongTy(env, r) : null;   // đa công ty: phiên gắn công ty đang chọn (server/cong-ty.js)
 }
 async function tenantRow(env, tid) { const r = await env.DB.prepare("SELECT data FROM rows WHERE tenant_id=? AND coll='tenants' AND id=?").bind(tid, tid).first(); return r ? JSON.parse(r.data) : null; }
 async function nextSeq(env, tid, n) {
@@ -342,6 +343,7 @@ export async function api(req, env, url) {
     if (r0 === 'geocode' && m === 'GET') return await geocode(req, env, me, url);
     if (r0 === 'push') return await pushRoute(req, env, me, r1, body);
     if (r0 === 'gps') return await gpsRoute(req, env, me, r1, body, url);
+    if (r0 === 'cong-ty') return await congTyRoute(req, env, me, m, parts.slice(1), body, { J, E, newSession, pubUser, tenantRow, nextSeq });
     if (r0 === 'sx') return await sxRoute(req, env, me, m, parts.slice(1), body, J, E);
     if (r0 === 'media') return await media(req, env, me, m, r1);
     // Quyết định 03/12/2026: toàn bộ app KHÔNG dùng AI (không tốn token) — tắt trợ lý giọng nói / AI của khung gốc.

@@ -1,4 +1,4 @@
-// MẢNG Nhập khẩu (riêng của chủ, tách lãi lỗ với Rọ đá): lô hàng, chi phí lô, giá vốn lô, nhập kho thành phẩm.
+// HẠNG MỤC Nhập khẩu (riêng của chủ, tách lãi lỗ với Rọ đá): lô hàng, chi phí lô, giá vốn lô, nhập kho thành phẩm.
 import { Ship } from 'lucide-react'
 import type { AreaModule } from './types'
 export const NK_MODULES: AreaModule[] = [

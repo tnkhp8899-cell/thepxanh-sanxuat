@@ -1,3 +1,3 @@
 # ket-qua
-Lãi lỗ tháng toàn công ty + từng mảng, chi phí chung phân bổ, chia lãi theo góp vốn, khoá sổ. API /sx/kqkd, /sx/khoa-so.
-Dữ liệu thật; quyền + mảng do máy chủ lọc (server/quyen.js, server/pham-vi.js).
+Lãi lỗ tháng của công ty đang chọn: toàn công ty + từng hạng mục, chi phí chung phân bổ, khoá sổ. API /sx/kqkd, /sx/khoa-so.
+Hợp nhất mọi công ty: Tổng quan (chủ) — API /cong-ty/hop-nhat.

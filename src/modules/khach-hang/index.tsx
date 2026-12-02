@@ -1,4 +1,4 @@
-// Khách hàng (TẦNG CHUNG, dùng cho mọi mảng) + công nợ phải thu.
+// Khách hàng (TẦNG CHUNG, dùng cho mọi hạng mục) + công nợ phải thu.
 import { Users, Wallet } from 'lucide-react'
 import Hub from '../../ui/Hub'
 import { CongNo } from '../_shared/cong-no'

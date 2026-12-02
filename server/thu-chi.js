@@ -4,15 +4,15 @@ import { HANG_MUC as HM } from '../shared/kqkd.js'
 import { NGANH } from '../shared/nganh/index.js'
 import { soDaKhoa } from './khoa-so.js'
 export const HANG_MUC = { thu: HM.thu.map((x) => x[0]), chi: HM.chi.map((x) => x[0]) }
-// Phiếu thu / chi: kiểm tra hạng mục khớp loại, đối tượng thuộc công ty, quỹ tồn tại. Thu khách trừ công nợ khách; chi NCC trừ công nợ NCC.
+// Phiếu thu / chi: kiểm tra khoản mục khớp loại, đối tượng thuộc công ty, quỹ tồn tại. Thu khách trừ công nợ khách; chi NCC trừ công nợ NCC.
 export async function ghiThuChi(env, ctx, b) {
   const { tid, now, me } = ctx
   const loai = b.loai, hm = b.hang_muc, tien = Math.round(Number(b.so_tien))
-  if (!HANG_MUC[loai] || !HANG_MUC[loai].includes(hm)) return { err: 'Loại phiếu / hạng mục không hợp lệ' }
+  if (!HANG_MUC[loai] || !HANG_MUC[loai].includes(hm)) return { err: 'Loại phiếu / khoản mục không hợp lệ' }
   if (!(tien > 0)) return { err: 'Số tiền phải lớn hơn 0' }
   const ngay = String(b.ngay || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return { err: 'Ngày dạng YYYY-MM-DD' }
   const ks = await soDaKhoa(env, tid, ngay); if (ks) return { err: ks, status: 409 }
-  // Mảng chịu khoản thu chi (KQKD từng mảng): 'chung' = toàn công ty; không gửi → mảng đang mở (trừ khi nganh_id: null)
+  // Hạng mục chịu khoản thu chi (KQKD từng hạng mục): 'chung' = toàn công ty; không gửi → hạng mục đang mở (trừ khi nganh_id: null)
   const mang = b.mang === 'chung' || b.nganh_id === null ? null : NGANH[b.mang] ? b.mang : ctx.ng
   if (!(await one(env, 'SELECT 1 FROM sx_quy WHERE tenant_id=? AND id=? AND deleted=0', tid, String(b.quy_id || '')))) return { err: 'Chọn quỹ', status: 400 }
   const chk = async (tb, v) => !v || !!(await one(env, `SELECT 1 FROM ${tb} WHERE tenant_id=? AND id=? AND deleted=0`, tid, String(v)))
@@ -28,7 +28,7 @@ export async function ghiThuChi(env, ctx, b) {
   return { item: await one(env, 'SELECT * FROM sx_thu_chi WHERE id=?', nid) }
 }
 // Dòng sổ công nợ: ps = phát sinh (xuất hàng / nhập hàng), tt = thanh toán (thu khách / chi NCC).
-/** Công nợ theo từng dòng; pv = phạm vi mảng (null = mọi mảng): mỗi mảng tự theo dõi phát sinh + thu/trả của mình. */
+/** Công nợ theo từng dòng; pv = phạm vi hạng mục (null = mọi hạng mục): mỗi hạng mục tự theo dõi phát sinh + thu/trả của mình. */
 export async function congNoDong(env, tid, loai, id, pv = null) {
   const f = (id ? ' AND x=?' : '') + (pv ? ` AND ng IN (${pv.map(() => '?').join(',')})` : ''), a = [...(id ? [id] : []), ...(pv || [])]
   const ps = loai === 'ncc'

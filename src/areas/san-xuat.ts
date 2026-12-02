@@ -1,4 +1,4 @@
-// TẦNG MẢNG — sản xuất (rọ đá ở dự án này). Khách, NCC, thu chi, nhân sự ở tầng chung (nhan-su.ts, tai-chinh.ts). Sắp theo luồng.
+// TẦNG HẠNG MỤC — sản xuất (rọ đá ở dự án này). Khách, NCC, thu chi, nhân sự ở tầng chung (nhan-su.ts, tai-chinh.ts). Sắp theo luồng.
 import { CalendarRange, ClipboardList, Cog, FileText, Handshake, Package, Recycle, ShieldCheck, Warehouse, Workflow } from 'lucide-react'
 import type { AreaModule } from './types'
 

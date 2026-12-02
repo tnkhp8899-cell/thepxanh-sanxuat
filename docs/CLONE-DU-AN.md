@@ -31,4 +31,12 @@ Thêm remote git riêng cho dự án mới; sửa `trienKhai` (ssh, thuMucWeb, c
 
 ## Lưu ý
 - Không đổi `muoiMatKhau` sau khi đã có người dùng (sẽ không đăng nhập được).
-- Dữ liệu tách theo `tenant_id` và `nganh_id`; một dự án có thể bật nhiều ngành (`nganhBat`) — mỗi ngành một mục lớn.
+- Dữ liệu tách theo `tenant_id` (= **công ty**) và `nganh_id` (= **hạng mục kinh doanh**). Một dự án chạy nhiều công ty (Cài đặt chung › Các công ty) — không cần clone khi chỉ thêm công ty cho cùng chủ; clone khi là chủ khác / máy chủ khác.
+
+## 4. Thêm hạng mục kinh doanh mới (không sửa lõi)
+1. Chép `shared/nganh/sale.js` (buôn bán) hoặc `ro-da.js` (sản xuất) → `shared/nganh/<id>.js`; đổi `id`, `ten`, `kieu`, thuộc tính vật tư/quy cách nếu có.
+2. Thêm vào `GOI` trong `shared/nganh/index.js`; `npm run check`.
+3. Trên app: Cài đặt chung › Hạng mục kinh doanh → bật ở công ty cần, nhập % phân bổ chi phí chung; gán nhân viên vào hạng mục chính.
+
+## 5. Thêm module mới (không sửa lõi)
+Khai báo ở 3 registry: `shared/mo-dun.js` (quyền) · `server/mo-dun/index.js` (bảng, API, thẻ tổng quan, dòng KQKD) · `src/modules/registry.ts` (menu + trang); migration mới chỉ thêm bảng/cột. Chi tiết: `docs/MAP.md` › "Thêm module mới". Không thêm module trùng chức năng đã có.

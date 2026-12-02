@@ -1,5 +1,5 @@
 // Kết quả kinh doanh (theo LAI_LO Excel xưởng), quản lý đầu tư, giá vốn lô nhập khẩu — hàm thuần, dùng chung máy chủ + test.
-/** Hạng mục thu chi → nhóm lãi lỗ. 'khong' = tiền vào/ra nhưng không phải doanh thu/chi phí (thu khách, trả NCC, lương đã tính theo bảng lương, vốn, vay, mua tài sản). */
+/** Khoản mục thu chi → nhóm lãi lỗ. 'khong' = tiền vào/ra nhưng không phải doanh thu/chi phí (thu khách, trả NCC, lương đã tính theo bảng lương, vốn, vay, mua tài sản). */
 export const HANG_MUC = {
   thu: [['thu-khach', 'Thu tiền khách', 'khong'], ['thu-khac', 'Thu nhập khác', 'thu-khac'], ['thu-von-vay', 'Thu vốn góp / vay', 'khong']],
   chi: [['chi-ncc', 'Trả NCC', 'khong'], ['chi-vat-tu', 'Vật tư phục vụ SX', 'sx-khac'], ['chi-sx-khac', 'CP sản xuất khác (sửa máy, tem, dầu…)', 'sx-khac'], ['chi-dien', 'Điện sản xuất', 'luong-dien'],
@@ -60,13 +60,11 @@ export function giaVonLo(lo, dong, chiPhi) {
 }
 /** Màu thẻ chỉ số: giá trị so ngưỡng (cao là xấu nếu xauKhiCao). */
 export const mauNguong = (v, vang, do_, xauKhiCao = true) => (xauKhiCao ? (v >= do_ ? 'do' : v >= vang ? 'vang' : 'xanh') : (v <= do_ ? 'do' : v <= vang ? 'vang' : 'xanh'))
-/** Cấu hình mảng (Cài đặt chung › Mảng & chia lãi): phanBo = % chi phí chung chia cho từng mảng; gopVon = tỷ lệ góp vốn từng mảng. */
-export const CAU_HINH_MANG = { phanBo: {}, gopVon: { 'ro-da': [{ ten: 'Chủ công ty', pct: 0 }, { ten: 'Đối tác', pct: 0 }] } }
-/** Chia phần lỗ/lãi của nhóm chung (lnttChung) cho các mảng theo %: trả { mảng: chi phí phân bổ (dương = chi phí) } + phần còn lại chưa phân bổ. */
+/** Cấu hình hạng mục kinh doanh (Cài đặt chung › Hạng mục kinh doanh): phanBo = % chi phí chung chia cho từng hạng mục. */
+export const CAU_HINH_MANG = { phanBo: {} }
+/** Chia phần lỗ/lãi của nhóm chung (lnttChung) cho các hạng mục theo %: trả { hạng mục: chi phí phân bổ (dương = chi phí) } + phần còn lại chưa phân bổ. */
 export function phanBoChung(lnttChung, phanBo = {}) {
   const out = {}; let da = 0
   for (const [k, p] of Object.entries(phanBo || {})) { const pct = Math.max(0, Number(p) || 0); if (!pct) continue; out[k] = Math.round(-lnttChung * pct / 100); da += pct }
   return { theoMang: out, conLaiPct: Math.max(0, 100 - da) }
 }
-/** Chia lợi nhuận sau thuế của mảng theo tỷ lệ góp vốn [{ten, pct}]. */
-export const chiaLai = (ln, gop = []) => (gop || []).map((g) => ({ ten: String(g.ten || ''), pct: Number(g.pct) || 0, so_tien: Math.round((Number(ln) || 0) * (Number(g.pct) || 0) / 100) }))

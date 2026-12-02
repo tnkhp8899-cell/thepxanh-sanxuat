@@ -1,4 +1,4 @@
-// Mảng Nhập khẩu: lô hàng (ngoại tệ × tỷ giá) + chi phí nhập phân bổ → giá vốn từng mặt hàng; "Về kho" lập phiếu nhập thành phẩm có giá vốn.
+// Hạng mục Nhập khẩu: lô hàng (ngoại tệ × tỷ giá) + chi phí nhập phân bổ → giá vốn từng mặt hàng; "Về kho" lập phiếu nhập thành phẩm có giá vốn.
 import { useState } from 'react'
 import { PackageCheck } from 'lucide-react'
 import { DataTable, Toolbar } from '../../ui/ops'

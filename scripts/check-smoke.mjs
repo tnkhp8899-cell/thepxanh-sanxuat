@@ -5,5 +5,5 @@ if (!process.env.SMOKE_PASSWORD) { console.log('BỎ QUA api-smoke (chưa đặt
 const ok = await fetch(`http://127.0.0.1:${DU_AN.cong.apiDev}${prefix()}/api/health`).then(() => true, () => false)
 if (!ok) { console.log('BỎ QUA api-smoke (API cục bộ chưa chạy: npm run api:local)'); process.exit(0) }
 let st = 0
-for (const f of ['./api-smoke.mjs', './api-smoke-3.mjs', './api-smoke-mang.mjs']) st = st || (spawnSync(process.execPath, [new URL(f, import.meta.url).pathname], { stdio: 'inherit' }).status ?? 1)
+for (const f of ['./api-smoke.mjs', './api-smoke-3.mjs', './api-smoke-mang.mjs', './api-smoke-cong-ty.mjs']) st = st || (spawnSync(process.execPath, [new URL(f, import.meta.url).pathname], { stdio: 'inherit' }).status ?? 1)
 process.exit(st)

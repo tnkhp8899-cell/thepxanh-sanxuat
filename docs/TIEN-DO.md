@@ -9,13 +9,13 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
 - Sau **mỗi** commit: push cả 2 remote. Trước push: kiểm không có `.env`, `*.sqlite`, mật khẩu thô, khoá. Không ghi đè commit của agent khác (vd `e61210b`).
 
 ## Giai đoạn hiện tại
-**Đợt 3 — lương, ứng, KQKD theo MẢNG, đầu tư, nhập khẩu, phân quyền chi tiết** (3/12/2026). Thứ tự anh Phong duyệt: 2 → 3 → giám sát → Hồ sơ pháp lý → Thuế → Kanban/QR/andon/OEE → đợt cuối (6 mục); deploy + báo sau mỗi đợt.
+**Sửa gấp A/B/C — bỏ chia lãi, hạng mục chính của NV, ĐA CÔNG TY + lõi mở rộng bằng registry** (3/12/2026). Thứ tự anh Phong duyệt: 2 → 3 → giám sát → Hồ sơ pháp lý → Thuế → Kanban/QR/andon/OEE → đợt cuối (6 mục); deploy + báo sau mỗi đợt.
 
 ## Đã xong
 - Khung app, API `/api/sx/*`, admin seed dạng hash, logo Thép Xanh (2/12).
 - **Đợt 1** (deploy 3/12 00:05): đầu vào → đầu ra nối API thật, NCC + thu chi + công nợ, lõi đa ngành `shared/nganh/`, `project.config.json` + clone, PBKDF2 100k, `npm run check`.
 - **Đợt 2** (3/12):
-  - Hai tầng: TẦNG CHUNG (Nhân sự; Đối tác & tài chính: khách, NCC, thu chi, danh mục mã hàng, tham số) + TẦNG MẢNG (Sản Xuất Rọ Đá; Nhập khẩu/Sale chưa bật).
+  - Hai tầng: TẦNG CHUNG (Nhân sự; Đối tác & tài chính: khách, NCC, thu chi, danh mục mã hàng, tham số) + TẦNG HẠNG MỤC (Sản Xuất Rọ Đá; Nhập khẩu/Sale chưa bật).
   - Menu bên dạng **accordion** (`src/apps/owner/SideNav.tsx`): bấm mở/thu, nhớ trạng thái (localStorage), tự mở nhóm đang xem, dùng cả trên điện thoại.
   - Migration 0005: nhân viên (bộ phận, mảng, kiểu lương sx/cố định/sale), ca, xưởng, giao việc, chấm công, đơn giá SL, khoản lương, ứng tiền, bảng lương, kỳ lương, cấu hình, đầu tư (bảng sẵn cho đợt 3).
   - Trang: Hồ sơ nhân viên (+ tạo tài khoản app theo SĐT), Giao việc, Chấm công, Ca/xưởng/đơn giá/cấu hình lương (nút “Đặt vị trí hiện tại làm xưởng”), Khách hàng, Danh mục mã hàng chung, Tham số & hoá đơn.
@@ -26,24 +26,32 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
   - `npm run check`: tsc + 18 test logic (có ví dụ Excel VD01/VD03) + 47 bước api-smoke + build.
 
 - **Đợt 3 đã deploy** 3/12 01:25 (Asia/Saigon), `vk-deploy thepxanh` commit `0413846`: health 200, migration 0008 áp trên VPS, API chặn khi chưa đăng nhập (401). Sao lưu DB trước: `/var/backups/thepxanh-sx/db-20261202-1825-truoc-dot3.sqlite`; bản live cũ: `/var/backups/vk-deploy/thepxanh/20261203-012550-3764dfe.tar.gz`. Hoàn tác: `vk-deploy rollback thepxanh`.
-  - **MẢNG (business unit)**: Rọ đá (làm chung đối tác) / Nhập khẩu (riêng) / Sale; NV (tỷ lệ chia công/lương), thu chi, quỹ, kho, đơn, công nợ, đầu tư gắn mảng; dữ liệu cũ gán Rọ đá (migration 0008). Máy chủ lọc theo mảng ở mọi API (`server/pham-vi.js`); chi phí chung phân bổ theo % (Cài đặt chung › Mảng & chia lãi); vai trò **Đối tác** chỉ xem báo cáo Rọ đá + chia lãi theo tỷ lệ góp vốn (tỷ lệ để trống chờ anh nhập).
-  - **Phân quyền chi tiết**: trang Phân quyền (chỉ chủ), 7 vai trò mẫu + tự tạo, ma trận mục × Xem/Thêm/Sửa/Xoá/Duyệt, quyền đặc biệt (xem lương, xem giá vốn, sửa NV bán trên đơn, khoá sổ, xem chia lãi), phạm vi mảng theo vai trò/người; menu ẩn mục không quyền, máy chủ chặn mọi API, ẩn cột lương/giá vốn.
+  - **Hạng mục kinh doanh** (trước gọi "mảng"): Rọ đá / Nhập khẩu / Sale; NV, thu chi, quỹ, kho, đơn, công nợ, đầu tư gắn hạng mục; dữ liệu cũ gán Rọ đá (migration 0008). Máy chủ lọc theo hạng mục ở mọi API (`server/pham-vi.js`); chi phí chung phân bổ theo %.
+  - **Phân quyền chi tiết**: trang Phân quyền (chỉ chủ), 7 vai trò mẫu + tự tạo, ma trận mục × Xem/Thêm/Sửa/Xoá/Duyệt, quyền đặc biệt (xem lương, xem giá vốn, sửa NV bán trên đơn, khoá sổ), phạm vi hạng mục theo vai trò/người; menu ẩn mục không quyền, máy chủ chặn mọi API, ẩn cột lương/giá vốn.
   - **Tài khoản**: nhập hàng loạt (dán từ Excel; mật khẩu ban đầu ngẫu nhiên sinh ngay trên máy của chủ, chỉ hiện 1 lần, không lưu), bắt đổi mật khẩu lần đầu, chủ đặt lại mật khẩu.
-  - **Lương** (tạm tính, thưởng/phạt, CHỐT → bảng lương + phiếu chi lương, mở lại), **ứng tiền** (duyệt → chi → trừ lương), **khoá sổ tháng** (chủ, Giám đốc, Kế toán), **KQKD** toàn công ty + từng mảng (số thật, thiếu = 0), **đầu tư** (khấu hao, ROI, % thu hồi, hoàn vốn, xanh/vàng/đỏ), **lô nhập khẩu** (giá vốn lô → nhập kho TP), sổ gia công đầy đủ (thiếu/dư, chặn trả vượt).
+  - **Lương** (tạm tính, thưởng/phạt, CHỐT → bảng lương + phiếu chi lương, mở lại), **ứng tiền** (duyệt → chi → trừ lương), **khoá sổ tháng** (chủ, Giám đốc, Kế toán), **KQKD** toàn công ty + từng hạng mục (số thật, thiếu = 0), **đầu tư** (khấu hao, ROI, % thu hồi, hoàn vốn, xanh/vàng/đỏ), **lô nhập khẩu** (giá vốn lô → nhập kho TP), sổ gia công đầy đủ (thiếu/dư, chặn trả vượt).
   - Trang chủ mọi nhóm: thẻ chỉ số thật xanh/vàng/đỏ + nút danh sách gọn; Tổng quan bỏ dữ liệu mẫu. Menu theo thứ tự anh Phong, accordion một nhóm. Thông báo trong app từ thẻ chỉ số (`/sx/thong-bao`). Tắt AI.
   - Sao lưu CSDL VPS hằng ngày 02:00, giữ 14 bản (`scripts/vps/`, timer đang chạy).
   - Kiểm thử: 23 test logic + 114 bước API (api-smoke, api-smoke-3, api-smoke-mang). Ảnh: `docs/screens/30-…44-*.png`.
 
+- **Sửa gấp A/B/C + lõi mở rộng** (3/12, anh Phong t51u/t53u/t54u):
+  - (A) BỎ góp vốn, chia lãi, vai trò Đối tác, quyền "xem chia lãi" (Rọ đá không làm chung). "Mảng & chia lãi" → **Hạng mục kinh doanh** (bật/tắt hạng mục theo công ty + % phân bổ chi phí chung). Giữ lãi lỗ từng hạng mục. Loại thu chi đổi tên **khoản mục** cho khỏi lẫn. Vai trò mẫu Đối tác đã gán người → đổi thành vai trò thường "Xem báo cáo Rọ đá" (không nâng quyền), chưa gán → xoá.
+  - (B) Nhân viên bắt buộc **hạng mục chính** (mặc định hạng mục đang xem), lương tính thẳng vào đó; nhiều hạng mục nhập tỷ lệ.
+  - (C) **Đa công ty** (migration 0009, chỉ thêm cột/bảng): công ty = `tenants` cùng `nhom_id`; dữ liệu hiện có = công ty **Thép Xanh**. Mỗi công ty sổ sách riêng (lọc `tenant_id` ở mọi API, lấy từ phiên). Bộ chọn công ty trên header (đổi = phiên mới). Chủ: Tổng quan **hợp nhất** (DT, lãi gộp, LNST, tồn quỹ, phải thu, NV từng công ty → mở từng hạng mục → "Mở" vào công ty). Cài đặt chung › **Các công ty**: thêm/sửa/ẩn, MST/địa chỉ để trống chờ anh nhập (logo ở Thông tin công ty từng công ty); người làm nhiều công ty (quyền + hạng mục theo từng công ty; gỡ → mất phiên ngay).
+  - **Lõi mở rộng**: hạng mục mới = gói `shared/nganh/<id>.js` + `GOI`; module mới = 3 registry (`shared/mo-dun.js`, `server/mo-dun/index.js`, `src/modules/registry.ts`) → menu, quyền, thẻ tổng quan, KQKD tự nhận; quy trình ở `docs/MAP.md` + `docs/CLONE-DU-AN.md`, AGENTS mục 10–11.
+  - Kiểm thử: 23 test logic + 149 bước API (thêm `api-smoke-cong-ty.mjs`: tách sổ 2 công ty, chặn đổi sang công ty không phải thành viên, gỡ thành viên mất quyền, ẩn công ty, hợp nhất, bật/tắt hạng mục). Ảnh `docs/screens/36,37,45–48-*.png`.
+
 ## Đang làm
-- Chờ anh Phong xem đợt 3 + nhập tỷ lệ góp vốn / % phân bổ; tiếp theo: đợt giám sát.
+- Deploy A/B/C rồi báo anh Phong; tiếp theo: **đợt Sale mọi mặt hàng** (đề xuất làm trước giám sát) → đợt giám sát (bản nháp ở `/workspace/thepxanh-wip-giam-sat/`, migration đổi số thành 0010+).
 
 ## Việc tiếp theo
+- **Sale bán mọi mặt hàng** (anh Phong 3/12 01:39) — KHÔNG tạo module mới, mở rộng `danh-muc-hang` + `don-hang` + Sale: `sx_san_pham` thêm `nguon` (tự SX / nhập khẩu / mua về bán lại), `gia_von` (hàng mua), `thuoc_tinh` JSON; bảng nhóm hàng + đơn vị tính tự thêm (cấu hình), thuộc tính tuỳ chọn theo nhóm; giá bán ≠ giá vốn; đơn trộn nhiều loại (đã có `don-hang-dong`); nhập hàng mua bán lại qua phiếu nhập TP có giá vốn + NCC; lãi gộp theo mặt hàng / nhóm / hạng mục / công ty (báo cáo + thẻ KQKD).
 - **Đợt giám sát:** màn chỉ huy 6–8 chỉ số; cảnh báo trong app (Zalo sau); duyệt NHIỀU CẤP (chi tiền, ứng, giảm giá, xuất kho vượt) trên `sx_duyet` (cột `cap`, `cap_can`, `lich_su` JSON, `trang_thai`) + cột `duyet` của chứng từ; màn xem nhật ký `sx_nhat_ky` (không xoá/sửa được — trigger); dây thực tế vs định mức theo lệnh (lệch → đỏ); 113 cảnh báo nhập liệu Excel.
 - **Hồ sơ pháp lý & an toàn** (sau giám sát, gần đợt thuế) — KHÔNG trùng mục: kiểm định thiết bị → Máy móc; BHXH/BHYT/BHTN, HĐLĐ (hạn, báo tăng/giảm), khám sức khoẻ, huấn luyện/thẻ an toàn → hồ sơ NV; điện (chỉ số tháng, chi phí theo SL, nối đất) → Chi phí/Định mức; cấp phát BHLĐ, sổ tai nạn → Kho/Nhân sự. Module Hồ sơ pháp lý chỉ: PCCC (phương án, đội, bình, diễn tập), giấy tờ công ty, môi trường + trang tổng hợp hạn (chỉ đọc) gom mọi module. Danh mục nhóm cấu hình được; file đính kèm lưu VPS; ngày cấp/hết hạn, người phụ trách, nhắc trước 30 ngày qua thông báo.
 - **Đợt Thuế** (sau giám sát): (1) xuất file bán ra / mua vào / lương cho phần mềm kế toán – hoá đơn (MISA / Fast / khác, cấu hình); (2) VAT tạm tính tháng/quý = ra − vào; (3) TNCN + BHXH theo cấu hình lương. KHÔNG làm tờ khai thuế.
 - **Đợt Kanban/QR/andon/OEE:** Kanban lệnh, QR lệnh + cuộn dây, andon, OEE (giờ làm/dừng/lý do) + lỗi QC, tồn tối thiểu nhắc mua.
 - **Đợt cuối (6 mục):** (1) báo giá/hợp đồng PDF → chuyển thành đơn; (2) xe giao hàng: chuyến, cước, xăng tính vào đơn (tự viết, không dùng dữ liệu app xe); (3) tài sản & khấu hao nối Quản lý đầu tư; (4) hồ sơ/tài liệu theo đơn/khách (file trên VPS); (5) sao lưu/khôi phục — đã làm đợt 3; (6) ngân sách/mục tiêu tháng vs thực tế.
-- Ô nhập chờ anh điền (Cài đặt): đơn giá sản lượng, BHXH, giờ ca, toạ độ xưởng, hoá đơn điện tử, **% phân bổ chi phí chung, tỷ lệ góp vốn Rọ đá**.
+- Ô nhập chờ anh điền (Cài đặt): đơn giá sản lượng, BHXH, giờ ca, toạ độ xưởng, hoá đơn điện tử, **% phân bổ chi phí chung**, MST/địa chỉ/logo từng công ty.
 
 ## Deploy (từ đợt 2)
 - Cách chuẩn VPS: push Gitea → `ssh vps vk-deploy thepxanh --dry-run` → `ssh vps vk-deploy thepxanh`; hoàn tác `ssh vps vk-deploy rollback thepxanh`. Đọc `/workspace/VPS-HUONG-DAN-CHUNG.md`, `ssh vps cat /root/HE-THONG.md`.
@@ -52,8 +60,8 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
 
 ## Quyết định của anh Phong
 - Live `vkwebapp.com/thepxanh`; VPS API cổng 3821, dữ liệu `/var/lib/thepxanh-sx`; deploy bằng `vk-deploy` (không đụng dữ liệu, có rollback). Bí mật ở `/etc/thepxanh-sx/*.env` chmod 600.
-- Hai tầng: chung (nhân sự, khách, NCC, thu chi, danh mục, KQKD, đầu tư) + mảng (Rọ đá, Nhập khẩu, Sale). Chưa có thông tin thì làm ô nhập trong Cài đặt.
-- **Mảng = đơn vị kinh doanh** (3/12 01:03): Rọ đá chung đối tác, Nhập khẩu riêng; lãi lỗ, quyền, dữ liệu tách theo mảng; Đối tác chỉ xem Rọ đá + chia lãi. Không làm trùng mục (AGENTS.md mục 9).
+- Hai tầng: chung (nhân sự, khách, NCC, thu chi, danh mục, KQKD, đầu tư) + hạng mục (Rọ đá, Nhập khẩu, Sale). Chưa có thông tin thì làm ô nhập trong Cài đặt.
+- **Công ty → Hạng mục kinh doanh** (3/12 01:33): không góp vốn/chia lãi/đối tác; lãi lỗ, quyền, dữ liệu tách theo công ty rồi hạng mục; chủ xem hợp nhất. Lõi mở rộng bằng gói config + registry, migration chỉ thêm. Không làm trùng mục (AGENTS.md mục 9).
 - Mặc định chờ anh xác nhận (ô cấu hình): hoa hồng tính khi THU tiền, 26 ngày công chuẩn, quản đốc không xem lương, chỉ chủ/Giám đốc/Kế toán khoá sổ. Kho dây theo từng mã (đk + mạ), dây gia công sổ riêng từng khách × mã.
 - Excel xưởng là chuẩn công thức (khớp số khi chạy song song); dữ liệu riêng của khách không nạp lên live khi chưa chắc.
 - Menu: Tổng quan, Nhân sự, Tài chính, Thuế & hoá đơn, Sale, Nhập khẩu, Kho chung, Hồ sơ pháp lý, Sản Xuất Rọ Đá, Cài đặt chung (cuối); accordion một nhóm.

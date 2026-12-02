@@ -67,7 +67,7 @@ export async function nsRoute(req, env, ctx, m, name, id, body, url, J, E) {
   }
   if (name === 'luong-tam-tinh' && m === 'GET') {
     const th = url.searchParams.get('thang') || gioVN().thang; if (!/^\d{4}-\d{2}$/.test(th)) return E(req, 'Tháng dạng YYYY-MM')
-    const [fp, ap] = sqlQuaNv(ctx.pv, 'id')   // chỉ NV thuộc mảng người xem quản lý
+    const [fp, ap] = sqlQuaNv(ctx.pv, 'id')   // chỉ NV thuộc hạng mục người xem quản lý
     const cfg = await docCauHinh(env, tid), nvs = await all(env, `SELECT * FROM sx_nhan_vien WHERE tenant_id=? AND deleted=0 AND active=1${fp} ORDER BY ma`, tid, ...ap)
     const items = []; for (const nv of nvs) items.push({ nhan_vien_id: nv.id, ma: nv.ma, ten: nv.ten, bo_phan: nv.bo_phan, ...(await luongThang(env, tid, nv, th, cfg)), dong_sl: undefined })
     return J(req, { thang: th, items, ky: await one(env, 'SELECT * FROM sx_ky_luong WHERE tenant_id=? AND thang=?', tid, th) })

@@ -131,6 +131,11 @@ async function adopt(res: AuthRes, phone: string): Promise<{ user: User; moved: 
 /** Tên đăng nhập (vd tài khoản quản trị "admin") – dùng thay cho số điện thoại. */
 export const isUsername = (v: string) => /^[a-z][a-z0-9_.-]{2,31}$/i.test(String(v || '').trim())
 export const loginOk = (v: string) => isUsername(v) || phoneOk(v)
+/** Đa công ty: nhận phiên mới của công ty vừa chọn (server/cong-ty.js) – bộ nhớ đệm công ty cũ được dọn như khi đổi tài khoản. */
+export async function adoptSession(res: AuthRes): Promise<User> {
+  const u = currentUser(), ph = u?.phone ? (isUsername(u.phone) ? u.phone : normPhone(u.phone)) : ''
+  return (await adopt(res, ph)).user
+}
 export async function login(phone: string, password: string, as?: 'owner' | 'staff'): Promise<User> {
   const ph = isUsername(phone) ? phone.trim().toLowerCase() : normPhone(phone)
   const res = await call<AuthRes>('POST', '/login', { phone: ph, key: await clientKey(ph, password), as })

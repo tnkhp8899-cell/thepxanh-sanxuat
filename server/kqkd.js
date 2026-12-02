@@ -1,8 +1,9 @@
-// Kết quả kinh doanh tháng: toàn công ty + từng mảng (theo LAI_LO Excel), quản lý đầu tư (khấu hao, ROI, hoàn vốn).
+// Kết quả kinh doanh tháng: toàn công ty + từng hạng mục (theo LAI_LO Excel), quản lý đầu tư (khấu hao, ROI, hoàn vốn).
 // Số thật từ phiếu kho TP, sản lượng, thu chi, bảng lương đã chốt, hạng mục đầu tư. Không có dữ liệu → 0.
-import { tinhKqkd, congKqkd, NHOM_HM, khauHaoThang, danhGiaDauTu, phanBoChung, chiaLai } from '../shared/kqkd.js'
+import { tinhKqkd, congKqkd, NHOM_HM, khauHaoThang, danhGiaDauTu, phanBoChung } from '../shared/kqkd.js'
 import { tyLeMang } from '../shared/quyen.js'
-import { NGANH, MAC_DINH } from '../shared/nganh/index.js'
+import { NGANH, MAC_DINH, hangMucBat } from '../shared/nganh/index.js'
+import { moDunKqkd } from './mo-dun/index.js'
 import { all } from './db.js'
 import { docCauHinh } from './nhan-su.js'
 
@@ -13,7 +14,7 @@ export const T_KQ = {
 const MANG = [...Object.keys(NGANH), 'chung']
 const cuoi = (th) => th + '-31'
 
-/** Đầu vào KQKD theo từng mảng cho tháng th. */
+/** Đầu vào KQKD theo từng hạng mục cho tháng th. */
 async function dauVao(env, tid, th) {
   const x = Object.fromEntries(MANG.map((k) => [k, { dt_ban: 0, dt_gc: 0, gia_von: 0, dm_luong_dien: 0, dm_khac: 0, luong_sx: 0, luong_ban: 0, luong_ql: 0, chi: {}, thu_khac: 0, khau_hao: 0 }]))
   const B = (ng) => x[ng && x[ng] ? ng : 'chung']
@@ -37,7 +38,9 @@ async function dauVao(env, tid, th) {
     const n = NHOM_HM[r.hang_muc], b = B(r.nganh_id); if (!n || n === 'khong') continue
     if (n === 'thu-khac') b.thu_khac += r.v; else b.chi[n] = (b.chi[n] || 0) + r.v
   }
-  // Lương: bảng lương đã chốt (dồn tích), chia theo mảng của từng người theo tỷ lệ (["a","b"] chia đều, {"a":60,"b":40} theo %)
+  // Module cắm thêm (server/mo-dun) tự góp dòng KQKD
+  for (const d of await moDunKqkd(env, tid, th)) { const b = B(d.mang), v = Number(d.so_tien) || 0; if (String(d.dong).startsWith('chi:')) { const n = d.dong.slice(4); b.chi[n] = (b.chi[n] || 0) + v } else if (d.dong in b) b[d.dong] += v }
+  // Lương: bảng lương đã chốt (dồn tích), chia theo hạng mục của từng người theo tỷ lệ (["a","b"] chia đều, {"a":60,"b":40} theo %)
   const ghi = [], ky = (await all(env, 'SELECT trang_thai FROM sx_ky_luong WHERE tenant_id=? AND thang=?', tid, th))[0]
   if (ky?.trang_thai === 'chot') {
     for (const r of await all(env, 'SELECT b.kieu_luong, b.chi_tiet, n.mang FROM sx_bang_luong b JOIN sx_nhan_vien n ON n.id=b.nhan_vien_id WHERE b.tenant_id=? AND b.thang=? AND b.deleted=0', tid, th)) {
@@ -54,10 +57,10 @@ async function dauVao(env, tid, th) {
   return { x, ghi }
 }
 /**
- * KQKD tháng. Chi phí chung (mảng 'chung': văn phòng, điện, xe…) phân bổ cho từng mảng theo % Cài đặt › Mảng & chia lãi.
- * pv = phạm vi mảng người xem (null = chủ, thấy cả công ty); xemChia = được xem chia lãi theo vốn góp.
+ * KQKD tháng của 1 công ty (tid). Chi phí chung ('chung': văn phòng, điện, xe…) phân bổ cho từng hạng mục theo % Cài đặt › Hạng mục kinh doanh.
+ * pv = phạm vi hạng mục người xem (null = chủ, thấy cả công ty).
  */
-export async function kqkdThang(env, tid, th, pv = null, xemChia = true) {
+export async function kqkdThang(env, tid, th, pv = null) {
   const { x, ghi } = await dauVao(env, tid, th), cfg = await docCauHinh(env, tid), thue = cfg['tham-so'].thueTndn ?? 20
   const { theoMang, conLaiPct } = phanBoChung(tinhKqkd(x.chung, 0).lntt, cfg.mang.phanBo)
   let daPb = 0; for (const k of Object.keys(NGANH)) { x[k].cp_chung_pb = theoMang[k] || 0; daPb += x[k].cp_chung_pb }
@@ -66,13 +69,12 @@ export async function kqkdThang(env, tid, th, pv = null, xemChia = true) {
   for (const v of Object.values(x)) for (const [k, n] of Object.entries(v)) { if (k === 'chi') { for (const [a, b] of Object.entries(n)) tong.chi[a] = (tong.chi[a] || 0) + b } else tong[k] = (tong[k] || 0) + n }
   const ten = (k) => (k === 'chung' ? `Chung toàn công ty (còn ${conLaiPct}% chưa phân bổ)` : NGANH[k].ten)
   let mang = MANG.map((k) => ({ id: k, ten: ten(k), ...tinhKqkd(x[k], k === 'chung' ? 0 : thue) }))
+  const bat = new Set([...hangMucBat(cfg.mang).map((h) => h.id), 'chung'])   // hạng mục tắt ở công ty này: ẩn nếu không có số liệu
+  mang = mang.filter((r) => bat.has(r.id) || r.dt || r.lntt || r.lai_gop)
   let cong_ty = tinhKqkd(tong, thue)
-  const ghiChu = [...ghi, `Thuế TNDN tạm tính ${thue}% (toàn công ty tính trên tổng; từng mảng tính riêng để xem lãi mảng – chưa bù lỗ luỹ kế).`]
-  if (pv) { mang = mang.filter((r) => pv.includes(r.id)); cong_ty = congKqkd(mang); ghiChu.push('Bạn chỉ xem được mảng: ' + mang.map((r) => r.ten).join(', ') + '.') }
-  const chia_lai = xemChia ? Object.entries(cfg.mang.gopVon || {}).filter(([k]) => NGANH[k] && (!pv || pv.includes(k))).map(([k, g]) => {
-    const r = mang.find((z) => z.id === k); return { mang: k, ten: NGANH[k].ten, lnst: r?.lnst || 0, ds: chiaLai(r?.lnst || 0, g), chua_nhap: !(g || []).some((z) => Number(z.pct) > 0) }
-  }) : []
-  return { thang: th, cong_ty, mang, chia_lai, phan_bo: { ...theoMang, con_lai_pct: conLaiPct }, ghi_chu: ghiChu }
+  const ghiChu = [...ghi, `Thuế TNDN tạm tính ${thue}% (toàn công ty tính trên tổng; từng hạng mục tính riêng để xem lãi hạng mục – chưa bù lỗ luỹ kế).`]
+  if (pv) { mang = mang.filter((r) => pv.includes(r.id)); cong_ty = congKqkd(mang); ghiChu.push('Bạn chỉ xem được hạng mục: ' + mang.map((r) => r.ten).join(', ') + '.') }
+  return { thang: th, cong_ty, mang, phan_bo: { ...theoMang, con_lai_pct: conLaiPct }, ghi_chu: ghiChu }
 }
 /** Đầu tư: lợi nhuận trước khấu hao từng tháng = (doanh thu − chi phí ghi tay) + (thu − chi gắn hạng mục, trừ chính khoản mua). */
 export async function dauTuTongHop(env, tid, th, pv = null) {

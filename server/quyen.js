@@ -2,6 +2,7 @@
 // Ma trận + vai trò mẫu: ../shared/quyen.js. Trang quản lý: /api/sx/phan-quyen (chỉ chủ).
 import { MUC, DAC_BIET, HANH_DONG, VAI_TRO_MAU, MAU_THEO_ROLE, CO_SO, chuanHoaQuyen, coQuyen, coDacBiet, phamVi } from '../shared/quyen.js'
 import { NGANH } from '../shared/nganh/index.js'
+import { BANG_THEM } from './mo-dun/index.js'
 import { rid, one, all, str } from './db.js'
 import { nhatKy } from './audit.js'
 
@@ -38,10 +39,10 @@ export async function napQuyen(env, me) {
   const q = v ? chuanHoaQuyen(JSON.parse(v.quyen || '{}')) : { m: {}, d: [] }
   return { ...q, mang: mangHopLe(me.mang) || mangHopLe(v?.mang), vai_tro: v ? { id: v.id, ma: v.ma, ten: v.ten } : null }
 }
-/** JSON ["ro-da",…] → danh sách mảng hợp lệ (null nếu trống = mọi mảng). */
+/** JSON ["ro-da",…] → danh sách hạng mục hợp lệ (null nếu trống = mọi hạng mục). */
 export const mangHopLe = (v) => { try { const a = typeof v === 'string' ? JSON.parse(v) : v; const r = Array.isArray(a) ? a.filter((x) => NGANH[x]) : []; return r.length ? r : null } catch { return null } }
 export { phamVi }
-/** Điều kiện SQL lọc nhân viên (bí danh a) thuộc phạm vi mảng: cột mang dạng mảng hoặc object tỷ lệ. */
+/** Điều kiện SQL lọc nhân viên (bí danh a) thuộc phạm vi hạng mục: cột mang dạng hạng mục hoặc object tỷ lệ. */
 export const sqlNvMang = (pv, a = 'n') => [`EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(${a}.mang) THEN ${a}.mang ELSE '[]' END) j WHERE (CASE json_type(${a}.mang) WHEN 'object' THEN j.key ELSE j.value END) IN (${pv.map(() => '?').join(',')}))`, pv]
 /** null = được phép; chuỗi = lý do chặn (403). */
 export function kiemQuyen(q, m, name, id, act, body) {
@@ -50,7 +51,7 @@ export function kiemQuyen(q, m, name, id, act, body) {
   if (name === 'cau-hinh' && m !== 'GET' && ['thong-bao', 'mang'].includes(body?.k)) return 'Chỉ chủ công ty sửa cấu hình này'
   if (name === 'cau-hinh') return m === 'GET' ? null : coQuyen(q, ['luong', 'ca'].includes(body?.k) ? 'cai-dat-ns' : 'tham-so', 's') ? null : 'Bạn không có quyền sửa cấu hình'
   if ((name === 'ky-luong' && m === 'POST') || (name === 'khoa-so' && m === 'POST')) return coDacBiet(q, 'khoa-so') ? null : 'Bạn không có quyền khoá sổ / chốt lương'
-  const mucs = BANG[name]; if (!mucs) return 'Bạn không có quyền'
+  const mucs = BANG[name] || BANG_THEM[name]; if (!mucs) return 'Bạn không có quyền'
   const hd = DUYET.has(String(act || '')) ? 'd' : HD[m] || 'x'
   if (hd === 'x' && DM_DOC.has(name) && Object.keys(q.m || {}).length) return null
   if (!mucs.some((mu) => coQuyen(q, mu, hd))) return `Bạn không có quyền ${TEN_HD[hd].toLowerCase()} – ${TEN_MUC[mucs[0]] || name}`
@@ -109,7 +110,7 @@ export async function phanQuyen(req, env, ctx, m, sub, vid, body, J, E) {
     const u = await one(env, 'SELECT * FROM users WHERE tenant_id=? AND id=?', tid, String(body.user_id || '')); if (!u) return E(req, 'Không tìm thấy tài khoản', 404)
     if (u.role === 'owner') return E(req, 'Tài khoản chủ luôn đủ quyền', 409)
     const v = await one(env, 'SELECT * FROM sx_vai_tro WHERE tenant_id=? AND id=? AND deleted=0', tid, String(body.vai_tro_id || '')); if (!v) return E(req, 'Không tìm thấy vai trò', 404)
-    const mg = mangHopLe(body.mang), mgS = mg ? JSON.stringify(mg) : null   // phạm vi mảng riêng của người này (trống = theo vai trò)
+    const mg = mangHopLe(body.mang), mgS = mg ? JSON.stringify(mg) : null   // phạm vi hạng mục riêng của người này (trống = theo vai trò)
     await env.DB.prepare('UPDATE users SET vai_tro_id=?, role=?, mang=?, updated_at=? WHERE id=?').bind(v.id, v.co_so, mgS, now, u.id).run()
     await nhatKy(env, ctx, 'gan-vai-tro', u.id, 'sua', { vai_tro_id: u.vai_tro_id, role: u.role, mang: u.mang }, { vai_tro_id: v.id, role: v.co_so, mang: mgS })
     return J(req, { ok: true })
