@@ -19,9 +19,11 @@ const cuoi = (th) => th + '-31'
  * Tự SX: giá vốn ĐM ÷ SL đạt (luỹ kế). Nhập khẩu + MUA VỀ BÁN LẠI: bình quân phiếu nhập kho không từ lệnh có giá vốn. Thiếu cả hai → giá vốn nhập tay ở danh mục.
  */
 export async function giaVonDv(env, tid, den) {
-  const gv = {}
-  for (const r of await all(env, 'SELECT l.san_pham_id AS sp, l.gia_cong AS gc, SUM(s.gia_von_dm) AS v, SUM(s.sl_dat) AS n FROM sx_san_luong s JOIN sx_lenh l ON l.id=s.lenh_id WHERE s.tenant_id=? AND s.deleted=0 AND s.ngay<=? AND l.san_pham_id IS NOT NULL GROUP BY l.san_pham_id, l.gia_cong', tid, den)) if (r.n) gv[r.sp + '|' + (r.gc ? 1 : 0)] = r.v / r.n
-  for (const r of await all(env, "SELECT san_pham_id AS sp, SUM(so_luong*gia_von) AS v, SUM(so_luong) AS n FROM sx_kho_tp_phieu WHERE tenant_id=? AND deleted=0 AND loai='nhap' AND lenh_id IS NULL AND gia_von IS NOT NULL AND ngay<=? GROUP BY san_pham_id", tid, den)) if (r.n) gv[r.sp + '|0'] = r.v / r.n
+  const gv = {}, v = {}, n = {}, cong = (k, a, b) => { v[k] = (v[k] || 0) + a; n[k] = (n[k] || 0) + b }
+  for (const r of await all(env, 'SELECT l.san_pham_id AS sp, l.gia_cong AS gc, SUM(s.gia_von_dm) AS v, SUM(s.sl_dat) AS n FROM sx_san_luong s JOIN sx_lenh l ON l.id=s.lenh_id WHERE s.tenant_id=? AND s.deleted=0 AND s.ngay<=? AND l.san_pham_id IS NOT NULL GROUP BY l.san_pham_id, l.gia_cong', tid, den)) cong(r.sp + '|' + (r.gc ? 1 : 0), r.v, r.n)
+  // Hàng vừa tự SX vừa mua về bán lại: giá vốn bình quân gộp cả hai nguồn (giá mua không đè giá thành SX)
+  for (const r of await all(env, "SELECT san_pham_id AS sp, SUM(so_luong*gia_von) AS v, SUM(so_luong) AS n FROM sx_kho_tp_phieu WHERE tenant_id=? AND deleted=0 AND loai='nhap' AND lenh_id IS NULL AND gia_von IS NOT NULL AND ngay<=? GROUP BY san_pham_id", tid, den)) cong(r.sp + '|0', r.v, r.n)
+  for (const k of Object.keys(n)) if (n[k]) gv[k] = v[k] / n[k]
   for (const r of await all(env, 'SELECT id, gia_von FROM sx_san_pham WHERE tenant_id=? AND deleted=0 AND gia_von IS NOT NULL AND gia_von>0', tid)) if (gv[r.id + '|0'] == null) gv[r.id + '|0'] = r.gia_von
   return gv
 }
@@ -30,14 +32,17 @@ async function dauVao(env, tid, th) {
   const x = Object.fromEntries(MANG.map((k) => [k, { dt_ban: 0, dt_gc: 0, gia_von: 0, dm_luong_dien: 0, dm_khac: 0, luong_sx: 0, luong_ban: 0, luong_ql: 0, chi: {}, thu_khac: 0, khau_hao: 0 }]))
   const B = (ng) => x[ng && x[ng] ? ng : 'chung']
   const gv = await giaVonDv(env, tid, cuoi(th))
-  for (const r of await all(env, "SELECT nganh_id, loai, san_pham_id, SUM(so_luong) AS n, SUM(ROUND(so_luong*COALESCE(don_gia,0))) AS dt FROM sx_kho_tp_phieu WHERE tenant_id=? AND deleted=0 AND loai IN ('xuat','tra-gc') AND substr(ngay,1,7)=? GROUP BY nganh_id, loai, san_pham_id", tid, th)) {
-    const b = B(r.nganh_id), gc = r.loai === 'tra-gc'
-    if (gc) b.dt_gc += r.dt; else b.dt_ban += r.dt
-    b.gia_von += r.n * (gv[r.san_pham_id + '|' + (gc ? 1 : 0)] || 0)
-  }
-  // Định mức lương + điện / CP khác đã tính vào giá vốn trong tháng (theo nhóm SP)
+  // ĐM lương + điện theo nhóm SP: cũng dùng làm giá vốn gia công khi chưa có lệnh gia công (Excel: kg trả × ĐM)
   const dm = await all(env, 'SELECT * FROM sx_dinh_muc_cp WHERE tenant_id=? AND deleted=0 AND tu_thang<=? ORDER BY tu_thang DESC', tid, th)
   const dmCua = (nhom) => dm.find((d) => d.nhom_sp === nhom) || dm.find((d) => !d.nhom_sp) || null
+  for (const r of await all(env, "SELECT p.nganh_id, p.loai, p.san_pham_id, SUM(p.so_luong) AS n, SUM(ROUND(p.so_luong*COALESCE(p.don_gia,0))) AS dt, SUM(COALESCE(p.kg_can,0)) AS kg, sp.nhom FROM sx_kho_tp_phieu p LEFT JOIN sx_san_pham sp ON sp.id=p.san_pham_id WHERE p.tenant_id=? AND p.deleted=0 AND p.loai IN ('xuat','tra-gc') AND substr(p.ngay,1,7)=? GROUP BY p.nganh_id, p.loai, p.san_pham_id", tid, th)) {
+    const b = B(r.nganh_id), gc = r.loai === 'tra-gc'
+    if (gc) b.dt_gc += r.dt; else b.dt_ban += r.dt
+    const don = gv[r.san_pham_id + '|' + (gc ? 1 : 0)]
+    if (don != null) b.gia_von += r.n * don
+    else if (gc) { const d = dmCua(r.nhom); if (d) b.gia_von += r.kg * ((d.luong_dkg || 0) + (d.dien_dkg || 0) + (d.khac_dkg || 0)) }
+  }
+  // Định mức lương + điện / CP khác đã tính vào giá vốn trong tháng (theo nhóm SP)
   for (const r of await all(env, 'SELECT s.nganh_id, SUM(COALESCE(s.kg_can,0)) AS kg, sp.nhom FROM sx_san_luong s JOIN sx_lenh l ON l.id=s.lenh_id LEFT JOIN sx_san_pham sp ON sp.id=l.san_pham_id WHERE s.tenant_id=? AND s.deleted=0 AND substr(s.ngay,1,7)=? GROUP BY s.nganh_id, sp.nhom', tid, th)) {
     const d = dmCua(r.nhom); if (!d) continue; const b = B(r.nganh_id)
     b.dm_luong_dien += r.kg * ((d.luong_dkg || 0) + (d.dien_dkg || 0)); b.dm_khac += r.kg * (d.khac_dkg || 0)

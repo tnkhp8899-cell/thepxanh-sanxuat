@@ -29,7 +29,12 @@ export async function tieuHaoDuKien(env, tid, lenh, sl) {
     const ds = await all(env, 'SELECT id AS ma_day_id, ma, loai_ma, duong_kinh_mm FROM sx_ma_day WHERE tenant_id=? AND deleted=0', tid)
     dmRows = dmRows.map((d) => { const t = dayTheoLoaiMa({ ...d, ma: d.ma_day }, sp.loai_ma, ds); return { ...d, ma_day: t.ma, ma_day_id: t.ma_day_id } })
   }
-  const th = tieuHaoTheoSp(dmRows, sl, spK), idOf = Object.fromEntries(dmRows.map((d) => [d.ma_day, d.ma_day_id]))
+  let th = tieuHaoTheoSp(dmRows, sl, spK); const idOf = Object.fromEntries(dmRows.map((d) => [d.ma_day, d.ma_day_id]))
+  // SP chưa có quy cách / định mức (rọ viền Ø8, lưới B40, dây thép gai…): Excel vẫn trừ dây theo LOẠI MẠ = kg TP × (1 + % hao hụt) → trừ ở mã dây cùng loại mạ đang tồn nhiều nhất
+  if (!th.length && spK?.loai_ma && Number(spK.kg_dv) > 0 && Number(sl) > 0) {
+    const d = await one(env, 'SELECT id, ma FROM sx_ma_day WHERE tenant_id=? AND deleted=0 AND loai_ma=? AND nganh_id=? ORDER BY ton_kg DESC, ma LIMIT 1', tid, spK.loai_ma, lenh.nganh_id)
+    if (d) { th = [{ vai_tro: 'khac', ma_day: d.ma, ma_day_id: d.id, kg: Math.round(Number(sl) * Number(spK.kg_dv) * (1 + (Number(spK.hao_hut_pct) || 0) / 100) * 1000) / 1000 }]; idOf[d.ma] = d.id }
+  }
   return { th: th.map((x) => ({ ...x, ma_day_id: idOf[x.ma_day] })), dmRows, idOf, sp, spK }
 }
 

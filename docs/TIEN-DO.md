@@ -113,6 +113,7 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
 - Tối ưu token: AGENTS/TIEN-DO/MAP < 150 dòng; file code < 300 dòng khi hợp lý; README ngắn mỗi module.
 
 - 09/12/2026 tối: admin quản lý tất cả tài khoản (server/quan-tri-tk.js, src/modules/cai-dat/TatCaTaiKhoan.tsx trong Cài đặt chung › Tài khoản đăng nhập): danh sách mọi công ty, Duyệt / Khoá / Mở khoá / đổi vai trò. Tự đăng ký công ty → trạng thái chờ duyệt (users.duyet, created_at – migration 0020), không cấp phiên. Công ty mẫu B: không có trên DB live (chỉ có trong DB dev cục bộ).
+- 09/12/2026 tối: nạp dữ liệu từ file Excel v2 lên live bằng công cụ nạp riêng (nằm NGOÀI git, chạy qua chính API của app nên Kho + Công nợ tự cập nhật, chạy lại không nhân đôi; Excel và số liệu thật không vào git). Code kèm theo: migration 0021 (cột thuế % trên phiếu xuất → công nợ khách gồm GTGT gia công), khoản mục `chi-tra-khach` (hoàn tiền khách = tăng nợ khách) + `chi-rut-nop`/`thu-rut-nop` (chuyển quỹ, không vào lãi lỗ), tiêu hao dây dự kiến theo loại mạ khi SP chưa có định mức, giá vốn gộp nguồn SX + mua về bán lại, giá vốn gia công = kg trả × ĐM lương + điện khi chưa có lệnh gia công.
 
 ## Cách làm tiếp
 ```bash

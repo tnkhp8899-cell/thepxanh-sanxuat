@@ -1,11 +1,11 @@
 // Kết quả kinh doanh (theo LAI_LO Excel xưởng), quản lý đầu tư, giá vốn lô nhập khẩu — hàm thuần, dùng chung máy chủ + test.
 /** Khoản mục thu chi → nhóm lãi lỗ. 'khong' = tiền vào/ra nhưng không phải doanh thu/chi phí (thu khách, trả NCC, lương đã tính theo bảng lương, vốn, vay, mua tài sản). */
 export const HANG_MUC = {
-  thu: [['thu-khach', 'Thu tiền khách', 'khong'], ['thu-khac', 'Thu nhập khác', 'thu-khac'], ['thu-von-vay', 'Thu vốn góp / vay', 'khong'], ['thu-thanh-ly', 'Thu bán / thanh lý tài sản (lãi lỗ tính ở Sổ tài sản)', 'khong']],
+  thu: [['thu-khach', 'Thu tiền khách', 'khong'], ['thu-khac', 'Thu nhập khác', 'thu-khac'], ['thu-von-vay', 'Thu vốn góp / vay', 'khong'], ['thu-thanh-ly', 'Thu bán / thanh lý tài sản (lãi lỗ tính ở Sổ tài sản)', 'khong'], ['thu-rut-nop', 'Thu rút / nộp giữa các quỹ', 'khong']],
   chi: [['chi-ncc', 'Trả NCC', 'khong'], ['chi-vat-tu', 'Vật tư phục vụ SX', 'sx-khac'], ['chi-sx-khac', 'CP sản xuất khác (sửa máy, tem, dầu…)', 'sx-khac'], ['chi-dien', 'Điện sản xuất', 'luong-dien'],
     ['chi-luong', 'Chi lương (theo bảng lương)', 'khong'], ['chi-ung', 'Chi ứng lương', 'khong'], ['chi-ban-hang', 'CP bán hàng (vận chuyển, bốc xếp, cân…)', 'ban-hang'],
     ['chi-quan-ly', 'CP quản lý (văn phòng, BHXH, phí…)', 'quan-ly'], ['chi-khac', 'Chi khác', 'quan-ly'], ['chi-tai-chinh', 'CP tài chính (lãi vay, phí NH)', 'tai-chinh'],
-    ['chi-dau-tu', 'Mua tài sản / đầu tư (tính khấu hao)', 'khong'], ['chi-nk', 'Chi phí lô nhập khẩu (đã vào giá vốn lô)', 'khong'], ['chi-tra-vay', 'Trả nợ gốc vay', 'khong']],
+    ['chi-dau-tu', 'Mua tài sản / đầu tư (tính khấu hao)', 'khong'], ['chi-nk', 'Chi phí lô nhập khẩu (đã vào giá vốn lô)', 'khong'], ['chi-tra-vay', 'Trả nợ gốc vay', 'khong'], ['chi-tra-khach', 'Chi trả lại tiền khách (tăng công nợ khách)', 'khong'], ['chi-rut-nop', 'Chi rút / nộp giữa các quỹ', 'khong']],
 }
 export const NHOM_HM = Object.fromEntries([...HANG_MUC.thu, ...HANG_MUC.chi].map(([k, , n]) => [k, n]))
 export const DONG_KQKD = [
