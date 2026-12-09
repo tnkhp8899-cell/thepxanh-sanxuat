@@ -112,6 +112,8 @@ Cập nhật mỗi bước. **Không ghi mật khẩu, token, khoá, nội dung 
 - Tái dùng `/workspace/fleetpro` (chỉ đọc) cho chấm công/lương/ứng tiền; bỏ phần không dùng (tài khoản ngân hàng/VietQR, KPI lái xe, ảnh selfie).
 - Tối ưu token: AGENTS/TIEN-DO/MAP < 150 dòng; file code < 300 dòng khi hợp lý; README ngắn mỗi module.
 
+- 09/12/2026 tối: admin quản lý tất cả tài khoản (server/quan-tri-tk.js, src/modules/cai-dat/TatCaTaiKhoan.tsx trong Cài đặt chung › Tài khoản đăng nhập): danh sách mọi công ty, Duyệt / Khoá / Mở khoá / đổi vai trò. Tự đăng ký công ty → trạng thái chờ duyệt (users.duyet, created_at – migration 0020), không cấp phiên. Công ty mẫu B: không có trên DB live (chỉ có trong DB dev cục bộ).
+
 ## Cách làm tiếp
 ```bash
 git clone https://github.com/tnkhp8899-cell/thepxanh-sanxuat.git && cd thepxanh-sanxuat && npm install

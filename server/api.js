@@ -2,6 +2,7 @@ import { apCongTy, congTyRoute } from './cong-ty.js';
 import { sxRoute } from './sx.js';
 import { SRV_ITER, b64, hashKey, verifyKey, keyOk } from './mat-khau.js';
 import { taiKhoan } from './tai-khoan.js';
+import { quanTriTaiKhoan } from './quan-tri-tk.js';
 // ===== API lõi quản lý sản xuất (Cloudflare Worker + D1 + R2, hoặc server-node + SQLite) — thông tin dự án lấy từ env / project.config.json =====
 // Mọi bản ghi gắn tenant_id lấy từ phiên đăng nhập (không tin tenantId do máy khách gửi).
 const ORIGINS = new Set(['https://vkwebapp.com', 'https://www.vkwebapp.com']);
@@ -97,11 +98,11 @@ async function register(req, env, body) {
   const seq = await nextSeq(env, tid, 1);
   await env.DB.batch([
     env.DB.prepare('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)').bind(tid, company, now),
-    env.DB.prepare('INSERT INTO users(id,tenant_id,phone,pw,name,role,active,updated_at) VALUES(?,?,?,?,?,?,1,?)').bind(uidv, tid, phone, await hashKey(body.key), owner, 'owner', now),
+    env.DB.prepare("INSERT INTO users(id,tenant_id,phone,pw,name,role,active,duyet,updated_at,created_at) VALUES(?,?,?,?,?,'owner',0,'cho',?,?)").bind(uidv, tid, phone, await hashKey(body.key), owner, now, now),
     env.DB.prepare("INSERT INTO rows(tenant_id,coll,id,data,updated_at,deleted,seq) VALUES(?,'tenants',?,?,?,0,?)").bind(tid, tid, JSON.stringify(tenant), now, seq),
   ]);
-  const u = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(uidv).first();
-  return J(req, { token: await newSession(env, u), user: pubUser(u), tenant }, 201);
+  // Tự đăng ký: chờ admin (chủ công ty gốc) duyệt ở Cài đặt chung › Tài khoản đăng nhập › Tất cả tài khoản đã đăng ký.
+  return J(req, { cho_duyet: true, thong_bao: 'Đã gửi đăng ký. Quản trị viên duyệt xong thì anh/chị đăng nhập được.' }, 201);
 }
 
 async function login(req, env, body) {
@@ -112,7 +113,7 @@ async function login(req, env, body) {
   if (w1 || w2) return E(req, `Sai quá nhiều lần. Thử lại sau ${Math.max(w1, w2)} phút`, 429);
   const u = (isName || phoneOk(phone)) && keyOk(body.key) ? await env.DB.prepare('SELECT * FROM users WHERE phone=?').bind(phone).first() : null;
   const ok = u && u.active && await verifyKey(body.key, u.pw);
-  if (!ok) { await bump(env, 'ph:' + phone, 900e3); await bump(env, 'ip:' + ip, 900e3); return E(req, u && !u.active ? 'Tài khoản đã bị khoá – liên hệ chủ doanh nghiệp' : 'Sai tên đăng nhập / số điện thoại hoặc mật khẩu', 401); }
+  if (!ok) { await bump(env, 'ph:' + phone, 900e3); await bump(env, 'ip:' + ip, 900e3); return E(req, u && !u.active && await verifyKey(body.key, u.pw) ? (u.duyet === 'cho' ? 'Tài khoản đang chờ quản trị viên duyệt' : 'Tài khoản đã bị khoá – liên hệ chủ doanh nghiệp') : 'Sai tên đăng nhập / số điện thoại hoặc mật khẩu', 401); }
   await env.DB.prepare('DELETE FROM attempts WHERE k=?').bind('ph:' + phone).run();
   // Hash cũ ít vòng hơn (vd 5.000) → băm lại 100.000 vòng ngay khi đăng nhập đúng.
   if (Number(String(u.pw).split('$')[1]) < SRV_ITER) await env.DB.prepare('UPDATE users SET pw=? WHERE id=?').bind(await hashKey(body.key), u.id).run();
@@ -336,6 +337,7 @@ export async function api(req, env, url) {
     if (!me) return E(req, 'Phiên đăng nhập hết hạn – vui lòng đăng nhập lại', 401);
     if (r0 === 'logout' && m === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE token=?').bind(me.tok).run(); return J(req, { ok: true }); }
     if (r0 === 'tai-khoan') return await taiKhoan(req, env, me, m, r1, body, J, E);
+    if (r0 === 'quan-tri' && r1 === 'tai-khoan') return await quanTriTaiKhoan(req, env, me, m, parts[2], body, J, E);
     // Mật khẩu ban đầu / vừa đặt lại: phải đổi trước khi dùng mọi chức năng khác
     if (me.doi_mk && r0 !== 'me') return E(req, 'Bạn cần đổi mật khẩu lần đầu trước khi dùng app', 428);
     if (r0 === 'me') return J(req, { user: pubUser(me), tenant: await tenantRow(env, me.tenant_id) });

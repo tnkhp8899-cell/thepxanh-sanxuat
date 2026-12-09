@@ -18,6 +18,7 @@ import { LEVEL, chime, enablePush, inQuiet, vibrate } from '../../core/notify'
 import { setPrefs, usePrefs } from '../../core/prefs'
 import type { NoticeLevel } from '../../core/types'
 import { sk } from '../../project'
+import TatCaTaiKhoan from '../../modules/cai-dat/TatCaTaiKhoan'
 
 export function General() {
   const { s, tenantId } = useOwnerCtx(), nav = useNavigate()
@@ -66,6 +67,7 @@ export function Perms() {
           {edit && (u.role !== 'owner' || u.id === user.id) && <button type="button" className="icon-btn" aria-label={`Đặt lại mật khẩu ${u.name}`} title="Đặt lại mật khẩu" onClick={() => setRp(u.id)}><KeyRound className="w-4 h-4" /></button>}</div>)}</div></div>
       <ResetPw id={rp} onClose={() => setRp(null)} />
       <Invite open={inv} onClose={() => setInv(false)} />
+      <TatCaTaiKhoan />
     </div>
   )
 }

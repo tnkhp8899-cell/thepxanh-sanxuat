@@ -144,10 +144,11 @@ export async function login(phone: string, password: string, as?: 'owner' | 'sta
 export const phoneTaken = (phone: string) => getDB().users.some((u) => !!u.phone && normPhone(u.phone) === normPhone(phone) && u.tenantId === syncMeta()?.tenantId)
 export const hasAccounts = () => !!localStorage.getItem(SKEY) || !!localStorage.getItem(sk('login-kind')) || db.users.length > 0
 /** Đăng ký công ty trên máy chủ: tạo doanh nghiệp + tài khoản chủ đầu tiên, rồi đăng nhập luôn. */
-export async function registerCompany(p: { company: string; owner: string; phone: string; password: string }): Promise<User> {
+export async function registerCompany(p: { company: string; owner: string; phone: string; password: string }): Promise<User | { choDuyet: true; thongBao: string }> {
   const phone = normPhone(p.phone), name = p.company.trim()
   const tenant = { params: DEFAULT_PARAMS(), profile: { legalName: name, shortName: name.toUpperCase(), taxCode: '', address: '', phone, email: '', bankAccount: '', bankName: '', director: p.owner.trim(), chiefAccountant: '', cashier: '', branches: [] } }
-  const res = await call<AuthRes>('POST', '/register', { company: name, owner: p.owner.trim(), phone, key: await clientKey(phone, p.password), tenant })
+  const res = await call<AuthRes & { cho_duyet?: boolean; thong_bao?: string }>('POST', '/register', { company: name, owner: p.owner.trim(), phone, key: await clientKey(phone, p.password), tenant })
+  if (res.cho_duyet || !res.token) return { choDuyet: true, thongBao: res.thong_bao || 'Đã gửi đăng ký. Quản trị viên duyệt xong thì anh/chị đăng nhập được.' }
   const { user } = await adopt(res, phone)
   return user
 }

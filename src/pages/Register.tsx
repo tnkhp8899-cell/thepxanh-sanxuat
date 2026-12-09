@@ -11,7 +11,7 @@ import { sk } from '../project'
 export default function Register() {
   const nav = useNavigate()
   const [f, setF] = useState({ company: '', owner: '', phone: '', password: '', confirm: '' }), [show, setShow] = useState(false)
-  const [err, setErr] = useState<Partial<Record<keyof typeof f, string>>>({}), [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
+  const [err, setErr] = useState<Partial<Record<keyof typeof f, string>>>({}), [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [xong, setXong] = useState('')
   useDirtyForm('dang-ky', !busy && !!(f.company || f.owner || f.phone || f.password))
   const set = (k: keyof typeof f, v: string) => { setF({ ...f, [k]: v }); setErr({ ...err, [k]: undefined }); setMsg('') }
   const submit = async () => {
@@ -23,7 +23,7 @@ export default function Register() {
     if (f.confirm !== f.password) e.confirm = 'Mật khẩu nhập lại không khớp'
     setErr(e); if (Object.keys(e).length) return
     setBusy(true)
-    try { await registerCompany(f); nav('/owner', { replace: true, viewTransition: true }) }
+    try { const r = await registerCompany(f); if ('choDuyet' in r) { setXong(r.thongBao); setBusy(false); return } nav('/owner', { replace: true, viewTransition: true }) }
     catch (x) { setMsg(String((x as Error).message || x)); setBusy(false) }
   }
   const F = ({ k, label, type = 'text', mode, ac, ph }: { k: keyof typeof f; label: string; type?: string; mode?: 'tel' | 'text'; ac: string; ph?: string }) => (
@@ -37,6 +37,7 @@ export default function Register() {
       <div>
         <form className="auth-panel rise" style={{ '--i': 0 } as React.CSSProperties} autoComplete="on" noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
           <Link to="/login" viewTransition className="hit inline-flex items-center gap-1 text-[13.5px] text-primary font-semibold"><ArrowLeft className="w-4 h-4" />Đăng nhập</Link>
+          {xong && <div role="status" className="rounded-xl bg-[color-mix(in_srgb,var(--ok)_12%,transparent)] text-ink px-3 py-3 mb-3 text-[14px]">{xong} <Link to="/login" className="text-primary font-semibold">Về trang đăng nhập</Link></div>}
           <h1 className="auth-title">Đăng ký công ty</h1>
           <p className="text-muted text-[13.5px] mt-0.5">Tạo tài khoản chủ doanh nghiệp. Sau đó bạn thêm nhân viên, công nhân trong Cài đặt › Người dùng & phân quyền.</p>
           <p className="text-[12.5px] mt-2 rounded-lg bg-[color-mix(in_srgb,var(--warn)_12%,transparent)] text-ink px-3 py-2">Chỉ dành cho chủ doanh nghiệp. Nhân viên, công nhân không tự đăng ký: dùng tài khoản công ty cấp và <Link to="/login" onClick={() => localStorage.setItem(sk('login-kind'), 'lai-xe')} className="text-primary font-semibold">đăng nhập tại đây</Link>.</p>
