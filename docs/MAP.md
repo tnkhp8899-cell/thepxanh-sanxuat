@@ -143,3 +143,7 @@ Dev: API `cong.apiDev` (3820), Vite `cong.vite` (5190). VPS: API `cong.apiVps` (
 - Chuyến xe: `/sx/xe`, `/sx/chuyen-giao` (CG…), `GET /sx/chi-phi-giao` — chi phí quản trị theo đơn, KHÔNG vào KQKD (tránh cộng 2 lần với phiếu chi). Tham số `giaDau`. Không dùng dữ liệu app xe.
 - Tài sản: `GET /sx/tai-san`, `POST /sx/dau-tu/<id>/thanh-ly` (tab Đầu tư › Sổ tài sản). Hồ sơ: `sx_tep` bang `khach`/`don-hang`, `GET /sx/tep-khach`.
 - Chỉ tiêu: `/owner/chi-tieu` (`modules/chi-tieu`), mục quyền mới `chi-tieu` (Giám đốc mẫu; Kế toán giữ nguyên), thẻ `chi-tieu` ở Tài chính/Tổng quan. Mục chung: Báo giá/chuyến/tài sản dùng mục có sẵn (`don-hang`, `thanh-pham`, `dau-tu`, `khach-hang`).
+
+## Nối file Excel v2 (09/12/2026)
+- Menu 7 nhóm: `src/areas/excel.ts` (dùng lại trang cũ qua đường dẫn tab, `muc` = quyền trang gốc). Trang mới: `src/modules/{dieu-huong,kho-sx,kd-sx,cong-no-sx,bao-cao-tc}`, dùng chung `src/modules/_shared/excel.tsx`.
+- Công thức: `shared/so-excel.js`; API: `server/so-excel.js` (cấn trừ, hao hụt, kiểm kê, phế liệu, phân bổ, vay, tuổi nợ), `server/bao-cao-excel.js` (báo cáo ngày, so sánh, tổng hợp kho, bảng giá, kế hoạch, CĐKT/LCTT/PTTC/dự báo); KQKD góp qua `server/mo-dun/so-excel.js`; bảng mới migration 0019.

@@ -6,7 +6,31 @@ bỏ các module xe khỏi menu, thay bằng module sản xuất. Stack: React 1
 
 > Mọi số liệu trên giao diện hiện là **DỮ LIỆU MẪU** (có băng ghi rõ trên từng trang). Đăng nhập + API sản xuất ở máy chủ là thật.
 
+## Dành cho người code tiếp (repo công khai)
+**Cài đặt & chạy local** (Node ≥ 24):
+```bash
+git clone https://github.com/tnkhp8899-cell/thepxanh-sanxuat.git && cd thepxanh-sanxuat
+npm ci
+npm run api:local     # API 127.0.0.1:3820, tự áp server/migrations/*.sql vào server-node/data/db.sqlite (ngoài git)
+npm run dev           # http://127.0.0.1:5190/thepxanh/ (proxy /thepxanh/api → API cục bộ)
+SEED_PASSWORD='<mật khẩu của bạn>' node scripts/seed-admin.mjs   # tạo tài khoản admin trên máy mình (chỉ lưu băm)
+SMOKE_PASSWORD='<như trên>' npm run check                        # tsc + kiểm thử logic + smoke API + build + assert-clean
+```
+**Cấu trúc thư mục**
+- `src/areas/` menu: `index.ts` (mục lớn), `excel.ts` (7 nhóm theo file Excel nghiệp vụ: Điều hướng & tham số · Danh mục · Nhập liệu hằng ngày · Kinh doanh & SX · Kho · Công nợ · Báo cáo & phân tích).
+- `src/modules/<ten>/` trang (mỗi thư mục có README). `src/modules/_shared/` CRUD, bảng, `excel.tsx` (ô trống «—», tiền làm tròn nghìn + đ, dải nhóm màu).
+- `shared/` công thức thuần dùng chung máy chủ + giao diện (`so-excel.js` = công thức theo từng sheet Excel, có kiểm thử).
+- `server/` API `/api/sx/*` (`sx.js` bảng + định tuyến; `so-excel.js`, `bao-cao-excel.js` phần nối file Excel), `server/migrations/` (chỉ thêm, đánh số liên tiếp), `server-node/` chạy trên VPS bằng SQLite.
+- `scripts/` kiểm thử (`test-logic.mjs`, `api-smoke*.mjs`), ảnh E2E (`screens-ui-v2.mjs`). `docs/` tiến độ, bản đồ mã, đặc tả Excel, ảnh màn hình.
+
+**Quy tắc**
+- KHÔNG commit `.env`, `*.sqlite`, `server-node/data/`, mật khẩu, token, khoá; KHÔNG commit file Excel gốc hay dữ liệu thật (tên khách, NCC, SĐT, MST, giá, công nợ, thu chi, khoản vay) — dữ liệu thật chỉ nhập vào máy chủ qua giao diện/script chạy riêng. Kiểm thử chỉ dùng số mẫu ghi rõ «MẪU KIỂM THỬ».
+- Trước push: `gitleaks protect --staged` + `npm run check`. Làm trên nhánh riêng, merge vào `master` kiểu fast-forward, không force-push, không viết lại lịch sử. Quy ước đầy đủ: `AGENTS.md`.
+- Công thức theo file Excel nghiệp vụ là chuẩn: không tự bịa định mức, giá, tỷ lệ; ô thiếu dữ liệu hiện «—», không hiện 0.
+
 ## Module (menu)
+Từ 09/12/2026 menu theo **7 nhóm của file Excel nghiệp vụ v2** (xem `src/areas/excel.ts`), sau đó là các mục chung: Giám sát, Nhân sự, Thuế & hoá đơn, Sale, Nhập khẩu, Hồ sơ pháp lý, Cài đặt chung. Đoạn dưới là mô tả cũ.
+
 Menu chính hai mục lớn: **Tổng quan** và **Sản Xuất Rọ Đá** (hub lưới ô; mọi việc rọ đá nằm trong mục này). Cài đặt/quản trị ở menu tài khoản. Sau này thêm mục lớn ngang hàng (đã khai báo, chưa hiện): Nhập khẩu, Sale bán hàng — cách thêm: `docs/MAP.md`.
 
 Trong Sản Xuất Rọ Đá: Đơn hàng & khách · Lệnh sản xuất · Kế hoạch · Quy cách & định mức · Kho dây & NVL ·
