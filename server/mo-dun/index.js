@@ -5,7 +5,8 @@
 //     chiSo:  async (env, ctx, q, nhom, ng) => [{ k, nhan, so, phu, mau: 'xanh'|'vang'|'do', canh, to }],   // thẻ Tổng quan / trang nhóm
 //     kqkd:   async (env, tid, th) => [{ mang: '<hạng mục>'|'chung', dong: 'thu_khac'|'dt_ban'|'gia_von'|'chi:<nhóm>', so_tien }] }   // KQKD tự nhận
 // ctx.tid = công ty của phiên; dữ liệu module phải có tenant_id (+ nganh_id nếu tách theo hạng mục). Rồi thêm vào DS bên dưới.
-export const MO_DUN = []
+import soExcel from './so-excel.js'
+export const MO_DUN = [soExcel]
 export const BANG_THEM = Object.assign({}, ...MO_DUN.map((m) => m.bang || {}))
 export async function moDunRoute(...a) { for (const m of MO_DUN) if (m.route) { const r = await m.route(...a); if (r) return r } return null }
 export async function moDunChiSo(env, ctx, q, nhom, ng) { const out = []; for (const m of MO_DUN) if (m.chiSo) out.push(...((await m.chiSo(env, ctx, q, nhom, ng)) || [])); return out }

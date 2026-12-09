@@ -38,6 +38,8 @@ import { T_HS, hoSoPlRoute, theHoSo } from './ho-so.js'
 import { T_HD, thueRoute, theThue } from './thue.js'
 import { T_XSX, xuongRoute } from './xuong-sx.js'
 import { T_DC, dotCuoiRoute } from './dot-cuoi.js'
+import { T_SE, soExcelRoute } from './so-excel.js'
+import { baoCaoExcelRoute } from './bao-cao-excel.js'
 import { chiHuy } from './giam-sat.js'
 import { ganTheoChungTu, datHangMuc, sqlDoiTac, kemHangMuc, doiTacTheoHm, ganDoiTac } from './doi-tac.js'
 
@@ -50,7 +52,7 @@ const T = {
   'dinh-muc': { t: 'sx_dinh_muc', ng: 1, req: ['quy_cach_id', 'vai_tro', 'ma_day_id', 'kg_dv'], w: MGR, cols: { quy_cach_id: 's', vai_tro: 's', ma_day_id: 's', kg_dv: 'n', hao_hut_pct: 'n' }, order: 'quy_cach_id', enums: { vai_tro: ['luoi', 'vien', 'buoc', 'khung', 'khac'] } },
   'dinh-muc-cp': { t: 'sx_dinh_muc_cp', req: ['tu_thang'], w: KT, cols: { tu_thang: 'm', nhom_sp: 's', luong_dkg: 'i', dien_dkg: 'i', khac_dkg: 'i' }, order: 'tu_thang DESC' },
   'cong-doan': { t: 'sx_cong_doan', ng: 1, req: ['ma', 'ten'], w: MGR, cols: { ma: 's', ten: 's', thu_tu: 'i', nhom_sp: 's', may_mac_dinh: 's', don_vi: 's', nang_suat_gio: 'n', active: 'i', tru_kho: 'i' }, order: 'thu_tu, ma' },
-  khach: { t: 'sx_khach', req: ['ma', 'ten'], w: ['owner', 'manager', 'accountant'], cols: { ma: 's', ten: 's', mst: 's', dia_chi: 's', dien_thoai: 's', sale_id: 's' }, order: 'ma' },
+  khach: { t: 'sx_khach', req: ['ma', 'ten'], w: ['owner', 'manager', 'accountant'], cols: { ma: 's', ten: 's', mst: 's', dia_chi: 's', dien_thoai: 's', sale_id: 's', nhom_khach: 's', han_tt_ngay: 'i', no_dau_ky: 'i', han_muc_no: 'i', ncc_lien_ket: 's' }, order: 'ma' },   // DM_KHACH (file Excel v2)
   'don-hang': { t: 'sx_don_hang', ng: 1, req: ['so', 'ngay', 'khach_id'], w: ['owner', 'manager', 'accountant'], cols: { so: 's', ngay: 'd', khach_id: 's', sale_id: 's', loai: 's', trang_thai: 's', ghi_chu: 's', han_bao_gia: 'd', so_hop_dong: 's', dieu_khoan: 's' }, order: 'ngay DESC, so DESC', enums: { loai: ['ban', 'gia-cong'] } },
   'don-hang-dong': { t: 'sx_don_hang_dong', req: ['don_id', 'san_pham_id', 'so_luong'], w: ['owner', 'manager', 'accountant'], cols: { don_id: 's', san_pham_id: 's', so_luong: 'n', dvt: 's', don_gia: 'i', kg: 'n' }, order: 'don_id' },
   lenh: { t: 'sx_lenh', ng: 1, req: ['so', 'so_luong'], w: OPS, cols: { so: 's', don_id: 's', san_pham_id: 's', quy_cach_id: 's', so_luong: 'n', dvt: 's', ngay_bat_dau: 'd', han_hoan_thanh: 'd', gia_cong: 'i', khach_gc_id: 's', trang_thai: 's', uu_tien: 's', ghi_chu: 's' }, order: 'updated_at DESC', enums: { trang_thai: ['moi', 'da-duyet', 'dang-sx', 'tam-dung', 'hoan-thanh', 'huy'], uu_tien: ['thuong', 'cao', 'khan'] } },
@@ -63,11 +65,11 @@ const T = {
   'san-luong': { t: 'sx_san_luong', ng: 1, ro: true, order: 'ngay DESC, updated_at DESC' },
   'nhom-hang': { t: 'sx_nhom_hang', req: ['ten'], w: MGR, cols: { ten: 's', thuoc_tinh: 'j', thu_tu: 'i', ghi_chu: 's' }, order: 'thu_tu, ten' },   // nhóm hàng tự thêm + thuộc tính tuỳ chọn theo nhóm
   dvt: { t: 'sx_dvt', req: ['ten'], w: MGR, cols: { ten: 's' }, order: 'ten' },
-  ncc: { t: 'sx_ncc', req: ['ma', 'ten'], w: KHO, cols: { ma: 's', ten: 's', mst: 's', dia_chi: 's', dien_thoai: 's', ghi_chu: 's' }, order: 'ma' },
+  ncc: { t: 'sx_ncc', req: ['ma', 'ten'], w: KHO, cols: { ma: 's', ten: 's', mst: 's', dia_chi: 's', dien_thoai: 's', ghi_chu: 's', han_tt_ngay: 'i', no_dau_ky: 'i' }, order: 'ma' },   // DM_NCC
   quy: { t: 'sx_quy', req: ['ma', 'ten'], w: KT, r: TC, cols: { ma: 's', ten: 's', so_du_dau: 'i', ngay_dau: 'd', nganh_id: 's' }, order: 'ma' },   // nganh_id NULL = quỹ chung
   'thu-chi': { t: 'sx_thu_chi', ro: true, r: TC, order: 'ngay DESC, updated_at DESC' },   // ghi qua POST /sx/thu-chi (kiểm tra khoản mục + đối tượng)
 }
-Object.assign(T, T_NS, T_KQ, T_NK, T_HS, T_HD, T_XSX, T_DC)   // tầng chung: nhân sự, lương (nhan-su.js); đầu tư (kqkd.js); nhập khẩu (nhap-khau.js)
+Object.assign(T, T_NS, T_KQ, T_NK, T_HS, T_HD, T_XSX, T_DC, T_SE)   // tầng chung: nhân sự, lương (nhan-su.js); đầu tư (kqkd.js); nhập khẩu (nhap-khau.js)
 
 export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
   const tid = me.tenant_id, now = Date.now(), url = new URL(req.url)
@@ -108,6 +110,8 @@ export async function sxRoute(req, env, me, m, [name, id, act], body, J0, E) {
   if (name === 'chi-so' && m === 'GET' && url.searchParams.get('nhom') === 'ho-so') return J(req, { items: await theHoSo(env, ctx, q) })
   if (name === 'chi-so' && m === 'GET' && url.searchParams.get('nhom') === 'thue') return J(req, { items: await theThue(env, ctx, q) })
   { const r = await xuongRoute(req, env, ctx, m, name, id, act, body, url, J, E); if (r) return r }   // andon, OEE
+  { const r = await soExcelRoute(req, env, ctx, m, name, id, act, body, url, J, E); if (r) return r }   // khớp file Excel nghiệp vụ: cấn trừ, hao hụt, kiểm kê, phế liệu, phân bổ, vay, tuổi nợ
+  { const r = await baoCaoExcelRoute(req, env, ctx, m, name, url, J, E); if (r) return r }   // báo cáo theo file Excel: ngày, so sánh, CĐKT, LCTT, bảng giá, kế hoạch
   { const r = await dotCuoiRoute(req, env, ctx, m, name, id, act, body, url, J, E); if (r) return r }   // báo giá, chuyến giao, tài sản, chỉ tiêu
   { const r = await thueRoute(req, env, ctx, q, m, name, id, act, body, url, J, E); if (r) return r }   // thuế & hoá đơn
   { const r = await hoSoPlRoute(req, env, ctx, q, m, name, id, body, url, J, E); if (r) return r }   // hồ sơ pháp lý, hạn, file đính kèm

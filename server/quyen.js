@@ -19,11 +19,13 @@ const BANG = {
   'ho-so-nhom': ['ho-so'], 'ho-so': ['ho-so'], bhld: ['nhan-vien'], 'tai-nan': ['nhan-vien'], 'het-han': ['ho-so', 'nhan-vien', 'may-moc', 'cai-dat-ns'],
   'nk-lo': ['nhap-khau'], 'hoa-don': ['thue'], andon: ['may-moc', 'lenh-sx'], oee: ['may-moc', 'bao-cao'], vat: ['thue'], 'xuat-ke-toan': ['thue'], 'nk-dong': ['nhap-khau'], 'nk-chi-phi': ['nhap-khau'], 'nk-gia-von': ['nhap-khau'], 'khoa-so': ['tong-quan', 'thu-chi', 'luong'],
   xe: ['thanh-pham'], 'chuyen-giao': ['thanh-pham'], 'chi-phi-giao': ['thanh-pham', 'don-hang'], 'tai-san': ['dau-tu'], 'tep-khach': ['khach-hang'], 'chi-tieu': ['chi-tieu'],
+  'can-tru': ['thu-chi', 'khach-hang', 'ncc'], 'cong-no-tuoi': ['thu-chi', 'khach-hang', 'ncc'], 'hao-hut': ['kho-day', 'thanh-pham'], 'kiem-ke': ['kho-day'], 'phe-lieu': ['chat-luong', 'kho-day', 'thanh-pham'], 'phe-lieu-thang': ['chat-luong', 'kho-day', 'bao-cao'],
+  'phan-bo-cp': ['dau-tu', 'thu-chi'], 'phan-bo-tinh': ['dau-tu', 'thu-chi', 'tong-quan'], vay: ['thu-chi'], 'vay-tinh': ['thu-chi', 'tong-quan'], 'bao-cao-ngay': ['tong-quan'], 'kqkd-so-sanh': ['tong-quan'], 'bc-tai-chinh': ['tong-quan'], 'bang-gia': ['don-hang', 'bao-cao'], 'ke-hoach-sx': ['ke-hoach', 'lenh-sx', 'kho-day'], 'tong-hop-kho': ['kho-day', 'thanh-pham', 'bao-cao'],
 }
 /** Danh mục tham chiếu (ô chọn trong nhiều trang): ai có ít nhất 1 quyền xem đều ĐỌC được; ghi vẫn theo mục. */
 const DM_DOC = new Set(['ma-day', 'quy-cach', 'san-pham', 'dinh-muc', 'cong-doan', 'khach', 'ncc', 'lenh', 'may', 'ca', 'xuong', 'nhan-vien', 'don-hang', 'don-hang-dong', 'quy', 'khoa-so', 'tien-do', 'nhom-hang', 'dvt', 'ho-so-nhom', 'xe'])
 const CAN_LUONG = new Set(['bang-luong', 'luong-tam-tinh', 'khoan-luong', 'ky-luong'])
-const CAN_GIA_VON = new Set(['chi-tieu', 'kqkd', 'chenh-lech', 'nk-gia-von', 'dau-tu-tong-hop', 'lai-gop', 'gia-thanh'])
+const CAN_GIA_VON = new Set(['kqkd-so-sanh', 'bc-tai-chinh', 'bang-gia', 'chi-tieu', 'kqkd', 'chenh-lech', 'nk-gia-von', 'dau-tu-tong-hop', 'lai-gop', 'gia-thanh'])
 const DUYET = new Set(['duyet', 'tu-choi', 'chi', 've-kho'])
 const HD = { GET: 'x', POST: 't', PATCH: 's', DELETE: 'o' }, TEN_HD = Object.fromEntries(HANH_DONG), TEN_MUC = Object.fromEntries(MUC.map((x) => [x[0], x[1]]))
 
@@ -62,7 +64,7 @@ export function kiemQuyen(q, m, name, id, act, body) {
   if (CAN_GIA_VON.has(name) && !coDacBiet(q, 'xem-gia-von')) return 'Bạn không có quyền xem giá vốn / lãi lỗ'
   return null
 }
-const GIA_VON = { 'kho-day': ['don_gia', 'tri_gia', 'gia_bq_sau'], 'ma-day': ['gia_bq'], 'ton-day': ['gia_bq', 'gia_tri'], 'san-luong': ['gia_von_dm'], 'nk-lo': ['gia_von'], 'san-pham': ['gia_von'], 'kho-tp': ['gia_von'] }
+const GIA_VON = { 'hao-hut': ['don_gia', 'gia_tri'], 'kiem-ke': ['gia_bq'], 'kho-day': ['don_gia', 'tri_gia', 'gia_bq_sau'], 'ma-day': ['gia_bq'], 'ton-day': ['gia_bq', 'gia_tri'], 'san-luong': ['gia_von_dm'], 'nk-lo': ['gia_von'], 'san-pham': ['gia_von'], 'kho-tp': ['gia_von'] }
 export const LUONG_NV = ['luong_co_ban', 'luong_ngay', 'phu_cap_thang', 'bhxh_luong', 'hoa_hong_pct', 'don_gia_sl', 'don_vi_sl', 'dong_bhxh']
 /** Bỏ cột giá vốn / lương khỏi dữ liệu trả về khi người xem không có quyền đặc biệt tương ứng. */
 export function locDuLieu(q, name, data) {
