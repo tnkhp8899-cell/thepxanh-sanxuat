@@ -57,6 +57,12 @@ const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element>> 
   'phan-quyen': lazy(() => import('../../modules/phan-quyen')),
   'mang': lazy(() => import('../../modules/mang')),
   'cong-ty': lazy(() => import('../../modules/cong-ty')),
+  // Phần file Excel v2 có mà app chưa có (không trùng module cũ)
+  'dieu-huong': lazy(() => import('../../modules/dieu-huong')),
+  'kho-sx': lazy(() => import('../../modules/kho-sx')),
+  'kd-sx': lazy(() => import('../../modules/kd-sx')),
+  'cong-no-sx': lazy(() => import('../../modules/cong-no-sx')),
+  'bao-cao-tc': lazy(() => import('../../modules/bao-cao-tc')),
 }
 for (const m of MODULES_CAM) PAGES[m.to.replace('/owner/', '')] = m.page   // module cắm thêm (src/modules/registry.ts)
 const DoiMatKhau = lazy(() => import('../../modules/doi-mat-khau'))
@@ -107,16 +113,16 @@ function OwnerMain() {
   const Pm = (to: string) => { const m = AREAS.flatMap((a) => a.modules ?? []).find((x) => x.to === to) as AreaModule | undefined; return !m || hienModule(m, hc) }
 
   const side = (
-    <aside className={`bg-navy text-white flex flex-col h-full transition-[width] duration-200 ${collapsed ? 'w-[60px]' : 'w-[212px] xl:w-[228px]'}`}>
+    <aside className={`side-light flex flex-col h-full transition-[width] duration-200 ${collapsed ? 'w-[60px]' : 'w-[212px] xl:w-[228px]'}`}>
       <div className={`flex items-center gap-3 min-h-[64px] py-1.5 mt-1 ${collapsed ? 'justify-center' : 'pl-3 pr-2 gap-2.5'}`}>
         {!collapsed && <LogoMark size={44} plate />}
-        {!collapsed && <div className="leading-tight min-w-0 flex-1"><div className="font-extrabold tracking-wide text-[14px] xl:text-[15.5px] whitespace-nowrap">{BRAND.upper}</div><div className="text-[11px] xl:text-[12px] text-white/85 whitespace-nowrap">{BRAND.tagline}</div><div className="text-[10px] xl:text-[10.5px] text-white/60">{BRAND.site}</div></div>}
+        {!collapsed && <div className="leading-tight min-w-0 flex-1"><div className="font-extrabold tracking-wide text-ink text-[14px] xl:text-[15.5px] whitespace-nowrap">{BRAND.upper}</div><div className="text-[11px] xl:text-[12px] text-muted whitespace-nowrap">{BRAND.tagline}</div><div className="text-[10px] xl:text-[10.5px] text-muted">{BRAND.site}</div></div>}
         {collapsed && <button onClick={() => setCollapsed(false)} aria-label="Mở rộng menu" className="w-10 h-10 flex items-center justify-center rounded-full shrink-0"><Menu className="w-6 h-6" /></button>}
       </div>
       <nav className="flex-1 min-h-0 overflow-y-auto scroll-thin px-[5px] pb-2" aria-label="Menu chính">
         <SideNav items={items} path={loc.pathname} collapsed={collapsed} canSee={(m) => hienModule(m, hc)} />
       </nav>
-      <button onClick={() => setCollapsed(!collapsed)} className={`hidden lg:flex items-center gap-3 h-12 mb-2 text-[14px] text-white/90 ${collapsed ? 'justify-center' : 'px-4'}`}>{collapsed ? <ChevronRight className="w-5 h-5" /> : <><ChevronLeft className="w-5 h-5" />Thu gọn</>}</button>
+      <button onClick={() => setCollapsed(!collapsed)} className={`hidden lg:flex items-center gap-3 h-12 mb-2 text-[14px] text-ink ${collapsed ? 'justify-center' : 'px-4'}`}>{collapsed ? <ChevronRight className="w-5 h-5" /> : <><ChevronLeft className="w-5 h-5" />Thu gọn</>}</button>
     </aside>
   )
 
@@ -128,7 +134,7 @@ function OwnerMain() {
         <header className="safe-top glass-bar shrink-0 relative z-30"><div className="h-[50px] xl:h-[54px] flex items-center gap-2 px-3 lg:px-[17px]">
           <button className="lg:hidden -ml-1 icon-btn" onClick={() => setMobileOpen(true)} aria-label="Mở menu"><Menu className="w-6 h-6" /></button>
           <CongTyChon chu={!!q?.chu} tenHienTai={s.tenant.name} />
-          <h1 className="min-w-0 text-[16px] min-[400px]:text-[17px] xl:text-[19px] font-semibold text-ink truncate" title={cur?.title}>{cur?.label ?? BRAND.name}</h1>
+          <div className="min-w-0 leading-tight"><h1 className="text-[16px] min-[400px]:text-[17px] xl:text-[20px] font-bold text-ink truncate" title={cur?.title}>{cur?.label ?? BRAND.name}</h1>{cur?.title && cur.title !== cur.label && <p className="hidden sm:block text-[12px] font-normal text-muted truncate">{cur.title}</p>}</div>
           <div className="ml-auto flex items-center gap-0.5 sm:gap-2 lg:gap-3 shrink-0">
             <SyncPill compact />
             <ThemeButton />
@@ -157,6 +163,9 @@ function OwnerMain() {
             {Object.entries(PAGES).map(([k, Pg]) => <Route key={k} path={k + '/*'} element={allowed(Pm('/owner/' + k), <Pg />)} />)}
             {AREAS.flatMap((a) => a.modules ?? []).filter((m) => m.page && PAGES[m.page]).map((m) => { const Pg = PAGES[m.page!]; return <Route key={m.to} path={m.to.replace('/owner/', '') + '/*'} element={allowed(Pm(m.to), <Pg />)} /> })}
             <Route path="nhan-cong/*" element={<Navigate to="/owner/nhan-vien" replace />} />
+            <Route path="san-xuat" element={<Navigate to="/owner/nhom-nhap-lieu" replace />} />
+            <Route path="tai-chinh" element={<Navigate to="/owner/nhom-bao-cao" replace />} />
+            <Route path="kho-chung" element={<Navigate to="/owner/nhom-danh-muc" replace />} />
             <Route path="cai-dat/*" element={<SettingsHub />} />
             <Route path="*" element={<Navigate to={home} replace />} />
           </Routes></Suspense></ErrorBoundary>

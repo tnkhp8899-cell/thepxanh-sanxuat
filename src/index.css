@@ -16,10 +16,10 @@
   --color-primary: #1d5fe0;
   --color-primary-2: #1a56d6;
   --color-accent: #f57c1f;
-  --color-ink: #10223f;
-  --color-muted: #5b6577;
-  --color-line: #e3e7ee;
-  --color-bg: #f3f5f9;
+  --color-ink: #0F172A;
+  --color-muted: #64748B;
+  --color-line: #E2E6EC;
+  --color-bg: #F3F5F8;
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 html, body, #root { height: 100%; }

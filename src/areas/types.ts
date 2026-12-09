@@ -33,4 +33,6 @@ export interface Area {
   tang?: 'chung' | 'mang'
   /** Gói ngành (shared/nganh/<id>.js) — dữ liệu của mục lớn tách theo nganh_id. */
   nganh?: string
+  /** Màu dải tiêu đề nhóm (menu 7 nhóm theo file Excel). */
+  mau?: string
 }

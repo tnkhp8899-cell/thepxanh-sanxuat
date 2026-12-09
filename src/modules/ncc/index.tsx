@@ -25,5 +25,5 @@ function DsNcc() {
   return <CrudTab table="ncc" title="Nhà cung cấp" addLabel="Thêm NCC" note="Một danh sách NCC cho cả công ty, gắn nhiều hạng mục (tự gắn khi có phiếu nhập / phiếu chi). Mã NCC hệ thống tự cấp."
     toolbar={<HmLoc v={hm} on={setHm} />} filter={(r) => !hm || (r.hang_muc ?? []).includes(hm)} cols={[
       { h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Tên', r: (r) => r.ten }, hmCot, { h: 'MST', r: (r) => r.mst ?? '' }, { h: 'Điện thoại', r: (r) => r.dien_thoai ?? '' }, { h: 'Địa chỉ', r: (r) => r.dia_chi ?? '' },
-    ]} fields={[...maTuCap('Mã NCC'), { k: 'ten', label: 'Tên', req: true }, hmTruong(), { k: 'mst', label: 'Mã số thuế' }, { k: 'dien_thoai', label: 'Điện thoại' }, { k: 'dia_chi', label: 'Địa chỉ', full: true }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' }]} />
+    ]} fields={[...maTuCap('Mã NCC'), { k: 'ten', label: 'Tên', req: true }, hmTruong(), { k: 'mst', label: 'Mã số thuế' }, { k: 'dien_thoai', label: 'Điện thoại' }, { k: 'dia_chi', label: 'Địa chỉ', full: true }, { k: 'han_tt_ngay', label: 'Hạn thanh toán (ngày)', type: 'number', hint: 'Bỏ trống = theo Tham số' }, { k: 'no_dau_ky', label: 'Nợ đầu kỳ (đ)', type: 'number', hint: 'Số còn phải trả khi bắt đầu dùng' }, { k: 'ghi_chu', label: 'Ghi chú', type: 'area' }]} />
 }

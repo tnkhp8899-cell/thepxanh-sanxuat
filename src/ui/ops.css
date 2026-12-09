@@ -157,3 +157,25 @@
 .note > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note[aria-expanded=true] > span { white-space: normal; }
 .note svg { width: 14px; height: 14px; flex: none; margin-top: 1px; opacity: .7; }
+
+/* ===== Giao diện v2 (09/12/2026) theo mẫu «Danh mục sheet»: nền sáng, menu sáng, dải nhóm màu chữ trắng đậm ===== */
+.side-light { background: var(--surface, #fff); color: var(--color-ink); border-right: 1px solid var(--color-line); }
+.nav-row { color: var(--color-ink); }
+.nav-row:hover { background: color-mix(in srgb, var(--c, #1D4ED8) 8%, transparent); }
+.nav-row-on { background: color-mix(in srgb, var(--c, #1D4ED8) 11%, transparent); color: var(--color-ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--c, #1D4ED8); }
+.nav-sub { color: #334155; }
+.dark .nav-sub { color: #cbd5e1; }
+.nav-sub:hover { background: color-mix(in srgb, var(--c, #1D4ED8) 7%, transparent); }
+.nav-sub-on { color: var(--color-ink); font-weight: 700; background: color-mix(in srgb, var(--c, #1D4ED8) 10%, transparent); box-shadow: inset 3px 0 0 var(--c, #1D4ED8); }
+.nav-ico { color: var(--c, #1D4ED8); }
+.dai-nhom { display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; font-size: 13.5px; letter-spacing: .2px; padding: 7px 12px; border-radius: 10px 10px 0 0; margin-bottom: 0; }
+.dai-nhom + .tbl-wrap, .dai-nhom + div { border-top-left-radius: 0; border-top-right-radius: 0; }
+.khung-do { border: 1px dashed #B45309; background: color-mix(in srgb, #B45309 8%, var(--surface, #fff)); color: var(--color-ink); border-radius: 10px; padding: 7px 11px; font-size: 13px; margin: 6px 0 10px; }
+.nhom-dau { background: var(--surface, #fff); border: 1px solid var(--color-line); border-left: 6px solid var(--c, #15803D); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; }
+.nhom-dau h2 { font-size: 20px; font-weight: 800; line-height: 1.2; color: var(--color-ink); }
+.nhom-dau p { font-size: 13px; color: var(--color-muted); margin-top: 2px; }
+.nhom-the { background: var(--surface, #fff); border: 1px solid var(--color-line); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(15,23,42,.05); }
+.nhom-dong { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px; padding: 6px 12px; text-align: left; border-bottom: 1px dashed var(--color-line); }
+.nhom-dong:last-child { border-bottom: 0; }
+.nhom-dong:hover { background: color-mix(in srgb, var(--c, #1D4ED8) 6%, transparent); }
+.nhom-cham { width: 8px; height: 8px; border-radius: 50%; background: var(--c, #1D4ED8); flex: none; }

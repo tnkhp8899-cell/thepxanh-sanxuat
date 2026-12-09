@@ -21,5 +21,6 @@ function Khach() {
   return <CrudTab table="khach" title="Khách hàng" addLabel="Thêm khách" note="Một danh sách khách cho cả công ty; mỗi khách gắn nhiều hạng mục (tự gắn khi có đơn / phiếu xuất / phiếu thu). Mã khách hệ thống tự cấp."
     toolbar={<HmLoc v={hm} on={setHm} />} filter={(r) => !hm || (r.hang_muc ?? []).includes(hm)}
     cols={[{ h: 'Mã', r: (r) => <b>{r.ma}</b> }, { h: 'Tên', r: (r) => r.ten }, hmCot, { h: 'MST', r: (r) => r.mst ?? '' }, { h: 'Điện thoại', r: (r) => r.dien_thoai ?? '' }, { h: 'Sale phụ trách', r: (r) => sale.find((s) => s.v === r.sale_id)?.l ?? r.sale_id ?? '—' }, { h: 'Địa chỉ', r: (r) => r.dia_chi ?? '' }]}
-    fields={[...maTuCap('Mã khách'), { k: 'ten', label: 'Tên', req: true }, hmTruong(), { k: 'mst', label: 'Mã số thuế' }, { k: 'dien_thoai', label: 'Điện thoại' }, { k: 'sale_id', label: 'Sale phụ trách', type: 'select', opts: sale }, { k: 'dia_chi', label: 'Địa chỉ', full: true }]} />
+    fields={[...maTuCap('Mã khách'), { k: 'ten', label: 'Tên', req: true }, hmTruong(), { k: 'mst', label: 'Mã số thuế' }, { k: 'dien_thoai', label: 'Điện thoại' }, { k: 'sale_id', label: 'Sale phụ trách', type: 'select', opts: sale }, { k: 'dia_chi', label: 'Địa chỉ', full: true },
+      { k: 'nhom_khach', label: 'Nhóm khách' }, { k: 'han_tt_ngay', label: 'Hạn thanh toán (ngày)', type: 'number', hint: 'Bỏ trống = theo Tham số' }, { k: 'no_dau_ky', label: 'Nợ đầu kỳ (đ)', type: 'number', hint: 'Số còn nợ khi bắt đầu dùng phần mềm' }, { k: 'han_muc_no', label: 'Hạn mức nợ (đ)', type: 'number' }]} />
 }
